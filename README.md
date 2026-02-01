@@ -299,6 +299,24 @@ npm run build:lib
 npm run build
 ```
 
+## Z-Index Layering
+
+Gralobe constrains all UI elements to z-index range **5-99** for predictable layering:
+
+| Z-Index | Element |
+|---------|---------|
+| 5 | Country labels |
+| 10 | Legend |
+| 50 | Toolbar (bottom-right buttons) |
+| 60 | Hover tooltips |
+| 70 | lil-gui control panels |
+| 80 | Data grid overlay |
+| 90 | Category bar |
+| 95 | GUI toggle button |
+| 99 | Peak tooltips |
+
+**For host applications:** Use z-index 100+ for any UI that must appear above gralobe controls (navbars, modals, install prompts, etc.).
+
 ## Browser Support
 
 Gralobe requires WebGL support. It works in all modern browsers:
