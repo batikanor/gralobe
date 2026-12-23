@@ -1,0 +1,91 @@
+#race-day {
+  position: absolute;
+  right: 3%;
+  top: 4%;
+  color: var(--text);
+  font:
+    12px Mono,
+    monospace;
+  text-shadow: 0 1px 5px var(--sky);
+}
+#passage {
+  width: min(94%, 490px);
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.voyage-times,
+.voyage-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
+}
+.voyage-times {
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+.voyage-times span {
+  color: var(--lane);
+  font-weight: 550;
+}
+.voyage-times b {
+  display: block;
+  font:
+    13px / 1.65 Mono,
+    monospace;
+  color: var(--text);
+}
+.voyage-times b::after {
+  content: "";
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lane) var(--progress), var(--line) 0);
+}
+.voyage-settings label {
+  text-align: left;
+}
+.voyage-settings output {
+  color: var(--text);
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.voyage-settings input[type="range"] {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 480px) {
+  #race-day {
+    font-size: 10px;
+  }
+  #passage {
+    font-size: 12px;
+  }
+  .voyage-times b {
+    font-size: 11px;
+  }
+  .voyage-settings,
+  .voyage-times {
+    gap: 3%;
+  }
+}
+@media (max-width: 364px) {
+  .voyage-times b {
+    font-size: 10px;
+  }
+  body[data-story="shipping"] #actions button {
+    padding-inline: 7px;
+  }
+}
+@media (min-width: 901px) {
+  body[data-story="shipping"]:not(.embed) main {
+    padding-block: 16px;
+  }
+  body[data-story="shipping"]:not(.embed) #stage {
+    height: clamp(310px, min(38vw, 100svh - 405px), 620px);
+  }
+  body[data-story="shipping"] #tools {
+    padding-block: 12px;
+  }
+}

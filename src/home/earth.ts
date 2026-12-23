@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import { SPHERE_RADIUS, starFragmentShader, starVertexShader, vertexShader } from "../lib/shaders";
+import { regionAtlas } from "./regions";
 import { ids } from "./scenes";
 
 declare const __FOREST_COVER__: Record<string, number>;
@@ -33,7 +34,7 @@ function pathFor(f: Feature) {
 
 // Two atlases share the equirectangular UVs of the library's morph shader.
 // Land, borders and forest percentage occupy separate channels of the first.
-async function countryMasks() {
+async function countryMasks(thematic: boolean) {
   const response = await fetch("/vendor/data/countries-110m.json");
   if (!response.ok) throw Error("Unable to load boundaries");
   const topology: Topology = await response.json();
@@ -67,6 +68,10 @@ async function countryMasks() {
   const o = spots.getContext("2d")!;
   o.fillStyle = "#000";
   o.fillRect(0, 0, 4096, 2048);
+  if (thematic) {
+    const regions = regionAtlas(o, shapes);
+    return { map: new THREE.CanvasTexture(world), spots: regions.spots, regions };
+  }
   for (const [i, id] of ids.entries()) {
     const j = i % 3;
     const f = shapes.find((f) => f.id === id)!,
@@ -96,6 +101,15 @@ const surfaceShader = `
  uniform mat3 normalMatrix;
  uniform sampler2D uMapInfo;
  uniform sampler2D uSpots;
+ #ifdef THEMATIC
+   uniform sampler2D uRegionColors;
+   vec4 regionColor(vec2 uv) {
+     vec2 code=floor(texture2D(uSpots,uv).rg*255.+.5);
+     vec4 ink=texture2D(uRegionColors,vec2((code.r+.5)/256.,.5));
+     if(mod(code.r*103.,256.)!=code.g || length(ink.rgb)==0.) return vec4(.31,.29,.28,0.);
+     return ink;
+   }
+ #endif
  uniform sampler2D uLights;
  uniform vec3 uWeights;
  uniform float uForest;
@@ -233,6 +247,17 @@ const surfaceShader = `
      if(uCustomPalette)pattern=mix(uSea,mix(uAccent,uPaper?vec3(.13):vec3(1.),wave),dotMask*land);
      col=mix(col,pattern,uDots);
    }
+   #ifdef THEMATIC
+     // Filter colours after decoding. Blending country IDs would invent
+     // unrelated neighbours along borders during the projection change.
+     vec2 offset=min(fwidth(vUv)*.23,vec2(.0025,.005));
+     vec4 ink=(regionColor(vUv+offset)+regionColor(vUv-offset)
+              +regionColor(vUv+vec2(offset.x,-offset.y))
+              +regionColor(vUv+vec2(-offset.x,offset.y)))*.25;
+     vec3 fill=ink.rgb;
+     fill*=.94+terrain*.20;
+     col=mix(col,fill+info.g*mix(-.27,.85,ink.a),info.r);
+   #endif
    float rim=1.-facing;
    col*=mix(1.,.62+.38*smoothstep(-.05,.54,facing),t);
    if(uCustomPalette){
@@ -286,14 +311,14 @@ function starField() {
 }
 // The home film has its own camera and overlays. Use Gralobe’s actual
 // vertex shader for projection and height, without a second animation loop.
-export async function createEarth(host: HTMLElement) {
+export async function createEarth(host: HTMLElement, thematic = false) {
   const loader = new THREE.TextureLoader().setPath("/vendor/textures/");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   const [day, night, topo, masks] = await Promise.all([
     loader.loadAsync("earth-blue-marble.jpg"),
     loader.loadAsync("earth_lights_2048.png"),
     loader.loadAsync("earth-topology.png"),
-    countryMasks(),
+    countryMasks(thematic),
   ]);
   day.anisotropy = night.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene();
@@ -339,12 +364,15 @@ export async function createEarth(host: HTMLElement) {
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader: surfaceShader,
-    uniforms,
+    defines: thematic ? { THEMATIC: 1 } : {},
+    uniforms: masks.regions
+      ? { ...uniforms, uRegionColors: { value: masks.regions.colors } }
+      : uniforms,
     side: THREE.DoubleSide,
   });
   const globe = new THREE.Mesh(geo, material);
   const stars = starField();
   scene.add(globe, stars);
   host.replaceChildren(renderer.domElement);
-  return { renderer, scene, globe, camera, stars, uniforms };
+  return { renderer, scene, globe, camera, stars, uniforms, regions: masks.regions };
 }

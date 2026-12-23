@@ -1,6 +1,31 @@
 export const stories = [
   {
+    id: "carbon",
+    height: 680,
+    category: "Climate",
+    title: "Carbon in context",
+    teaser: "See how population changes the ranking.",
+    note: "World Bank · CO₂ excluding land use",
+  },
+  {
+    id: "shipping",
+    height: 680,
+    category: "Shipping",
+    title: "The Suez shortcut",
+    teaser: "When is the longer route faster?",
+    note: "Illustrative routes · Constant speed and one canal stop",
+  },
+  {
+    id: "constellation",
+    height: 680,
+    category: "Space",
+    title: "Eyes in orbit",
+    teaser: "Build a fleet and test its coverage.",
+    note: "Simulated orbits · Geometric coverage",
+  },
+  {
     id: "flight",
+    height: 580,
     category: "Travel",
     title: "Lisbon departures",
     teaser: "Pick a city and fly the route.",
@@ -8,6 +33,7 @@ export const stories = [
   },
   {
     id: "daylight",
+    height: 580,
     category: "Time zones",
     title: "Chasing daylight",
     teaser: "Move the sun across a working day.",
@@ -15,6 +41,7 @@ export const stories = [
   },
   {
     id: "capitals",
+    height: 580,
     category: "Education",
     title: "Capital challenge",
     teaser: "Find the capital in three rounds.",

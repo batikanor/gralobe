@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { feature } from "topojson-client";
+import type { Topology } from "topojson-specification";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
+import { carbonSeries } from "./src/demo/stories/carbon-data";
 
 export default defineConfig(({ mode }) => {
   // Library build configuration
@@ -53,8 +56,12 @@ export default defineConfig(({ mode }) => {
       Boolean(file.replacementUrl && file.publicUrl),
   );
 
-  // Only ship the two small slices used on the homepage. The full history
-  // stays in the examples bundle.
+  // Embed just the data each scene needs. The full history stays in the gallery.
+  const topology: Topology = JSON.parse(
+    readFileSync(resolve(__dirname, "public/vendor/data/countries-110m.json"), "utf8"),
+  );
+  const atlas = feature(topology, topology.objects.countries);
+  if (atlas.type !== "FeatureCollection") throw Error("Missing world boundaries");
   const history = JSON.parse(
     readFileSync(resolve(__dirname, "src/demo/data/worldbank-history.json"), "utf8"),
   );
@@ -64,6 +71,7 @@ export default defineConfig(({ mode }) => {
   ]);
   return {
     define: {
+      __CARBON__: JSON.stringify(carbonSeries(atlas.features, history)),
       __FOREST_COVER__: JSON.stringify(history.forestArea[2020]),
       __INDIA_INTERNET__: JSON.stringify(series),
     },
@@ -94,6 +102,9 @@ export default defineConfig(({ mode }) => {
           flight: resolve(__dirname, "examples/flight/index.html"),
           daylight: resolve(__dirname, "examples/daylight/index.html"),
           capitals: resolve(__dirname, "examples/capitals/index.html"),
+          carbon: resolve(__dirname, "examples/carbon/index.html"),
+          shipping: resolve(__dirname, "examples/shipping/index.html"),
+          constellation: resolve(__dirname, "examples/constellation/index.html"),
         },
       },
       target: "esnext",

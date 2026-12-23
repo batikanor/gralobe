@@ -1,0 +1,77 @@
+.orbit-clock,
+.orbit-signal {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: #100e0cd9;
+  color: #ffcd99;
+  font:
+    500 12px Mono,
+    monospace;
+  text-shadow: 0 1px 3px var(--ink);
+  white-space: pre;
+}
+.orbit-signal {
+  left: auto;
+  right: 10px;
+  top: auto;
+  bottom: 10px;
+}
+.orbit-sliders {
+  display: flex;
+  justify-content: center;
+  gap: 7%;
+  margin: 10px auto 0;
+  max-width: 430px;
+}
+.orbit-sliders label {
+  text-align: left;
+  min-width: 0;
+  width: 43%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.orbit-sliders input[type="range"] {
+  display: block;
+  width: 100%;
+}
+.orbit-sliders b {
+  float: right;
+  font-weight: 550;
+  color: var(--text);
+}
+[data-story="constellation"] #actions {
+  margin: 8px auto 0;
+}
+[data-story="constellation"] select {
+  font:
+    500 14px Geist,
+    sans-serif;
+  background: #261e18;
+  color: var(--text);
+  border: 1px solid #645041;
+  border-radius: 22px;
+  padding-inline: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+@media (max-width: 520px), (min-width: 901px) and (max-width: 1050px) {
+  [data-story="constellation"] #actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 320px;
+  }
+  .orbit-sliders {
+    gap: 4%;
+  }
+  .orbit-sliders label {
+    width: 47%;
+    font-size: 12px;
+  }
+  .orbit-clock,
+  .orbit-signal {
+    font-size: 10px;
+  }
+}

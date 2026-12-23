@@ -333,6 +333,18 @@ function capitals(map: MapView) {
   return draw;
 }
 
-export function createStory(id: (typeof stories)[number]["id"], map: MapView) {
-  return { flight, daylight, capitals }[id](map);
+export { type MapView, type Point, reading, actions, stage, reduced, animate, radius, pin, button };
+
+const advanced = import.meta.glob<Record<string, (map: MapView) => () => void>>([
+  "./carbon.ts",
+  "./shipping.ts",
+  "./constellation.ts",
+]);
+
+export async function createStory(id: (typeof stories)[number]["id"], map: MapView) {
+  if (id === "flight" || id === "daylight" || id === "capitals") {
+    return { flight, daylight, capitals }[id](map);
+  }
+  const module = await advanced[`./${id}.ts`]();
+  return module[id](map);
 }

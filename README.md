@@ -51,12 +51,28 @@ starter and the embeddable scene. Each prompt carries the selected example.
 The film uses additional camera, lighting and drawing code in `src/home`.
 The code panel identifies which effects are specific to the website.
 
-Three interactive examples open the gallery at `/examples/`. Try the
-[flight map](examples/flight/), [daylight planner](examples/daylight/) or
-[capitals quiz](examples/capitals/). Each page pairs a sample request with
-a working map. **Copy prompt** gives your coding agent the brief and a reference
-URL. **Copy embed** provides an iframe with the viewer controls intact.
-The pages run entirely in the browser without an AI service.
+Six interactive examples open the gallery at `/examples/`. Each pairs a
+sample request with a working map. **Copy prompt** gives a coding agent the
+brief and a reference URL. **Copy embed** provides a self-contained iframe.
+Each story runs in the browser without an AI service.
+
+- [Carbon in context](examples/carbon/) follows 165 economies with complete
+  1990–2024 observations on the bundled map. The Vite build pairs World Bank
+  [CO₂ per person](https://data.worldbank.org/indicator/EN.GHG.CO2.PC.CE.AR5)
+  and [population](https://data.worldbank.org/indicator/SP.POP.TOTL) for each
+  year. Totals in Mt are their product divided by a million. The series excludes
+  land use, land use change and forestry. Grey areas are excluded from rankings.
+- [The Suez shortcut](examples/shipping/) compares two illustrative sea routes at
+  the same constant speed. The break-even wait equals the extra distance around
+  Africa divided by speed.
+- [Eyes in orbit](examples/constellation/) simulates three planes of circular
+  orbits. A city has coverage when a satellite reaches at least 10° elevation.
+  **Best pass** samples the next two hours at one-minute intervals.
+
+These three stories preserve scenario settings in the URL and the iframe.
+Playback time for ships and satellites starts afresh. The original
+[flight map](examples/flight/), [daylight planner](examples/daylight/) and
+[capitals quiz](examples/capitals/) follow them.
 
 The gallery pauses rendering when a map leaves the viewport. The simulated
 US election starts over the US and shows more county names as you zoom in.

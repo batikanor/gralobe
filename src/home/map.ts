@@ -14,8 +14,8 @@ interface Frame {
 }
 
 // The film and interactive examples share the same camera, projection and overlay.
-export async function createMap(host: HTMLElement, canvas: HTMLCanvasElement) {
-  const view = await createEarth(host);
+export async function createMap(host: HTMLElement, canvas: HTMLCanvasElement, thematic = false) {
+  const view = await createEarth(host, thematic);
   const uni = view.uniforms;
   const pen = canvas.getContext("2d")!;
   const vector = new Vector3();
@@ -113,5 +113,14 @@ export async function createMap(host: HTMLElement, canvas: HTMLCanvasElement) {
     pen.fillRect(0, 0, w, h);
     pen.globalAlpha = 1;
   }
-  return { pen, uni, palette, render, position, size };
+  function pick(x: number, y: number) {
+    return view.regions?.pick(
+      (2 * x) / w - 1,
+      1 - (2 * y) / h,
+      uni.uMorph.value,
+      view.camera,
+      view.globe,
+    );
+  }
+  return { pen, uni, palette, render, position, size, pick, paint: view.regions?.paint };
 }

@@ -1,23 +1,32 @@
 import { createMap } from "../../home/map";
 import { palettes } from "../../home/themes";
 import { stories } from "./catalog";
+import { scenario, settings } from "./settings";
 
 const index = stories.findIndex((s) => s.id === document.body.dataset.story);
 const story = stories[index];
 const next = stories[(index + 1) % stories.length];
 const embedded = new URLSearchParams(location.search).get("embed") === "1";
 const url = new URL(`/examples/${story.id}/`, location.origin);
-const brief = [
-  document.querySelector("blockquote")!.textContent,
-  "Use Gralobe and JavaScript. Match the Ember theme, fit the controls on a phone and respect reduced motion. Provide a complete runnable page, including any custom camera or overlay code.",
-  `Working reference: ${url.href}`,
-].join("\n\n");
+function brief() {
+  const link = new URL(url);
+  link.search = settings.toString();
+  return [
+    document.querySelector("blockquote")!.textContent,
+    scenario,
+    "Use Gralobe and JavaScript. Match the Ember theme, fit the controls on a phone and respect reduced motion. Provide a complete runnable page, including any custom camera or overlay code.",
+    `Use this working reference to match the behaviour and starting view. ${link.href}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
 
-function copy(button: HTMLButtonElement, value: string) {
+function copy(button: HTMLButtonElement, getValue: () => string) {
   const name = button.textContent;
   let retry: HTMLTextAreaElement | undefined;
   let timer: number;
   button.onclick = async () => {
+    const value = getValue();
     try {
       await navigator.clipboard.writeText(value);
       clearTimeout(timer);
@@ -76,10 +85,11 @@ if (!embedded) {
       `<div class="actions"><button id="prompt" class="primary">Copy prompt</button><button id="embed">Copy embed</button></div>`,
     );
   copy(document.querySelector("#prompt")!, brief);
-  copy(
-    document.querySelector("#embed")!,
-    `<iframe title="${story.title}" src="${url.href}?embed=1" width="100%" height="580" loading="lazy" style="border:0"></iframe>`,
-  );
+  copy(document.querySelector("#embed")!, () => {
+    const params = new URLSearchParams({ embed: "1" });
+    for (const [key, value] of settings) params.set(key, value);
+    return `<iframe title="${story.title}" src="${url.href}?${params.toString().replaceAll("&", "&amp;")}" width="100%" height="${story.height}" loading="lazy" style="border:0"></iframe>`;
+  });
 }
 
 async function start() {
@@ -93,14 +103,14 @@ async function start() {
   };
   try {
     const [map, { createStory }] = await Promise.all([
-      createMap(host, document.querySelector("#overlay")!),
+      createMap(host, document.querySelector("#overlay")!, story.id === "carbon"),
       import("./interactions"),
       document.fonts.ready,
     ]);
     map.palette(palettes.ember);
     host.querySelector("canvas")!.addEventListener("webglcontextlost", fail);
     map.size();
-    const draw = createStory(story.id, map);
+    const draw = await createStory(story.id, map);
     new ResizeObserver(() => {
       if (host.clientWidth && host.clientHeight) {
         map.size();

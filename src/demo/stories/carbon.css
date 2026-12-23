@@ -1,0 +1,195 @@
+[data-story="carbon"] {
+  & #stage {
+    cursor: pointer;
+    height: clamp(310px, min(36vw, 51svh), 580px);
+  }
+  & #tools {
+    padding: 14px clamp(8px, 2vw, 32px) 12px;
+  }
+  & #reading,
+  & .carbon-timeline,
+  & .leaders,
+  & .carbon-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  & #reading strong {
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  & #reading span {
+    color: var(--accent);
+    font:
+      500 14px Mono,
+      monospace;
+    white-space: nowrap;
+  }
+  & select {
+    min-width: 0;
+    max-width: 32%;
+    background: #281f19;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px;
+    font:
+      500 16px Geist,
+      sans-serif;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  & .carbon-timeline {
+    margin: 10px auto 0;
+    color: var(--muted);
+    font:
+      12px Mono,
+      monospace;
+  }
+  & .carbon-timeline button {
+    padding: 6px;
+    min-width: 100px;
+    border-radius: 8px;
+    color: var(--accent);
+  }
+  & #actions {
+    margin-top: 10px;
+  }
+  & .leaders {
+    margin: 12px auto 0;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+    gap: 4px;
+  }
+  & .leaders button {
+    padding: 5px 10px;
+    font-size: 14px;
+    border-color: transparent;
+    min-height: 38px;
+    white-space: pre-wrap;
+  }
+  & .leaders button:hover,
+  & .leaders .tracked {
+    color: var(--accent);
+  }
+  & #note {
+    margin: 0;
+    font-size: 12px;
+  }
+  & details {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 14px;
+  }
+  & summary,
+  & details a {
+    cursor: pointer;
+    color: var(--accent);
+  }
+  & details a {
+    text-decoration: underline;
+  }
+}
+.carbon-trend {
+  position: absolute;
+  right: 16px;
+  top: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    500 12px Mono,
+    monospace;
+  color: var(--muted);
+  pointer-events: none;
+}
+#stage .carbon-trend canvas {
+  position: static;
+  width: 90px;
+  height: 26px;
+}
+@media (max-width: 480px) {
+  #stage .carbon-trend canvas {
+    width: 60px;
+    height: 21px;
+  }
+  .carbon-trend {
+    font-size: 10px;
+    right: 10px;
+    gap: 4px;
+  }
+}
+.carbon-year {
+  position: absolute;
+  top: 10px;
+  left: 18px;
+  font:
+    500 clamp(20px, 2vw, 32px) Mono,
+    monospace;
+  letter-spacing: -0.05em;
+  pointer-events: none;
+}
+.carbon-key {
+  position: absolute;
+  inset: auto 0 10px;
+  color: var(--muted);
+  font:
+    12px Mono,
+    monospace;
+  pointer-events: none;
+}
+[data-story="carbon"] .carbon-key {
+  gap: 3px;
+}
+.carbon-key span {
+  width: 11%;
+  max-width: 60px;
+  border-top: 6px solid;
+  padding-top: 3px;
+}
+.carbon-key span:first-of-type {
+  margin-left: 8px;
+}
+@media (max-width: 900px) {
+  [data-story="carbon"] #stage {
+    height: min(74vw, 410px);
+  }
+}
+@media (max-width: 540px) {
+  [data-story="carbon"] {
+    & #reading {
+      font-size: 15px;
+      gap: 7px;
+    }
+    & #reading span {
+      font-size: 12px;
+    }
+    & select {
+      padding: 8px 3px;
+      font-size: 14px;
+    }
+    & .carbon-timeline {
+      gap: 6px;
+      font-size: 11px;
+    }
+    & .carbon-timeline input {
+      min-width: 0;
+    }
+    & .carbon-timeline button {
+      min-width: 78px;
+      font-size: 12px;
+    }
+    & .leaders button {
+      font-size: 12px;
+      padding: 4px;
+    }
+    & .carbon-key {
+      font-size: 10px;
+      gap: 2px;
+    }
+    & .carbon-key span:first-of-type {
+      margin-left: 4px;
+    }
+  }
+}
