@@ -6,7 +6,10 @@ import { chromium, expect } from "@playwright/test";
 // Run with the browser Docker image against the actual compiled deployment.
 // This deliberately uses only public UI and network behavior: no fixtures,
 // substituted assets, application imports, or private globe state.
-const target = new URL("/examples/#country-level", process.argv[2] ?? "https://gralobe.maptheory.org/");
+const target = new URL(
+  "/examples/#country-level",
+  process.argv[2] ?? "https://gralobe.maptheory.org/",
+);
 const evidenceDir = process.env.EVIDENCE_DIR ?? "/evidence";
 const reports = [];
 await mkdir(evidenceDir, { recursive: true });
@@ -36,7 +39,28 @@ async function capture(page, name) {
 async function checkHistoricalData(page, report) {
   const globe = await readyGlobe(page, "globe-stat-life");
   await expect(globe.getByTestId("legend-title")).toContainText("Life Expectancy");
-  await expect.poll(() => globe.locator(".country-label").count()).toBeGreaterThan(20);
+  // Only names that fit are mounted. Verify the visible geography and spacing
+  // directly instead of counting offscreen or overlapping DOM nodes.
+  const labels = globe.locator(".country-label:visible");
+  await expect
+    .poll(() => labels.allTextContents())
+    .toEqual(expect.arrayContaining(["Algeria", "Nigeria", "South Africa"]));
+  const names = await labels.evaluateAll((elements) =>
+    elements.map((el) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return { name: el.textContent, left, top, right, bottom };
+    }),
+  );
+  assert(names.length >= 10, "Several countries are labelled on the initial globe");
+  for (const [i, a] of names.entries()) {
+    for (const b of names.slice(i + 1)) {
+      assert(
+        a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom,
+        `${a.name} and ${b.name} should both be legible`,
+      );
+    }
+  }
+  report.visibleCountries = names.map(({ name }) => name);
   await capture(page, `${report.device}-landing`);
 
   await globe.getByTestId("toolbar-chart").click();
