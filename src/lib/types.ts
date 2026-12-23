@@ -350,11 +350,17 @@ export interface GlobeVizConfig {
    */
   autoRotate?: boolean;
 
+  /** Suspend drawing while the container is off screen. Defaults to false. */
+  pauseOffscreen?: boolean;
+
   /**
    * Initial view: 'globe' or 'flat'
    * @default 'globe'
    */
   initialView?: "globe" | "flat";
+
+  /** Start the globe close to [longitude, latitude], without a fly-in animation. */
+  initialGlobeFocus?: [number, number];
 
   /**
    * Show debug control panel (lil-gui)

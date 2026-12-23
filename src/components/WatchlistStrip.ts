@@ -7,6 +7,8 @@
  * fly to that country; click its "x" to unpin.
  */
 
+import { ember, uiFont } from "../lib/ember";
+
 export interface WatchlistItem {
   id: string;
   name: string;
@@ -41,13 +43,13 @@ function injectGlobalStyles(): void {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(0, 10, 20, 0.9);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 999px;
       padding: 5px 6px 5px 12px;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: ${uiFont};
       font-size: 11.5px;
-      color: #ddd;
+      color: ${ember.text};
       cursor: pointer;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
@@ -55,7 +57,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-watchlist-chip:hover {
-      border-color: rgba(100, 180, 255, 0.6);
+      border-color: ${ember.accent};
     }
 
     .gralobe-watchlist-select {
@@ -73,17 +75,17 @@ function injectGlobalStyles(): void {
 
     .gralobe-watchlist-select:focus-visible,
     .gralobe-watchlist-unpin:focus-visible {
-      outline: 2px solid #4af;
+      outline: 2px solid ${ember.accent};
       outline-offset: 3px;
     }
 
     .gralobe-watchlist-name {
       font-weight: 600;
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-watchlist-value {
-      color: #9ab;
+      color: ${ember.muted};
       font-variant-numeric: tabular-nums;
     }
 
@@ -93,7 +95,7 @@ function injectGlobalStyles(): void {
       border-radius: 50%;
       width: 16px;
       height: 16px;
-      color: #999;
+      color: ${ember.muted};
       font-size: 12px;
       line-height: 1;
       cursor: pointer;
@@ -105,7 +107,7 @@ function injectGlobalStyles(): void {
 
     .gralobe-watchlist-unpin:hover {
       background: rgba(255, 100, 100, 0.3);
-      color: #fff;
+      color: ${ember.text};
     }
   `;
   document.head.appendChild(style);

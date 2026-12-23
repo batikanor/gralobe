@@ -4,6 +4,8 @@
  * Displays raw statistical data in a modal table overlay.
  */
 
+import { ember } from "../lib/ember";
+
 // Inject global styles once
 let stylesInjected = false;
 
@@ -20,7 +22,7 @@ function injectGlobalStyles(): void {
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0, 5, 10, 0.85);
+      background: rgba(16, 14, 12, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: flex;
@@ -41,8 +43,8 @@ function injectGlobalStyles(): void {
       width: 90%;
       height: 80%;
       max-width: 600px;
-      background: #0d1117;
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.surface};
+      border: 1px solid ${ember.line};
       border-radius: 12px;
       display: flex;
       flex-direction: column;
@@ -57,7 +59,7 @@ function injectGlobalStyles(): void {
 
     .gralobe-datagrid-header {
       padding: 16px 20px;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.2);
+      border-bottom: 1px solid ${ember.line};
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -67,14 +69,14 @@ function injectGlobalStyles(): void {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
-      color: #4af;
+      color: ${ember.accent};
       font-family: inherit;
     }
 
     .gralobe-datagrid-close {
       background: none;
       border: none;
-      color: #666;
+      color: ${ember.muted};
       font-size: 24px;
       cursor: pointer;
       padding: 0;
@@ -83,7 +85,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-datagrid-close:hover {
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-datagrid-body {
@@ -96,35 +98,35 @@ function injectGlobalStyles(): void {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
-      color: #ccc;
+      color: ${ember.text};
       font-family: inherit;
     }
 
     .gralobe-datagrid-table th {
       position: sticky;
       top: 0;
-      background: #161b22;
+      background: ${ember.land};
       text-align: left;
       padding: 12px 20px;
       font-weight: 600;
-      color: #888;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.15);
+      color: ${ember.muted};
+      border-bottom: 1px solid ${ember.line};
       z-index: 1;
     }
 
     .gralobe-datagrid-table td {
       padding: 10px 20px;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.05);
+      border-bottom: 1px solid ${ember.line};
     }
 
     .gralobe-datagrid-table tr:hover {
-      background: rgba(100, 150, 200, 0.05);
+      background: ${ember.highlight};
     }
 
     .gralobe-datagrid-val {
       text-align: right;
       font-family: monospace;
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-datagrid-name {

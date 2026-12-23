@@ -9,6 +9,8 @@
  * the time-series data) and hands them over; this component only renders.
  */
 
+import { ember, uiFont } from "../lib/ember";
+
 let stylesInjected = false;
 
 function injectGlobalStyles(): void {
@@ -26,11 +28,11 @@ function injectGlobalStyles(): void {
       max-height: calc(100% - 24px);
       display: flex;
       flex-direction: column;
-      background: rgba(0, 10, 20, 0.94);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 8px;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #ddd;
+      font-family: ${uiFont};
+      color: ${ember.text};
       opacity: 0;
       transform: translateX(-10px);
       transition: opacity 0.25s ease, transform 0.25s ease;
@@ -51,7 +53,7 @@ function injectGlobalStyles(): void {
     .gralobe-cp-header {
       flex: 0 0 auto;
       padding: 9px 11px 7px;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.18);
+      border-bottom: 1px solid ${ember.line};
       display: flex;
       align-items: baseline;
       gap: 6px;
@@ -60,7 +62,7 @@ function injectGlobalStyles(): void {
     .gralobe-cp-name {
       font-size: 13px;
       font-weight: 600;
-      color: #4af;
+      color: ${ember.accent};
       line-height: 1.2;
       flex: 1 1 auto;
       overflow: hidden;
@@ -72,7 +74,7 @@ function injectGlobalStyles(): void {
       flex: 0 0 auto;
       font-size: 10px;
       font-variant-numeric: tabular-nums;
-      color: #8aa;
+      color: ${ember.muted};
     }
 
     .gralobe-cp-close {
@@ -81,7 +83,7 @@ function injectGlobalStyles(): void {
       height: 16px;
       border: none;
       background: transparent;
-      color: #778;
+      color: ${ember.muted};
       font-size: 14px;
       line-height: 1;
       cursor: pointer;
@@ -90,7 +92,7 @@ function injectGlobalStyles(): void {
       transition: color 0.15s ease, background 0.15s ease;
     }
     .gralobe-cp-close:hover {
-      color: #fff;
+      color: ${ember.text};
       background: rgba(255, 255, 255, 0.1);
     }
 
@@ -103,7 +105,7 @@ function injectGlobalStyles(): void {
     .gralobe-cp-body::-webkit-scrollbar { width: 6px; }
     .gralobe-cp-body::-webkit-scrollbar-track { background: transparent; }
     .gralobe-cp-body::-webkit-scrollbar-thumb {
-      background: rgba(100, 150, 200, 0.3);
+      background: ${ember.highlight};
       border-radius: 3px;
     }
 
@@ -114,21 +116,21 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-cp-row.active {
-      border-left-color: #4af;
-      background: rgba(68, 170, 255, 0.07);
+      border-left-color: ${ember.accent};
+      background: ${ember.highlight};
     }
 
     .gralobe-cp-metric {
       font-size: 9px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      color: #7b8a9a;
+      color: ${ember.muted};
       margin-bottom: 2px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .gralobe-cp-row.active .gralobe-cp-metric { color: #4af; }
+    .gralobe-cp-row.active .gralobe-cp-metric { color: ${ember.accent}; }
 
     .gralobe-cp-line {
       display: flex;
@@ -140,12 +142,12 @@ function injectGlobalStyles(): void {
       flex: 1 1 auto;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
-      color: #eee;
+      color: ${ember.text};
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .gralobe-cp-value.empty { color: #667; font-style: italic; font-size: 11px; }
+    .gralobe-cp-value.empty { color: ${ember.muted}; font-style: italic; font-size: 11px; }
 
     .gralobe-cp-spark {
       flex: 0 0 auto;
@@ -156,15 +158,15 @@ function injectGlobalStyles(): void {
       flex: 0 0 auto;
       font-size: 9px;
       font-variant-numeric: tabular-nums;
-      color: #8c9bab;
+      color: ${ember.muted};
       white-space: nowrap;
     }
-    .gralobe-cp-rank strong { color: #cfe4f5; font-weight: 600; }
+    .gralobe-cp-rank strong { color: ${ember.text}; font-weight: 600; }
 
     .gralobe-cp-empty {
       padding: 14px 12px;
       font-size: 11px;
-      color: #778;
+      color: ${ember.muted};
       line-height: 1.5;
     }
 
@@ -234,8 +236,8 @@ function sparklineSvg(series: Array<number | null>, trend: ProfileMetric["trend"
       : trend === "down"
         ? "#ff9a9a"
         : trend === "flat"
-          ? "#8c9bab"
-          : "#5c7b96";
+          ? ember.muted
+          : ember.line;
   let marks = "";
   let run: string[] = [];
   const flush = () => {

@@ -5,6 +5,8 @@
  * Floating in the bottom right corner of the container.
  */
 
+import { ember } from "../lib/ember";
+
 // Inject global styles once
 let stylesInjected = false;
 
@@ -29,9 +31,9 @@ function injectGlobalStyles(): void {
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      background: rgba(0, 10, 20, 0.85);
-      border: 1px solid rgba(100, 150, 200, 0.3);
-      color: #ddd;
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
+      color: ${ember.text};
       display: flex;
       align-items: center;
       justify-content: center;
@@ -46,9 +48,9 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-toolbar-btn:hover {
-      background: rgba(20, 40, 60, 0.95);
-      border-color: rgba(100, 180, 255, 0.6);
-      color: #fff;
+      background: ${ember.land};
+      border-color: ${ember.accent};
+      color: ${ember.text};
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }

@@ -1,6 +1,8 @@
 import { GlobeViz } from "../lib/GlobeViz";
 import type { DemoConfig, DemoSection } from "./demo-config";
 import { sections } from "./demo-config";
+import { stories } from "./stories/catalog";
+import "./stories/gallery.css";
 
 const globes = new Map<string, GlobeViz>();
 const cleanups = new Map<string, () => void>();
@@ -106,6 +108,7 @@ async function initGlobe(container: Element) {
     enforceLimit();
     globe = new GlobeViz(container as HTMLElement, {
       ...demo.config,
+      pauseOffscreen: true,
       onLoadProgress: (progress, status) => {
         const pct = `${Math.round(progress * 100)}%`;
         progressBar.style.width = pct;
@@ -145,6 +148,18 @@ const picker = document.querySelector<HTMLSelectElement>("#category-picker")!;
 const links = document.querySelectorAll<HTMLAnchorElement>(".categories a");
 const email = document.querySelector<HTMLAnchorElement>("#email-feedback")!;
 
+function selectSection(id: string, title: string, hash = id) {
+  picker.value = id;
+  for (const link of links) {
+    if (link.hash === `#${id}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+  const url = new URL(location.pathname, location.origin);
+  url.hash = hash;
+  const body = `${title}\n${url.href}\n\nFeedback\n`;
+  email.href = `mailto:themaptheory@gmail.com?subject=Gralobe%20examples&body=${encodeURIComponent(body)}`;
+}
+
 function expand(section: DemoSection, open: boolean) {
   const host = document.getElementById(section.id)!;
   host.querySelector(".section-header")!.setAttribute("aria-expanded", String(open));
@@ -157,16 +172,9 @@ function expand(section: DemoSection, open: boolean) {
     }
     return;
   }
-  picker.value = section.id;
-  links.forEach((link) => {
-    if (link.hash === `#${section.id}`) link.setAttribute("aria-current", "location");
-    else link.removeAttribute("aria-current");
-  });
-  const url = new URL(location.pathname, location.origin);
   const target = location.hash.slice(1);
-  url.hash = section.demos.some((demo) => demo.id === target) ? target : section.id;
-  const body = `${section.title}\n${url.href}\n\nFeedback\n`;
-  email.href = `mailto:themaptheory@gmail.com?subject=Gralobe%20examples&body=${encodeURIComponent(body)}`;
+  const hash = section.demos.some((demo) => demo.id === target) ? target : section.id;
+  selectSection(section.id, section.title, hash);
 }
 
 function navigate() {
@@ -175,6 +183,11 @@ function navigate() {
     (item) => item.id === id || item.demos.some((demo) => demo.id === id),
   );
   expand(section || sections[0], true);
+  if (!id || id === "stories") {
+    selectSection("stories", "From prompt to map");
+    if (id) document.getElementById(id)!.scrollIntoView();
+    return;
+  }
   if (section) {
     const target = document.getElementById(id)!;
     (target.closest(".variant") || target).scrollIntoView();
@@ -186,6 +199,18 @@ function jump(id: string) {
   else location.hash = id;
 }
 
+document.querySelector(".story-grid")!.innerHTML = stories
+  .map(
+    (story, i) => `
+  <a class="story-link" href="/examples/${story.id}/">
+    <img src="/stories/${story.id}.webp" width="720" height="360" alt="" />
+    <span><small>0${i + 1} &nbsp; / &nbsp; ${story.category}</small>
+    <strong>${story.title}</strong>${story.teaser}</span>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+  </a>`,
+  )
+  .join("");
 document.getElementById("demo-container")!.innerHTML = sections.map(createSectionHTML).join("");
 for (const section of sections) {
   const button = document.querySelector(`#${section.id} .section-header`)!;

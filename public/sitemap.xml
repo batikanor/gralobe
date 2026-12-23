@@ -2,4 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://gralobe.maptheory.org/</loc></url>
   <url><loc>https://gralobe.maptheory.org/examples/</loc></url>
+  <url><loc>https://gralobe.maptheory.org/examples/flight/</loc></url>
+  <url><loc>https://gralobe.maptheory.org/examples/daylight/</loc></url>
+  <url><loc>https://gralobe.maptheory.org/examples/capitals/</loc></url>
 </urlset>

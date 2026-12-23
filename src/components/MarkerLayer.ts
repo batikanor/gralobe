@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { ember } from "../lib/ember";
 import { SPHERE_RADIUS } from "../lib/shaders";
 import type { MarkerConfig, MarkerData } from "../lib/types";
 
@@ -40,7 +41,7 @@ function latLngToFlat(lat: number, lng: number): THREE.Vector3 {
  */
 const DEFAULT_CONFIG: Required<Omit<MarkerConfig, "onMarkerClick">> = {
   style: "spike",
-  color: "#0ea5e9", // Cyan/teal
+  color: ember.accent,
   maxHeight: 15,
   pulseAnimation: true,
   opacity: 0.9,

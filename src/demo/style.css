@@ -229,7 +229,7 @@ section {
 }
 .variant-container {
   position: relative;
-  background: #000812;
+  background: var(--sky);
 }
 .example-controls {
   display: flex;
@@ -511,13 +511,13 @@ footer a {
   right: 24px;
   top: 0;
   width: 220px;
-  background: rgba(15, 15, 20, 0.95);
-  border: 1px solid #333;
+  background: #191512;
+  border: 1px solid var(--line);
   border-radius: 4px;
   padding: 10px;
   font-size: 11px;
   line-height: 1.4;
-  color: #ccc;
+  color: var(--text);
   visibility: hidden;
   opacity: 0;
   transition: opacity 0.2s;

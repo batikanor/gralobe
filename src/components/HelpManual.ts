@@ -6,6 +6,8 @@
  * toolbar's "?" button.
  */
 
+import { ember, uiFont } from "../lib/ember";
+
 // Inject global styles once
 let stylesInjected = false;
 let nextHelpId = 0;
@@ -23,7 +25,7 @@ function injectGlobalStyles(): void {
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0, 5, 10, 0.85);
+      background: rgba(16, 14, 12, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: flex;
@@ -48,16 +50,16 @@ function injectGlobalStyles(): void {
       box-sizing: border-box;
       min-height: 0;
       max-width: 520px;
-      background: #0d1117;
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.surface};
+      border: 1px solid ${ember.line};
       border-radius: 12px;
       display: flex;
       flex-direction: column;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
       transform: scale(0.95) translateY(10px);
       transition: transform 0.3s ease;
-      color: #ccc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: ${ember.text};
+      font-family: ${uiFont};
     }
 
     .gralobe-help-overlay.visible .gralobe-help-modal {
@@ -66,7 +68,7 @@ function injectGlobalStyles(): void {
 
     .gralobe-help-header {
       padding: 16px 20px;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.2);
+      border-bottom: 1px solid ${ember.line};
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -77,13 +79,13 @@ function injectGlobalStyles(): void {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
-      color: #4af;
+      color: ${ember.accent};
     }
 
     .gralobe-help-close {
       background: none;
       border: none;
-      color: #666;
+      color: ${ember.muted};
       font-size: 24px;
       cursor: pointer;
       padding: 0;
@@ -92,7 +94,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-help-close:hover {
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-help-body {
@@ -106,12 +108,12 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-help-body h4 {
-      color: #fff;
+      color: ${ember.text};
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin: 18px 0 8px;
-      color: #6ac;
+      color: ${ember.accent};
     }
 
     .gralobe-help-body p {
@@ -128,13 +130,13 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-help-body kbd {
-      background: rgba(100, 150, 200, 0.15);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.highlight};
+      border: 1px solid ${ember.line};
       border-radius: 3px;
       padding: 1px 5px;
       font-size: 11px;
       font-family: monospace;
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-help-row {
@@ -149,12 +151,12 @@ function injectGlobalStyles(): void {
       width: 30px;
       height: 30px;
       border-radius: 6px;
-      background: rgba(0, 10, 20, 0.85);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ddd;
+      color: ${ember.text};
     }
 
     .gralobe-help-icon svg {
@@ -166,7 +168,7 @@ function injectGlobalStyles(): void {
       font-family: monospace;
       font-size: 11px;
       font-weight: 700;
-      color: #4af;
+      color: ${ember.accent};
     }
 
     .gralobe-help-row-text {
@@ -175,26 +177,26 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-help-row-title {
-      color: #fff;
+      color: ${ember.text};
       font-weight: 600;
       font-size: 12.5px;
       margin-bottom: 2px;
     }
 
     .gralobe-help-row-desc {
-      color: #aab;
+      color: ${ember.muted};
       font-size: 12px;
       line-height: 1.5;
     }
 
     .gralobe-help-pill {
       flex: 0 0 auto;
-      background: rgba(0, 10, 20, 0.85);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 6px;
       padding: 6px 12px;
       font-size: 11px;
-      color: #ddd;
+      color: ${ember.text};
       white-space: nowrap;
       min-width: 78px;
       text-align: center;

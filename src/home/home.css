@@ -98,7 +98,6 @@ footer,
 nav,
 .actions,
 .controls,
-#scenes,
 .run {
   display: flex;
   align-items: center;
@@ -196,7 +195,7 @@ i {
 #caption {
   position: absolute;
   left: var(--edge);
-  bottom: 17%;
+  bottom: 18.3%;
   pointer-events: none;
 }
 .run {
@@ -229,14 +228,17 @@ pre strong {
 }
 .controls {
   position: absolute;
-  bottom: 4.7%;
+  bottom: 3.2%;
   left: var(--edge);
   right: var(--edge);
-  gap: clamp(22px, 3.8vw, 100px);
+  gap: clamp(16px, 2.2vw, 44px);
+}
+.browse {
+  display: none;
 }
 #play {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   border: 1px solid #ffffff42;
   border-radius: 50%;
@@ -256,51 +258,48 @@ body:not(.playing) #pa {
   display: none;
 }
 #scenes {
+  position: relative;
   flex: 1;
-  gap: clamp(14px, 2.1vw, 60px);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px clamp(10px, 1.28vw, 30px);
 }
 #scenes button {
   position: relative;
-  display: flex;
-  flex: 1;
-  gap: 1em;
   justify-content: flex-start;
-  padding: 15px 0 5px;
-  color: #9aa8b9;
-  letter-spacing: -0.021em;
-  font-size: clamp(15px, 1.17vw, 24px);
+  gap: 0.55em;
+  min-height: clamp(35px, 5svh, 46px);
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: clamp(13px, 1.02vw, 18px);
   font-weight: 450;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 #scenes b {
   font:
     400 0.78em Mono,
     monospace;
   letter-spacing: 0;
-  color: #78869b;
+  color: var(--subtle);
 }
-#scenes button:before,
-#scenes button:after {
+#scenes button::before,
+#scenes button::after {
   content: "";
   position: absolute;
-  top: 0;
-  width: 100%;
+  inset: 0 0 auto;
   height: 2px;
-  background: #ffffff25;
+  background: var(--rule);
 }
-#scenes button:after {
+#scenes button::after {
   background: var(--accent);
   transform: scaleX(var(--pct, 0));
   transform-origin: left;
+  box-shadow: 0 0 7px var(--active);
 }
-#scenes button[aria-pressed="true"],
-#scenes button:hover {
-  color: white;
-}
-#scenes button[aria-pressed="true"] b {
-  color: var(--accent);
-}
-#scenes button[aria-pressed="true"]:before {
-  background: #62baff60;
+#scenes button:focus-visible {
+  outline-offset: 0;
 }
 #wait {
   position: absolute;
@@ -343,7 +342,7 @@ body:not(.playing) #pa {
 .cinema .actions {
   position: absolute;
   right: var(--edge);
-  bottom: 13.9%;
+  bottom: max(16.1%, 117px);
   gap: 20px;
   pointer-events: auto;
 }
@@ -351,7 +350,7 @@ body:not(.playing) #pa {
   background: #ecf6ff;
 }
 .cinema #caption {
-  bottom: 16.5%;
+  bottom: max(17%, 128px);
 }
 .cinema .light {
   background: linear-gradient(0deg, #05080efc 3%, #05080edd 9%, transparent 36%);
@@ -476,76 +475,6 @@ nav a:first-child {
 nav a:first-child:hover {
   color: var(--accent);
 }
-.controls {
-  gap: clamp(20px, 2.4vw, 48px);
-  bottom: 4.2%;
-}
-#scenes {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: clamp(10px, 1.34vw, 30px);
-}
-#scenes button {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 3px;
-  font-size: clamp(14px, 1.16vw, 22px);
-  padding-top: 12px;
-}
-#scenes button:before,
-#scenes button:after {
-  left: 0;
-}
-#scenes b {
-  font-size: 0.77em;
-}
-#scenes button[aria-pressed="true"]:before {
-  background: #62baff66;
-}
-#scenes button:hover:before {
-  background: var(--accent);
-}
-#scenes button:after {
-  box-shadow: 0 0 7px #49b1ff66;
-}
-#play {
-  position: relative;
-  align-self: center;
-}
-#play:hover {
-  background: #293549;
-}
-#chapters {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  color: var(--accent);
-  font-weight: 500;
-  font-size: clamp(14px, 1.16vw, 22px);
-  border-top: 2px solid #62baff65;
-  padding: 10px 0 5px;
-  gap: 3px;
-  white-space: nowrap;
-}
-#range {
-  font:
-    400 0.77em Mono,
-    monospace;
-}
-#chapters:hover {
-  color: white;
-  border-color: var(--accent);
-}
-#play:focus-visible,
-#scenes :focus-visible {
-  outline-offset: 4px;
-}
-#caption {
-  bottom: 18.3%;
-}
-.cinema #caption {
-  bottom: 17%;
-}
 #answer {
   position: absolute;
   left: 71.8%;
@@ -597,9 +526,6 @@ dialog details p {
 #prompt {
   min-width: 11.8em;
 }
-.cinema .actions {
-  bottom: 16.1%;
-}
 .cinema .copy {
   padding-top: max(80px, 11.8svh);
 }
@@ -625,21 +551,24 @@ dialog details p {
   .cinema .copy p {
     max-width: none;
   }
-  .cinema #caption {
-    bottom: 17%;
-  }
-  .cinema .actions {
-    bottom: 16%;
-  }
-  #scenes button,
-  #chapters {
-    font-size: 13px;
-  }
   .controls {
     gap: 1.5vw;
   }
   #scenes {
-    gap: 0.86vw;
+    column-gap: 0.86vw;
+  }
+}
+@media (min-width: 861px) and (max-width: 1050px) {
+  #scenes button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 42px;
+    line-height: 1.25;
+    gap: 2px;
+  }
+  .cinema .actions {
+    bottom: max(16.1%, 124px);
   }
 }
 @media (max-width: 860px) {
@@ -698,7 +627,7 @@ dialog details p {
   .actions,
   .cinema .actions {
     position: absolute;
-    top: 76%;
+    top: 78%;
     left: 0;
     width: 100%;
     margin: 0;
@@ -709,7 +638,7 @@ dialog details p {
   }
   #caption,
   .cinema #caption {
-    bottom: 30.3%;
+    bottom: 29%;
     left: 0;
     right: 0;
     display: flex;
@@ -722,30 +651,48 @@ dialog details p {
     gap: 6px;
   }
   .controls {
-    gap: 16px;
-    bottom: 2.5%;
+    bottom: max(5%, env(safe-area-inset-bottom));
+    gap: 0;
+    right: 3vw;
   }
-  #chapters {
-    padding: 8px 0;
-    border: 0;
-    align-items: center;
+  .browse {
+    display: inline-flex;
+    width: 42px;
+    height: 52px;
+    color: var(--accent);
   }
-  #play {
-    width: 40px;
-    height: 40px;
+  .browse:disabled {
+    color: var(--subtle);
+    opacity: 0.42;
+    cursor: default;
   }
   #scenes {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px 12px;
+    --visible: 7;
+    --gap: 10px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% + var(--gap)) / var(--visible) - var(--gap));
+    column-gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block: 4px;
+  }
+  #scenes::-webkit-scrollbar {
+    display: none;
   }
   #scenes button {
+    min-height: 52px;
     font-size: 14px;
-    min-height: 42px;
-    padding: 8px 0 0;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
-    flex-direction: row;
-    gap: 6px;
+    gap: 2px;
+    padding: 6px 0 0;
+    scroll-snap-align: start;
+  }
+  #scenes button:focus-visible {
+    outline-offset: -2px;
   }
   #wait {
     left: 50%;
@@ -777,18 +724,33 @@ dialog details p {
     background-size: min(80vw, 32vh) auto;
   }
 }
-@media (max-width: 655px) {
-  #scenes b {
-    display: none;
-  }
-  .controls {
-    gap: 10px;
-  }
+@media (max-width: 749px) {
   #scenes {
-    gap: 6px;
+    --visible: 6;
+  }
+}
+@media (max-width: 669px) {
+  #scenes {
+    --visible: 5;
+  }
+}
+@media (max-width: 579px) {
+  #scenes {
+    --visible: 4;
+  }
+}
+@media (max-width: 479px) {
+  #scenes {
+    --visible: 3;
+    --gap: 8px;
   }
   #scenes button {
     font-size: 13px;
+  }
+}
+@media (max-width: 369px) {
+  #scenes {
+    --visible: 2;
   }
 }
 @media (max-width: 540px) {
@@ -822,55 +784,11 @@ dialog details p {
   }
   .actions,
   .cinema .actions {
-    top: 74%;
     gap: 18px;
   }
   .actions button {
     font-size: 14px;
     gap: 8px;
-  }
-  .controls {
-    display: grid;
-    grid-template-columns: 1fr auto auto 1fr;
-    gap: 1px 14px;
-    bottom: 1.6%;
-  }
-  #chapters {
-    grid-column: 3;
-    grid-row: 2;
-    flex-direction: row;
-    gap: 8px;
-    font-size: 13px;
-    padding: 9px 0;
-  }
-  #scenes {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    width: 100%;
-    gap: 5px 8px;
-  }
-  #scenes button {
-    font-size: clamp(12px, 3.35vw, 15px);
-    min-height: 41px;
-    padding: 6px 0 2px;
-    flex-direction: column;
-    gap: 0;
-  }
-  #scenes b {
-    display: block;
-    font-size: 0.73em;
-  }
-  #play {
-    grid-row: 2;
-    grid-column: 2;
-    min-height: 35px;
-    height: 35px;
-    width: 58px;
-    border: 0;
-  }
-  #caption,
-  .cinema #caption {
-    bottom: 32%;
   }
   .cinema .wide {
     max-width: 7em;
@@ -898,12 +816,6 @@ dialog details p {
   .actions {
     gap: 13px;
   }
-  #scenes {
-    gap: 4px;
-  }
-  #scenes button {
-    font-size: 11.5px;
-  }
 }
 @media (max-width: 540px) and (max-height: 757px) {
   #hero {
@@ -929,9 +841,6 @@ dialog details p {
     min-height: 42px;
     font-size: 13px;
   }
-  .controls {
-    bottom: 1%;
-  }
 }
 .embed #hero {
   height: 100svh;
@@ -943,7 +852,7 @@ dialog details p {
 .embed #caption,
 .embed footer,
 .embed #scenes,
-.embed #chapters,
+.embed .browse,
 .embed #answer {
   display: none;
 }
@@ -997,7 +906,6 @@ dialog details p {
 }
 [data-theme] body,
 [data-theme] nav a:first-child,
-[data-theme] #chapters:hover,
 [data-theme] #scenes button:hover,
 [data-theme] #scenes button[aria-pressed="true"] {
   color: var(--text);
@@ -1015,12 +923,10 @@ dialog details p {
 [data-theme] footer a,
 [data-theme] footer button,
 [data-theme] #caption code,
-[data-theme] #wait,
-[data-theme] #scenes button {
+[data-theme] #wait {
   color: var(--muted);
 }
-[data-theme] nav span,
-[data-theme] #scenes b {
+[data-theme] nav span {
   color: var(--subtle);
 }
 [data-theme] #prompt,
@@ -1041,15 +947,9 @@ dialog details p {
 [data-theme] #scenes button[aria-pressed="true"] b {
   color: var(--accent);
 }
-[data-theme] #scenes button::before {
-  background: var(--rule);
-}
 [data-theme] #scenes button[aria-pressed="true"]::before,
 [data-theme] #scenes button:hover::before {
   background: var(--active);
-}
-[data-theme] #scenes button::after {
-  box-shadow: 0 0 7px var(--active);
 }
 [data-theme] footer,
 [data-theme] #play {
@@ -1058,8 +958,7 @@ dialog details p {
 [data-theme] #play {
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
-[data-theme] #play:hover,
-[data-theme] #chapters {
+[data-theme] #play:hover {
   border-color: var(--active);
 }
 [data-theme] :focus-visible {

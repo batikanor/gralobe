@@ -4,6 +4,41 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/tests/fixtures/components.html");
 });
 
+test("shareable cards use Ember and keep the metric's own color scale", async ({ page }) => {
+  const card = await page.evaluate(async () => {
+    const { renderStatCard } = await import("/src/components/StatCard.ts");
+    const canvas = renderStatCard({
+      countryName: "France",
+      statLabel: "Example",
+      formattedValue: "35%",
+      colorScale: ["#0000ff", "#ffffff", "#ff0000"],
+    });
+    const ctx = canvas.getContext("2d")!;
+    const pixel = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+    const value = ctx.getImageData(64, 310, 620, 110).data;
+    return {
+      sky: pixel(0, 0),
+      accent: value.some(
+        (r, i) => i % 4 === 0 && r === 255 && value[i + 1] === 148 && value[i + 2] === 87,
+      ),
+      scale: [0, 600, 1199].map((x) => pixel(x, 628)),
+    };
+  });
+  expect(card.sky).toEqual([16, 14, 12, 255]);
+  expect(card.accent).toBe(true);
+  // Canvas samples the gradient half a pixel from each stop.
+  const expected = [
+    [0, 0, 255, 255],
+    [255, 255, 255, 255],
+    [255, 0, 0, 255],
+  ];
+  card.scale.forEach((rgba, i) => {
+    rgba.forEach((value, j) => {
+      expect(Math.abs(value - expected[i][j])).toBeLessThanOrEqual(1);
+    });
+  });
+});
+
 test("negative bars keep a visible zero baseline and labels inside the chart", async ({ page }) => {
   await page.evaluate(async () => {
     const { ChartPanel } = await import("/src/components/ChartPanel.ts");

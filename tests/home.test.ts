@@ -17,12 +17,15 @@ test("twenty independently addressable scenes, copyable source, quiz and gallery
   await expect(page.locator("#play")).toHaveAccessibleName("Play all scenes");
   const buttons = page.locator("[data-scene]");
   await expect(buttons).toHaveCount(20);
+  await expect(page.locator("#scenes button:visible")).toHaveCount(20);
+  const rows = await buttons.evaluateAll((items) => items.map((b) => b.getBoundingClientRect().y));
+  expect(rows[10]).toBeGreaterThan(rows[0]);
+  expect(rows).toEqual([...Array(10).fill(rows[0]), ...Array(10).fill(rows[10])]);
   await expect(buttons.first()).toHaveAttribute("data-scene", "unfold");
   await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".copy p")).toContainText("standard JavaScript, ready for any screen");
   const captions = new Set<string>();
   for (const b of await buttons.all()) {
-    if (!(await b.isVisible())) await page.getByRole("button", { name: /More scenes/ }).click();
     await b.click();
     await expect(b).toHaveAttribute("aria-pressed", "true");
     expect(new URL(page.url()).hash).toBe(`#${await b.getAttribute("data-scene")}`);
@@ -33,7 +36,6 @@ test("twenty independently addressable scenes, copyable source, quiz and gallery
     await page.getByRole("button", { name: "Close" }).click();
   }
   expect(captions.size).toBe(20);
-  await page.getByRole("button", { name: /Back to scenes/ }).click();
   await page.locator("[data-scene=quiz]").click();
   await page.locator("#answer").click();
   await expect(page.locator("#alt")).toHaveText("Australia.");
@@ -82,7 +84,7 @@ test("new scenes load directly and offer a mobile embed with the selected scene"
   await page.goto("/#distance");
   await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("[data-scene=distance]")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("[data-scene]:visible")).toHaveCount(10);
+  await expect(page.locator("[data-scene=distance]")).toBeInViewport({ ratio: 0.99 });
   await page.locator("[data-scene=orbit]").click();
   await page.locator("#prompt").click();
   await expect(page.locator("#prompt")).toContainText("Copied");
@@ -94,7 +96,53 @@ test("new scenes load directly and offer a mobile embed with the selected scene"
   await page.goto("/?embed=1#orbit");
   await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#orb")).toHaveAccessibleName(/satellite/);
-  await expect(page.locator("#chapters")).toBeHidden();
+  await expect(page.locator("#scenes")).toBeHidden();
+});
+
+test("the mobile scene strip scrolls independently and supports keyboard selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
+  const buttons = page.locator("#scenes [data-scene]");
+  const first = buttons.first();
+  const last = buttons.last();
+  await expect(buttons).toHaveCount(20);
+  const rows = await buttons.evaluateAll((items) => items.map((b) => b.getBoundingClientRect().y));
+  expect(new Set(rows).size).toBe(1);
+  await expect(last).not.toBeInViewport();
+  const previous = page.getByRole("button", { name: "Show previous scenes" });
+  const next = page.getByRole("button", { name: "Show next scenes" });
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(buttons.nth(3)).toBeInViewport({ ratio: 0.99 });
+  await expect(first).not.toBeInViewport();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await previous.click();
+  await expect(first).toBeInViewport({ ratio: 0.99 });
+  await page.locator("#scenes").hover();
+  await page.mouse.wheel(3000, 0);
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  await expect(next).toBeDisabled();
+  await expect(page.locator("#play")).toBeInViewport({ ratio: 0.99 });
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await last.click();
+  await expect(page).toHaveURL(/#orbit$/);
+  await last.press("Home");
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("ArrowRight");
+  await expect(buttons.nth(1)).toBeFocused();
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#spotlight$/);
+  await page.keyboard.press("End");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(buttons.nth(18)).toBeFocused();
+  await expect(buttons.nth(18)).toBeInViewport({ ratio: 0.99 });
 });
 
 test("embed shows the named scene on a phone, old sample URLs still navigate", async ({ page }) => {

@@ -318,6 +318,7 @@ export const sections: DemoSection[] = [
             disableNormalization: true,
           },
           statistic: getUsElectionData(), // Use helper
+          initialGlobeFocus: [-98, 39],
           autoRotate: false,
           effects: { atmosphere: false },
           showControls: true,

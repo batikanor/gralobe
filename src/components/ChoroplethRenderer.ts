@@ -1,6 +1,7 @@
 import type { CountryStatistics, InternalStatisticDef } from "../data/worldStatistics";
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "../lib/countryCodes";
+import { ember } from "../lib/ember";
 
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 2048;
@@ -475,9 +476,7 @@ export class ChoroplethRenderer {
     this.currentRenderId++;
     const renderId = this.currentRenderId;
 
-    // Clear canvas immediately
-    // Clear canvas immediately - Use dark background for high contrast
-    this.ctx.fillStyle = "rgba(10, 20, 30, 0.9)"; // Deep dark blue-black
+    this.ctx.fillStyle = `${ember.sea}e6`;
     this.ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
 
     // Notify update immediately (cleared state)
@@ -637,7 +636,7 @@ export class ChoroplethRenderer {
     this.currentRenderId++;
     const renderId = this.currentRenderId;
 
-    this.ctx.fillStyle = "rgba(10, 20, 30, 0.9)";
+    this.ctx.fillStyle = `${ember.sea}e6`;
     this.ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
     // Initial notify
     this.onTextureUpdate?.();

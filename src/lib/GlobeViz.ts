@@ -27,6 +27,7 @@ import { Toolbar } from "../components/Toolbar";
 import { WatchlistStrip } from "../components/WatchlistStrip";
 import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "./countryCodes";
+import { ember, uiFont } from "./ember";
 import { createFormatter } from "./formatters";
 import {
   atmosphereFragmentShader,
@@ -150,6 +151,7 @@ const DEFAULT_CONFIG: Required<
     | "onHover"
     | "width"
     | "height"
+    | "initialGlobeFocus"
     | "topology"
   >
 > = {
@@ -157,6 +159,7 @@ const DEFAULT_CONFIG: Required<
   labels: "data",
   statistic: "lifeExpectancy",
   autoRotate: false,
+  pauseOffscreen: false,
   initialView: "globe",
   showControls: false,
   showDebug: false,
@@ -225,6 +228,7 @@ export class GlobeViz implements GlobeVizAPI {
       | "onViewChange"
       | "width"
       | "height"
+      | "initialGlobeFocus"
       | "topology"
       | "onLoadProgress"
       | "onHover"
@@ -237,6 +241,7 @@ export class GlobeViz implements GlobeVizAPI {
     onHover?: GlobeVizConfig["onHover"];
     width?: number;
     height?: number;
+    initialGlobeFocus?: [number, number];
     topology?: TopologyConfig;
   };
 
@@ -289,6 +294,7 @@ export class GlobeViz implements GlobeVizAPI {
   private isDestroyed = false;
   private urbanPoints: { lat: number; lon: number; value: number; id?: string }[] | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private visibilityObserver: IntersectionObserver | null = null;
 
   // Timeline / time-lapse state
   private timelineData: TimeSeriesData | null = null;
@@ -372,7 +378,7 @@ export class GlobeViz implements GlobeVizAPI {
 
       // Setup Three.js
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0x000812);
+      this.scene.background = new THREE.Color(ember.sky);
 
       this.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
       this.camera.position.set(0, 0, this.config.initialView === "flat" ? 350 : 150);
@@ -489,6 +495,10 @@ export class GlobeViz implements GlobeVizAPI {
       }
       this.countryLabels?.setMorph(this.morph);
 
+      if (this.config.initialView === "globe" && this.config.initialGlobeFocus) {
+        this.fitCameraToPointGlobe(this.config.initialGlobeFocus, 0);
+      }
+
       // Handle resize - use ResizeObserver for container-specific changes
       window.addEventListener("resize", this.handleResize);
 
@@ -524,6 +534,19 @@ export class GlobeViz implements GlobeVizAPI {
 
       // Start animation loop
       this.animate();
+      if (this.config.pauseOffscreen && typeof IntersectionObserver !== "undefined") {
+        // Keep the camera and data alive while other maps in a gallery are in view.
+        this.visibilityObserver = new IntersectionObserver((entries) => {
+          if (this.isDestroyed) return;
+          if (entries[entries.length - 1].isIntersecting) {
+            if (this.animationId === null) this.animate();
+          } else if (this.animationId !== null) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+          }
+        });
+        this.visibilityObserver.observe(this.container);
+      }
 
       // Initialize keys for fullscreen/flat
 
@@ -771,10 +794,10 @@ export class GlobeViz implements GlobeVizAPI {
           right: 12px !important;
           width: 32px !important;
           height: 32px !important;
-          background: rgba(0, 5, 15, 0.9) !important;
-          border: 1px solid rgba(100, 150, 200, 0.3) !important;
+          background: ${ember.panel} !important;
+          border: 1px solid ${ember.line} !important;
           border-radius: 6px !important;
-          color: #ddd !important;
+          color: ${ember.text} !important;
           display: flex !important;
           align-items: center !important;
           justify-content: center !important;
@@ -787,15 +810,15 @@ export class GlobeViz implements GlobeVizAPI {
         }
 
         .gralobe-gui-toggle:hover {
-          background: rgba(20, 40, 60, 0.95) !important;
-          border-color: rgba(100, 180, 255, 0.6) !important;
-          color: #fff !important;
+          background: ${ember.land} !important;
+          border-color: ${ember.accent} !important;
+          color: ${ember.text} !important;
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
         }
 
         .gralobe-gui-toggle.expanded svg {
           transform: rotate(180deg) !important;
-          color: #4af !important;
+          color: ${ember.accent} !important;
         }
         
         .gralobe-gui-toggle svg {
@@ -827,12 +850,12 @@ export class GlobeViz implements GlobeVizAPI {
         }
 
         .gralobe-category-btn {
-          background: rgba(0, 10, 20, 0.85) !important;
-          border: 1px solid rgba(100, 150, 200, 0.3) !important;
-          color: #ddd !important;
+          background: ${ember.panel} !important;
+          border: 1px solid ${ember.line} !important;
+          color: ${ember.text} !important;
           padding: 6px 12px !important;
           border-radius: 4px !important;
-          font-family: 'Inter', sans-serif !important;
+          font-family: ${uiFont} !important;
           font-size: 8px !important;
           text-align: right !important;
           cursor: pointer !important;
@@ -843,16 +866,16 @@ export class GlobeViz implements GlobeVizAPI {
         }
 
         .gralobe-category-btn:hover {
-          background: rgba(20, 40, 70, 0.9) !important;
-          border-color: #4af !important;
-          color: #fff !important;
+          background: ${ember.land} !important;
+          border-color: ${ember.accent} !important;
+          color: ${ember.text} !important;
           transform: translateX(-2px) !important;
         }
 
         .gralobe-category-btn.active {
-          background: rgba(0, 60, 120, 0.9) !important;
-          border-color: #4af !important;
-          color: #4af !important;
+          background: ${ember.land} !important;
+          border-color: ${ember.accent} !important;
+          color: ${ember.accent} !important;
           font-weight: 600 !important;
         }
 
@@ -864,15 +887,15 @@ export class GlobeViz implements GlobeVizAPI {
           width: 160px !important;
           z-index: 1000 !important;
           
-          --background-color: rgba(0, 10, 20, 0.9) !important;
-          --text-color: #ddd !important;
-          --widget-color: rgba(60, 110, 170, 0.3) !important;
-          --hover-color: rgba(70, 160, 255, 0.4) !important;
-          --focus-color: #4af !important;
-          --number-color: #4af !important;
+          --background-color: ${ember.panel} !important;
+          --text-color: ${ember.text} !important;
+          --widget-color: ${ember.highlight} !important;
+          --hover-color: rgba(255, 148, 87, 0.35) !important;
+          --focus-color: ${ember.accent} !important;
+          --number-color: ${ember.accent} !important;
           
           border-radius: 6px !important;
-          border: 1px solid rgba(100, 150, 200, 0.3) !important;
+          border: 1px solid ${ember.line} !important;
           backdrop-filter: blur(12px) !important;
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6) !important;
           
@@ -894,7 +917,7 @@ export class GlobeViz implements GlobeVizAPI {
         .gralobe-viz-container .lil-gui,
         .gralobe-viz-container .lil-gui * {
           font-size: 7px !important;
-          font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+          font-family: ${uiFont} !important;
           line-height: 1.2 !important;
         }
         
@@ -1738,7 +1761,12 @@ export class GlobeViz implements GlobeVizAPI {
         isDragging = true;
       }
 
-      // Handle hover
+      // While dragging, the map moves under the pointer. Avoid unnecessary
+      // polygon tests and tooltip layouts until the pointer is free again.
+      if (isDragging && event.buttons) {
+        this.hideHoverTooltip();
+        return;
+      }
       if (this.config.hover?.enabled) {
         this.handleHover(event, raycaster, mouse, plane, planeIntersect);
       }
@@ -2306,16 +2334,16 @@ export class GlobeViz implements GlobeVizAPI {
       padding: "8px 12px",
       borderRadius: "6px",
       fontSize: "12px",
-      fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+      fontFamily: uiFont,
       lineHeight: "1.4",
       maxWidth: "200px",
       backdropFilter: "blur(8px)",
       WebkitBackdropFilter: "blur(8px)",
       boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
       transition: "opacity 0.15s ease",
-      background: style.background || "rgba(10, 20, 35, 0.95)",
-      color: style.color || "#fff",
-      border: `1px solid ${style.borderColor || "rgba(100, 150, 200, 0.3)"}`,
+      background: style.background || ember.panel,
+      color: style.color || ember.text,
+      border: `1px solid ${style.borderColor || ember.line}`,
     });
 
     this.container.appendChild(this.hoverTooltip);
@@ -2534,7 +2562,7 @@ export class GlobeViz implements GlobeVizAPI {
         ? this.currentPreviousValues[featureId]
         : undefined;
       const format = def?.format ?? createFormatter(def?.unit ?? "");
-      const colorScale = def?.colorScale ?? ["#1a2a3a", "#3a6a8a", "#4af0c0"];
+      const colorScale = def?.colorScale ?? [ember.land, ember.accent, ember.secondary];
       this.trendPanel.show(
         featureId,
         featureName,
@@ -3658,6 +3686,8 @@ export class GlobeViz implements GlobeVizAPI {
 
   destroy(): void {
     this.isDestroyed = true;
+    this.visibilityObserver?.disconnect();
+    this.visibilityObserver = null;
 
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
@@ -3789,9 +3819,9 @@ export class GlobeViz implements GlobeVizAPI {
         width: "10px",
         height: "10px",
         borderRadius: "50%",
-        background: "rgba(0, 180, 255, 0.15)",
-        border: "1px solid rgba(0, 180, 255, 0.3)",
-        color: "rgba(255, 255, 255, 0.8)",
+        background: ember.highlight,
+        border: `1px solid ${ember.line}`,
+        color: ember.text,
         fontSize: "8px",
         fontWeight: "bold",
         transition: "all 0.2s ease",
@@ -3799,12 +3829,12 @@ export class GlobeViz implements GlobeVizAPI {
 
       // Hover
       helpIcon.onmouseenter = () => {
-        helpIcon.style.background = "rgba(0, 180, 255, 0.8)";
-        helpIcon.style.boxShadow = "0 0 10px rgba(0, 180, 255, 0.6)";
+        helpIcon.style.background = ember.accent;
+        helpIcon.style.color = ember.ink;
       };
       helpIcon.onmouseleave = () => {
-        helpIcon.style.background = "rgba(0, 180, 255, 0.2)";
-        helpIcon.style.boxShadow = "none";
+        helpIcon.style.background = ember.highlight;
+        helpIcon.style.color = ember.text;
       };
 
       iconContainer.appendChild(helpIcon);
@@ -3821,18 +3851,18 @@ export class GlobeViz implements GlobeVizAPI {
 
         Object.assign(tooltip.style, {
           position: "fixed",
-          background: "rgba(10, 20, 30, 0.98)",
-          color: "#fff",
+          background: ember.surface,
+          color: ember.text,
           padding: "10px 14px",
           borderRadius: "6px",
           fontSize: "12px",
           lineHeight: "1.5",
           maxWidth: "250px",
           zIndex: "100000",
-          border: "1px solid rgba(0, 180, 255, 0.3)",
+          border: `1px solid ${ember.line}`,
           boxShadow: "0 8px 32px rgba(0,0,0,0.8)",
           pointerEvents: "none",
-          fontFamily: "system-ui",
+          fontFamily: uiFont,
           backdropFilter: "blur(8px)",
           // Initial Position
           left: e.clientX + 15 + "px",

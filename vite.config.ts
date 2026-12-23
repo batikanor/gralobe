@@ -91,6 +91,9 @@ export default defineConfig(({ mode }) => {
         input: {
           home: resolve(__dirname, "index.html"),
           examples: resolve(__dirname, "examples/index.html"),
+          flight: resolve(__dirname, "examples/flight/index.html"),
+          daylight: resolve(__dirname, "examples/daylight/index.html"),
+          capitals: resolve(__dirname, "examples/capitals/index.html"),
         },
       },
       target: "esnext",

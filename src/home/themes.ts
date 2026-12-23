@@ -1,16 +1,8 @@
+import { ember } from "../lib/ember";
+
 export const defaultTheme = "ember";
 export const palettes = {
-  ember: {
-    sky: "#100e0c",
-    text: "#fff7e9",
-    accent: "#ff9457",
-    ink: "#271202",
-    sea: "#151414",
-    land: "#3d3027",
-    halo: "#fa7431",
-    route: "#ff8954",
-    secondary: "#ffdc86",
-  },
+  ember,
   paper: {
     sky: "#f6f2e9",
     text: "#29261f",

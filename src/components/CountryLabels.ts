@@ -237,6 +237,7 @@ export class CountryLabels {
   private labelRenderer: CSS2DRenderer;
   private labels: CountryLabel[] = [];
   private labelGroup: THREE.Group;
+  private dense = false;
   private currentStyle: LabelStyle = "none";
   private sphereRadius: number;
   private currentMorph: number = 0;
@@ -328,6 +329,11 @@ export class CountryLabels {
         visibility: hidden;
       }
 
+      .country-label.dense-label {
+        font-size: 10px;
+        line-height: 1.2;
+      }
+
       /* Minimal style - bold for the 7 largest */
       .label-style-minimal .country-label.size-large {
         font-size: 10px;
@@ -417,27 +423,22 @@ export class CountryLabels {
       size?: "large" | "medium" | "small" | "tiny";
     }>,
   ): void {
+    // Index both keys once. Comparing each new county against every previous
+    // label made adding a dense topology quadratic.
+    const normalizeId = (id: string) => String(parseInt(id, 10) || id).toLowerCase();
+    const normalizeName = (name: string) =>
+      name
+        .toLowerCase()
+        .replace(/^the\s+/, "")
+        .trim();
+    const ids = new Set(this.labels.map((l) => normalizeId(l.country.id)));
+    const names = new Set(this.labels.map((l) => normalizeName(l.country.name)));
     labels.forEach((customLabel) => {
-      // Duplication check: skip if label with same ID or Name already exists
-      // Normalize IDs (remove leading zeros from "036") and Names (remove "The " prefix)
-      const normalizeId = (id: string) => String(parseInt(id) || id).toLowerCase();
-      const normalizeName = (name: string) =>
-        name
-          .toLowerCase()
-          .replace(/^the\s+/, "")
-          .trim();
-
       const customId = normalizeId(customLabel.id);
       const customName = normalizeName(customLabel.name);
-
-      const exists = this.labels.some((l) => {
-        // Built-in ID might be "036", custom might be "36"
-        const lId = normalizeId(l.country.id);
-        const lName = normalizeName(l.country.name);
-        return lId === customId || lName === customName;
-      });
-
-      if (exists) return;
+      if (ids.has(customId) || names.has(customName)) return;
+      ids.add(customId);
+      names.add(customName);
 
       const sizeCategory = customLabel.size || "small";
 
@@ -475,6 +476,13 @@ export class CountryLabels {
       this.updateLabelPosition(labelObject, labelData, this.currentMorph);
     });
 
+    this.dense = this.labels.length > 1500;
+    if (this.dense) {
+      for (const { element } of this.labels) {
+        if (element.classList.contains("custom-label")) element.classList.add("dense-label");
+      }
+    }
+
     // Reapply current style to update visibility
     this.setStyle(this.currentStyle);
   }
@@ -490,6 +498,11 @@ export class CountryLabels {
       this.dataIds.delete(label.country.code);
     });
     this.labels = this.labels.filter((l) => !l.element.classList.contains("custom-label"));
+    this.dense = false;
+    for (const label of this.labels) {
+      label.object.visible = true;
+      if (!label.object.parent) this.labelGroup.add(label.object);
+    }
   }
 
   private localPos = new THREE.Vector3();
@@ -721,11 +734,42 @@ export class CountryLabels {
     });
   }
 
-  /**
-   * Render labels
-   */
+  // CSS2DRenderer still transforms and sorts transparent labels. For dense
+  // layers, project the anchors first and only send legible names to the DOM.
+  // Stable feature order prevents labels swapping places during a pan.
+  private declutter(camera: THREE.Camera): void {
+    const { width, height } = this.labelRenderer.getSize();
+    const occupied: { x: number; y: number; halfWidth: number }[] = [];
+    for (const { object, element, country } of this.labels) {
+      object.visible = false;
+      if (element.classList.contains("hidden") || element.style.opacity === "0") continue;
+      const p = this.worldPos.copy(object.position).project(camera);
+      if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1) continue;
+      const x = p.x * width * 0.5;
+      const y = p.y * height * 0.5;
+      // Estimate uppercase text at 10 px, avoiding reads that force layout.
+      const halfWidth = 6 + 4 * country.name.length;
+      if (Math.abs(x) + halfWidth > width / 2 || Math.abs(y) + 10 > height / 2) continue;
+      if (
+        occupied.some(
+          (box) => Math.abs(box.y - y) < 21 && Math.abs(box.x - x) < box.halfWidth + halfWidth,
+        )
+      )
+        continue;
+      occupied.push({ x, y, halfWidth });
+      object.visible = true;
+    }
+    // Keep culled objects out of both renderers' scene traversals. Reattach
+    // the same objects as they come into view so labels survive zooms.
+    for (const { object } of this.labels) {
+      if (object.visible && !object.parent) this.labelGroup.add(object);
+      if (!object.visible && object.parent) this.labelGroup.remove(object);
+    }
+  }
+
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     if (this.currentStyle === "none") return;
+    if (this.dense) this.declutter(camera);
     this.labelRenderer.render(scene, camera);
   }
 
@@ -773,7 +817,8 @@ export class CountryLabels {
       const opacity = opacityStr === "" ? 1 : parseFloat(opacityStr) || 0;
 
       // Also check if label has 'hidden' class
-      if (opacity < 0.1 || label.element.classList.contains("hidden")) return;
+      if (!label.object.visible || opacity < 0.1 || label.element.classList.contains("hidden"))
+        return;
 
       // Get world position of the label
       label.object.getWorldPosition(vector);

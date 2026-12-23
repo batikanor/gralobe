@@ -13,7 +13,9 @@
  * hands over ready-to-draw series.
  */
 
-/** Dark-mode categorical slots, validated against this panel's #0a1420 surface. */
+import { ember, uiFont } from "../lib/ember";
+
+/** Dark-mode categorical slots, validated for a dark background. */
 export const CHART_SERIES_COLORS = [
   "#3987e5", // blue
   "#d95926", // orange
@@ -41,9 +43,9 @@ function injectGlobalStyles(): void {
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: #0a1420;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      color: #e8eef4;
+      background: ${ember.sky};
+      font-family: ${uiFont};
+      color: ${ember.text};
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
@@ -63,24 +65,24 @@ function injectGlobalStyles(): void {
       flex: 1 1 auto;
       font-size: 13px;
       font-weight: 600;
-      color: #eaf2fa;
+      color: ${ember.text};
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .gralobe-chart-title span { color: #8c9bab; font-weight: 400; }
+    .gralobe-chart-title span { color: ${ember.muted}; font-weight: 400; }
 
     .gralobe-chart-types { display: flex; gap: 2px; flex: 0 0 auto; }
     .gralobe-chart-type {
       background: rgba(255,255,255,0.05);
       border: 1px solid rgba(255,255,255,0.12);
-      color: #b9c6d2;
+      color: ${ember.muted};
       font: inherit; font-size: 11px;
       padding: 3px 10px; cursor: pointer;
     }
     .gralobe-chart-type:first-child { border-radius: 5px 0 0 5px; }
     .gralobe-chart-type:last-child { border-radius: 0 5px 5px 0; }
-    .gralobe-chart-type:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .gralobe-chart-type:hover { background: rgba(255,255,255,0.1); color: ${ember.text}; }
     .gralobe-chart-type.active {
-      background: rgba(57,135,229,0.22); border-color: #3987e5; color: #cfe4ff;
+      background: ${ember.highlight}; border-color: ${ember.accent}; color: ${ember.text};
     }
 
     .gralobe-chart-close {
@@ -90,11 +92,11 @@ function injectGlobalStyles(): void {
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.15);
       border-radius: 5px;
-      color: #cfe0f0; font: inherit; font-size: 11px;
+      color: ${ember.text}; font: inherit; font-size: 11px;
       cursor: pointer;
     }
     .gralobe-chart-close:hover {
-      color: #fff; border-color: #3987e5; background: rgba(57,135,229,0.18);
+      color: ${ember.text}; border-color: ${ember.accent}; background: ${ember.highlight};
     }
     .gralobe-chart-close svg { width: 13px; height: 13px; }
 
@@ -107,28 +109,28 @@ function injectGlobalStyles(): void {
     .gralobe-chart-picker-btn {
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 5px; color: #dce7f2; font: inherit; font-size: 11px;
+      border-radius: 5px; color: ${ember.text}; font: inherit; font-size: 11px;
       padding: 4px 9px; cursor: pointer; white-space: nowrap;
     }
-    .gralobe-chart-picker-btn:hover { border-color: #3987e5; color: #fff; }
+    .gralobe-chart-picker-btn:hover { border-color: ${ember.accent}; color: ${ember.text}; }
 
     .gralobe-chart-sel {
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 5px; color: #dce7f2; font: inherit; font-size: 11px;
+      border-radius: 5px; color: ${ember.text}; font: inherit; font-size: 11px;
       padding: 4px 6px; cursor: pointer; outline: none; max-width: 12em;
     }
-    .gralobe-chart-sel:hover, .gralobe-chart-sel:focus { border-color: #3987e5; color: #fff; }
-    .gralobe-chart-sel option { background: #0d1a28; color: #dce7f2; }
+    .gralobe-chart-sel:hover, .gralobe-chart-sel:focus { border-color: ${ember.accent}; color: ${ember.text}; }
+    .gralobe-chart-sel option { background: ${ember.surface}; color: ${ember.text}; }
     .gralobe-chart-sel.hidden { display: none; }
     .gralobe-chart-lbl {
-      font-size: 10px; color: #7f8f9f; text-transform: uppercase; letter-spacing: 0.4px;
+      font-size: 10px; color: ${ember.muted}; text-transform: uppercase; letter-spacing: 0.4px;
     }
 
     .gralobe-chart-drop {
       position: absolute; top: calc(100% - 2px); left: 12px; z-index: 5;
       width: 244px; max-height: 264px; display: none; flex-direction: column;
-      background: #0d1a28; border: 1px solid rgba(255,255,255,0.16);
+      background: ${ember.surface}; border: 1px solid rgba(255,255,255,0.16);
       border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.55);
     }
     .gralobe-chart-drop.open { display: flex; }
@@ -136,9 +138,9 @@ function injectGlobalStyles(): void {
       flex: 0 0 auto; margin: 7px; padding: 5px 7px;
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 4px; color: #eaf2fa; font: inherit; font-size: 11px; outline: none;
+      border-radius: 4px; color: ${ember.text}; font: inherit; font-size: 11px; outline: none;
     }
-    .gralobe-chart-search:focus { border-color: #3987e5; }
+    .gralobe-chart-search:focus { border-color: ${ember.accent}; }
     .gralobe-chart-list { flex: 1 1 auto; overflow-y: auto; padding: 0 3px 6px; }
     .gralobe-chart-list::-webkit-scrollbar { width: 7px; }
     .gralobe-chart-list::-webkit-scrollbar-thumb {
@@ -147,10 +149,10 @@ function injectGlobalStyles(): void {
     .gralobe-chart-opt {
       display: flex; align-items: center; gap: 7px;
       padding: 4px 7px; border-radius: 4px; cursor: pointer; font-size: 11px;
-      color: #cdd9e5;
+      color: ${ember.text};
     }
     .gralobe-chart-opt:hover { background: rgba(255,255,255,0.07); }
-    .gralobe-chart-opt input { accent-color: #3987e5; cursor: pointer; margin: 0; }
+    .gralobe-chart-opt input { accent-color: ${ember.accent}; cursor: pointer; margin: 0; }
     .gralobe-chart-opt.disabled { opacity: 0.4; cursor: not-allowed; }
     .gralobe-chart-opt.disabled input { cursor: not-allowed; }
     .gralobe-chart-swatch {
@@ -161,7 +163,7 @@ function injectGlobalStyles(): void {
     .gralobe-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .gralobe-chart-leg {
       display: inline-flex; align-items: center; gap: 5px;
-      font-size: 11px; color: #c3ced9;
+      font-size: 11px; color: ${ember.muted};
     }
     .gralobe-chart-leg i {
       width: 9px; height: 9px; border-radius: 2px; display: inline-block;
@@ -173,19 +175,19 @@ function injectGlobalStyles(): void {
     .gralobe-chart-empty {
       position: absolute; inset: 0; display: flex;
       align-items: center; justify-content: center; text-align: center;
-      color: #7d8b99; font-size: 12px; padding: 20px; line-height: 1.6;
+      color: ${ember.muted}; font-size: 12px; padding: 20px; line-height: 1.6;
     }
 
     .gralobe-chart-tip {
       position: absolute; display: none; pointer-events: none; z-index: 8;
-      background: rgba(6,16,26,0.97); border: 1px solid rgba(255,255,255,0.16);
+      background: ${ember.surface}; border: 1px solid rgba(255,255,255,0.16);
       border-radius: 6px; padding: 7px 9px; font-size: 11px; line-height: 1.5;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5); white-space: nowrap;
     }
-    .gralobe-chart-tip b { color: #fff; font-weight: 600; }
-    .gralobe-chart-tip .r { display: flex; align-items: center; gap: 6px; color: #c3ced9; }
+    .gralobe-chart-tip b { color: ${ember.text}; font-weight: 600; }
+    .gralobe-chart-tip .r { display: flex; align-items: center; gap: 6px; color: ${ember.muted}; }
     .gralobe-chart-tip .r i { width: 8px; height: 8px; border-radius: 2px; }
-    .gralobe-chart-tip .r u { text-decoration: none; margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
+    .gralobe-chart-tip .r u { text-decoration: none; margin-left: auto; color: ${ember.text}; font-variant-numeric: tabular-nums; }
   `;
   document.head.appendChild(style);
 }
@@ -268,7 +270,7 @@ function yearPositions(years: string[], left: number, width: number): number[] {
   );
 }
 
-const INK_MUTED = "#8c9bab";
+const INK_MUTED = ember.muted;
 const GRID = "rgba(255,255,255,0.07)";
 const AXIS = "rgba(255,255,255,0.16)";
 
@@ -496,7 +498,7 @@ export class ChartPanel {
       .join("");
 
     if (matches.length === 0) {
-      this.listEl.innerHTML = `<div style="padding:8px;color:#7d8b99;font-size:11px;">No match</div>`;
+      this.listEl.innerHTML = `<div style="padding:8px;color:${ember.muted};font-size:11px;">No match</div>`;
     }
 
     this.listEl.querySelectorAll<HTMLInputElement>("input").forEach((input) => {
@@ -637,8 +639,8 @@ export class ChartPanel {
         if (lastI >= 0) {
           const vy = y(s.values[lastI] as number);
           labels +=
-            `<circle cx="${x(lastI).toFixed(1)}" cy="${vy.toFixed(1)}" r="3" fill="${s.color}" stroke="#0a1420" stroke-width="2"/>` +
-            `<text x="${(x(lastI) + 7).toFixed(1)}" y="${(vy + 3.5).toFixed(1)}" font-size="10" fill="#c3ced9">${esc(s.name.slice(0, 12))}</text>`;
+            `<circle cx="${x(lastI).toFixed(1)}" cy="${vy.toFixed(1)}" r="3" fill="${s.color}" stroke="${ember.sky}" stroke-width="2"/>` +
+            `<text x="${(x(lastI) + 7).toFixed(1)}" y="${(vy + 3.5).toFixed(1)}" font-size="10" fill="${ember.muted}">${esc(s.name.slice(0, 12))}</text>`;
         }
       }
     });
@@ -683,7 +685,7 @@ export class ChartPanel {
       const nameShort = s.name.length > 11 ? `${s.name.slice(0, 10)}…` : s.name;
 
       if (s.valueAtYear === null || !Number.isFinite(s.valueAtYear)) {
-        bars += `<text x="${cx.toFixed(1)}" y="${(base - 6).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#6f7d8b">no data</text>`;
+        bars += `<text x="${cx.toFixed(1)}" y="${(base - 6).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${ember.muted}">no data</text>`;
       } else {
         const vy = y(s.valueAtYear);
         const top = Math.min(vy, base);
@@ -695,7 +697,7 @@ export class ChartPanel {
         bars +=
           `<path d="${s.valueAtYear < 0 ? negativePath : positivePath}" fill="${s.color}"/>` +
           // Value label sits outside the bar end, so it can never be clipped by a short bar.
-          `<text x="${cx.toFixed(1)}" y="${(s.valueAtYear < 0 ? top + bh + 13 : top - 6).toFixed(1)}" text-anchor="middle" font-size="10" fill="#e8eef4" style="font-variant-numeric:tabular-nums">${esc(d.format(s.valueAtYear))}</text>`;
+          `<text x="${cx.toFixed(1)}" y="${(s.valueAtYear < 0 ? top + bh + 13 : top - 6).toFixed(1)}" text-anchor="middle" font-size="10" fill="${ember.text}" style="font-variant-numeric:tabular-nums">${esc(d.format(s.valueAtYear))}</text>`;
       }
 
       bars += `<text x="${cx.toFixed(1)}" y="${(m.t + ph + 31).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${INK_MUTED}">${esc(nameShort)}</text>`;

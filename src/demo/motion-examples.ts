@@ -1,3 +1,4 @@
+import { ember } from "../lib/ember";
 import type { GlobeViz } from "../lib/GlobeViz";
 import type { GlobeVizConfig, StatisticData, TimeSeriesData } from "../lib/types";
 import { worldCitiesCoordinates } from "./data";
@@ -10,7 +11,7 @@ function spotlight(country: string): StatisticData {
       name: "Country spotlight",
       description: "Selected country",
       unit: "",
-      colorScale: ["#20384d", "#ffc165", "#ffae25"],
+      colorScale: [ember.land, ember.accent, ember.secondary],
       domain: [0, 1],
     },
     values: { [country]: 1 },
@@ -119,7 +120,7 @@ function cityMarkers(globe: GlobeViz, panel: HTMLElement) {
   const buttons = styles.map((style) =>
     action(panel, `${style[0].toUpperCase()}${style.slice(1)}s`, () => {
       const points = style === "dot" ? cities.map((city) => ({ ...city, value: 0.18 })) : cities;
-      globe.setMarkers(points, { style, color: "#ffc165", maxHeight: 8, pulseAnimation: false });
+      globe.setMarkers(points, { style, color: ember.accent, maxHeight: 8, pulseAnimation: false });
       buttons.forEach((button, i) => {
         button.setAttribute("aria-pressed", String(style === styles[i]));
       });

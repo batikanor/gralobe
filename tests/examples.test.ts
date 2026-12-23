@@ -4,9 +4,10 @@ test("the new gallery uses the real map and its controls", async ({ page }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/examples/");
+  await page.goto("/examples/#motion");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 14, 12)");
   await expect(page.locator(".intro h1 span")).toHaveCSS("color", "rgb(255, 148, 87)");
+  await expect(page.locator("#globe-tour")).toHaveCSS("background-color", "rgb(16, 14, 12)");
   const tour = page.getByRole("group", { name: "Across Asia" });
   const country = page.locator("#globe-tour .country-label:not(.hidden)");
   await expect(country).toHaveText("India", { timeout: 15_000 });
@@ -42,6 +43,10 @@ test("the new gallery uses the real map and its controls", async ({ page }) => {
   await timeline.getByRole("button", { name: "2023" }).click();
   await expect(timeline.locator("output")).toHaveText("India · 60.3% online");
   await expect(page.locator("#globe-internet-history .gralobe-legend.visible")).toBeVisible();
+  await expect(page.locator("#globe-internet-history .gralobe-legend-title")).toHaveCSS(
+    "color",
+    "rgb(255, 148, 87)",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -55,6 +60,18 @@ test("mobile deep links open old and new examples and allow returning home", asy
   await expect(page.locator("#globe-stat-life .gralobe-legend.visible")).toBeVisible({
     timeout: 15_000,
   });
+  const map = page.locator("#globe-stat-life");
+  await expect(map.locator(".gralobe-gui-toggle")).toHaveCSS(
+    "background-color",
+    "rgba(25, 21, 18, 0.94)",
+  );
+  await map.getByTestId("toolbar-chart").click();
+  await expect(map.getByTestId("chart-panel")).toHaveCSS("background-color", "rgb(16, 14, 12)");
+  await expect(map.locator(".gralobe-chart-type.active")).toHaveCSS(
+    "border-top-color",
+    "rgb(255, 148, 87)",
+  );
+  await map.getByRole("button", { name: "Back to globe view" }).click();
   await expect(page.locator("#country-level .section-header")).toHaveAttribute(
     "aria-expanded",
     "true",

@@ -15,8 +15,9 @@ const params = new URLSearchParams(location.search);
 const embedded = params.get("embed") === "1";
 let theme = getTheme(params.get("theme"));
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
-const pageSize = 10;
-const chapters = get<HTMLButtonElement>("#chapters");
+const strip = get("#scenes");
+const previous = get<HTMLButtonElement>("#previous");
+const next = get<HTMLButtonElement>("#next");
 let centered = params.get("layout") === "centered";
 let player: Awaited<ReturnType<typeof makePlayer>> | undefined;
 let current = -1,
@@ -37,14 +38,65 @@ const buttons = scenes.map((scene, i) => {
   b.dataset.scene = scene.key;
   b.title = scene.alt;
   b.onclick = () => jump(i);
-  get("#scenes").append(b);
+  strip.append(b);
   return b;
 });
 function jump(i: number) {
   history.replaceState(null, "", `#${scenes[i].key}`);
   select(i);
 }
-chapters.onclick = () => jump(current < pageSize ? pageSize : 0);
+// Move just the strip. Scrolling the whole page would pull the map out of view.
+function revealScene(i: number, animate = false) {
+  if (embedded || strip.scrollWidth <= strip.clientWidth) return;
+  const b = buttons[i];
+  const x = b.offsetLeft - strip.scrollLeft;
+  if (x >= -1 && x + b.offsetWidth <= strip.clientWidth + 1) return;
+  strip.scrollTo({
+    left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2,
+    behavior: animate && !preference.matches ? "smooth" : "instant",
+  });
+}
+function updateArrows() {
+  previous.disabled = strip.scrollLeft <= 1;
+  next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+}
+function pauseForBrowsing() {
+  if (playing && !solo) playback(false);
+}
+function browse(direction: number) {
+  pauseForBrowsing();
+  strip.scrollBy({
+    left: direction * strip.clientWidth,
+    behavior: preference.matches ? "instant" : "smooth",
+  });
+}
+previous.onclick = () => browse(-1);
+next.onclick = () => browse(1);
+strip.onscroll = updateArrows;
+strip.onpointerdown = pauseForBrowsing;
+strip.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.deltaX) pauseForBrowsing();
+  },
+  { passive: true },
+);
+strip.onkeydown = (e) => {
+  const index = buttons.indexOf(e.target as HTMLButtonElement);
+  if (index < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+  const target = new Map([
+    ["Home", 0],
+    ["End", buttons.length - 1],
+    ["ArrowLeft", index - 1],
+    ["ArrowRight", index + 1],
+  ]).get(e.key);
+  if (target === undefined) return;
+  e.preventDefault();
+  if (!buttons[target]) return;
+  pauseForBrowsing();
+  buttons[target].focus({ preventScroll: true });
+  revealScene(target);
+};
 setupThemes(theme, (name) => {
   theme = name;
   const url = new URL(location.href);
@@ -78,16 +130,11 @@ function update() {
   const scene = scenes[i];
   if (current !== i) {
     current = i;
-    const first = i < pageSize;
-    const range = first ? "11–20" : "01–10";
-    get("#range").textContent = range;
-    get("#direction").textContent = first ? "More →" : "← Back";
-    chapters.setAttribute("aria-label", first ? "More scenes, 11 to 20" : "Back to scenes 1 to 10");
     buttons.forEach((b, j) => {
-      b.hidden = first ? j >= pageSize : j < pageSize;
       b.setAttribute("aria-pressed", String(i === j));
       b.style.removeProperty("--pct");
     });
+    revealScene(i, playing && !solo);
     const line = get("#line");
     line.replaceChildren();
     for (const token of recipe(scene.key).caption.split(/("[^"]*"|[a-zA-Z]+(?=\())/)) {
@@ -158,7 +205,7 @@ function select(i: number) {
 function readUrl() {
   const key = location.hash.slice(1);
   if (
-    /^(country-level|state-level|city-level|point-level|features|layout|hover-info|tiny-widgets|motion|globe-.+)$/.test(
+    /^(country-level|state-level|city-level|point-level|features|layout|hover-info|tiny-widgets|stories|motion|globe-.+)$/.test(
       key,
     )
   ) {
@@ -181,6 +228,7 @@ function toggle() {
     playback(true, true);
   } else {
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    revealScene(current, true);
     playback(true);
   }
 }
@@ -188,6 +236,8 @@ function resize() {
   document.body.classList.toggle("cinema", centered && !embedded);
   document.body.classList.toggle("embed", embedded);
   get("#layout").textContent = centered ? "Split layout" : "Centered layout";
+  revealScene(current);
+  updateArrows();
   player?.size(centered);
   invalidate();
 }

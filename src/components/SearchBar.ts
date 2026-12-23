@@ -5,6 +5,8 @@
  * jump the globe straight to it, instead of dragging to find it manually.
  */
 
+import { ember, uiFont } from "../lib/ember";
+
 export interface SearchableCountry {
   id: string;
   name: string;
@@ -27,7 +29,7 @@ function injectGlobalStyles(): void {
       top: 12px;
       left: 12px;
       z-index: 850;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: ${uiFont};
       width: 190px;
       max-width: calc(100% - 24px);
     }
@@ -35,10 +37,10 @@ function injectGlobalStyles(): void {
     .gralobe-search-input {
       width: 100%;
       box-sizing: border-box;
-      background: rgba(0, 10, 20, 0.85);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 6px;
-      color: #ddd;
+      color: ${ember.text};
       font-size: 12px;
       font-family: inherit;
       padding: 7px 10px;
@@ -48,17 +50,17 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-search-input:focus {
-      border-color: rgba(100, 180, 255, 0.6);
+      border-color: ${ember.accent};
     }
 
     .gralobe-search-input::placeholder {
-      color: #667;
+      color: ${ember.muted};
     }
 
     .gralobe-search-suggestions {
       margin-top: 4px;
-      background: rgba(0, 10, 20, 0.94);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 6px;
       overflow: hidden;
       display: none;
@@ -72,14 +74,14 @@ function injectGlobalStyles(): void {
     .gralobe-search-item {
       padding: 6px 10px;
       font-size: 12px;
-      color: #ccc;
+      color: ${ember.text};
       cursor: pointer;
     }
 
     .gralobe-search-item:hover,
     .gralobe-search-item.active {
-      background: rgba(100, 150, 200, 0.15);
-      color: #fff;
+      background: ${ember.highlight};
+      color: ${ember.text};
     }
   `;
   document.head.appendChild(style);

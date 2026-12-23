@@ -44,13 +44,23 @@ fixtures replace external textures while running the real globe and components.
 ## Homepage and examples
 
 The homepage plays 20 scenes using Gralobe's projection shader, starting with
-the globe unfolding into a flat map. Use **More** to jump to 11–20. Pick a chapter
+the globe unfolding into a flat map. All 20 appear in two rows on desktop.
+On smaller screens, swipe the scene list or use the arrows to browse. Pick a scene
 to replay it, drag the globe to pause, or open **View code** for a JavaScript
 starter and the embeddable scene. Each prompt carries the selected example.
 The film uses additional camera, lighting and drawing code in `src/home`.
 The code panel identifies which effects are specific to the website.
 
-Visit `/examples/` for the interactive demos. Older links like
+Three interactive examples open the gallery at `/examples/`. Try the
+[flight map](examples/flight/), [daylight planner](examples/daylight/) or
+[capitals quiz](examples/capitals/). Each page pairs a sample request with
+a working map. **Copy prompt** gives your coding agent the brief and a reference
+URL. **Copy embed** provides an iframe with the viewer controls intact.
+The pages run entirely in the browser without an AI service.
+
+The gallery pauses rendering when a map leaves the viewport. The simulated
+US election starts over the US and shows more county names as you zoom in.
+Older links like
 `/#country-level` open the corresponding section there. Link directly to
 `/#cities` for one chapter or use `/?embed=1#cities` for a map-only frame.
 The `?layout=centered` option switches the homepage composition.
@@ -163,6 +173,12 @@ const globe = new GlobeViz('#container', {
 
   // Initial view: 'globe' or 'flat'
   initialView: 'globe',
+
+  // Optionally focus the opening globe at [longitude, latitude].
+  // initialGlobeFocus: [-98, 39],
+
+  // Suspend rendering outside the viewport. The gallery enables this.
+  pauseOffscreen: false,
 
   // Enable auto-rotation
   autoRotate: false,

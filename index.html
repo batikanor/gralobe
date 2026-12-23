@@ -32,9 +32,9 @@
 <button id="answer" hidden>Reveal answer</button>
 <div class="controls">
  <button id="play" aria-label="Play all scenes"><svg id="tr" viewBox="0 0 24 24"><path d="M6 3.9a1 1 0 0 1 1.5-.85l13 8.1a1 1 0 0 1 0 1.7l-13 8.1A1 1 0 0 1 6 20z"/></svg><svg id="pa" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
- <div id="scenes" role="group" aria-label="Map scene">
-</div>
- <button id="chapters" aria-controls="scenes"><span id="range"></span><span id="direction"></span></button>
+ <button class="browse" id="previous" aria-controls="scenes" aria-label="Show previous scenes" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+ <div id="scenes" role="group" aria-label="Map scene"></div>
+ <button class="browse" id="next" aria-controls="scenes" aria-label="Show next scenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 </div>
 <div id="wait" role="status">Loading Earth…</div>
 <div id="alt" class="sr" aria-live="polite"></div>

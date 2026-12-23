@@ -5,6 +5,7 @@
  * Each instance is scoped to its parent container and scales proportionally.
  */
 
+import { ember, uiFont } from "../lib/ember";
 import { createFormatter } from "../lib/formatters";
 import type { StatisticDefinition } from "../lib/types";
 
@@ -22,12 +23,12 @@ function injectGlobalStyles(): void {
       position: absolute;
       bottom: 10px;
       left: 10px;
-      background: rgba(0, 10, 20, 0.92);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 6px;
       padding: 8px 12px;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #ddd;
+      font-family: ${uiFont};
+      color: ${ember.text};
       opacity: 0;
       transform: translateY(8px) scale(0.95);
       transition: opacity 0.3s ease, transform 0.3s ease;
@@ -125,7 +126,7 @@ function injectGlobalStyles(): void {
 
     .gralobe-legend-title {
       font-weight: 600;
-      color: #4af;
+      color: ${ember.accent};
       line-height: 1.3;
     }
 
@@ -136,18 +137,18 @@ function injectGlobalStyles(): void {
     .gralobe-legend-labels {
       display: flex;
       justify-content: space-between;
-      color: #aaa;
+      color: ${ember.muted};
     }
 
     .gralobe-legend-description {
-      color: #666;
+      color: ${ember.muted};
       font-style: italic;
       line-height: 1.3;
     }
 
     .gralobe-legend-hint {
-      color: #444;
-      border-bottom: 1px solid rgba(100, 150, 200, 0.15);
+      color: ${ember.muted};
+      border-bottom: 1px solid ${ember.line};
     }
   `;
   document.head.appendChild(style);

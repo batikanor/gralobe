@@ -11,6 +11,7 @@
  * the currently displayed country/statistic (see StatCard.ts).
  */
 
+import { ember, uiFont } from "../lib/ember";
 import { downloadStatCard, renderStatCard, type StatCardTrend } from "./StatCard";
 
 // Inject global styles once
@@ -31,15 +32,15 @@ function injectGlobalStyles(): void {
       max-width: min(340px, calc(100% - 24px));
       width: 100%;
       box-sizing: border-box;
-      background: rgba(0, 10, 20, 0.92);
-      border: 1px solid rgba(100, 150, 200, 0.3);
+      background: ${ember.panel};
+      border: 1px solid ${ember.line};
       border-radius: 8px;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      color: #ddd;
+      color: ${ember.text};
       overflow-wrap: anywhere;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: ${uiFont};
       z-index: 900;
       opacity: 0;
       visibility: hidden;
@@ -65,14 +66,14 @@ function injectGlobalStyles(): void {
     .gralobe-trend-title {
       font-size: 13px;
       font-weight: 600;
-      color: #fff;
+      color: ${ember.text};
       overflow-wrap: anywhere;
     }
 
     .gralobe-trend-close {
       background: none;
       border: none;
-      color: #888;
+      color: ${ember.muted};
       font-size: 16px;
       line-height: 1;
       cursor: pointer;
@@ -80,7 +81,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-trend-close:hover {
-      color: #fff;
+      color: ${ember.text};
     }
 
     .gralobe-trend-actions {
@@ -92,7 +93,7 @@ function injectGlobalStyles(): void {
     .gralobe-trend-share {
       background: none;
       border: none;
-      color: #888;
+      color: ${ember.muted};
       cursor: pointer;
       padding: 0;
       display: flex;
@@ -100,7 +101,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-trend-share:hover {
-      color: #4af;
+      color: ${ember.accent};
     }
 
     .gralobe-trend-share svg {
@@ -111,7 +112,7 @@ function injectGlobalStyles(): void {
     .gralobe-trend-pin {
       background: none;
       border: none;
-      color: #888;
+      color: ${ember.muted};
       cursor: pointer;
       padding: 0;
       margin-left: 6px;
@@ -120,7 +121,7 @@ function injectGlobalStyles(): void {
     }
 
     .gralobe-trend-pin:hover {
-      color: #4af;
+      color: ${ember.accent};
     }
 
     .gralobe-trend-pin.pinned {
@@ -134,14 +135,14 @@ function injectGlobalStyles(): void {
 
     .gralobe-trend-stat {
       font-size: 11px;
-      color: #9ab;
+      color: ${ember.muted};
       margin-bottom: 8px;
     }
 
     .gralobe-trend-value {
       font-size: 20px;
       font-weight: 700;
-      color: #fff;
+      color: ${ember.text};
       font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;
     }
@@ -172,13 +173,13 @@ function injectGlobalStyles(): void {
 
     .gralobe-trend-badge.flat {
       background: rgba(150, 150, 150, 0.2);
-      color: #ccc;
+      color: ${ember.text};
     }
 
     .gralobe-trend-nodata {
       margin-top: 6px;
       font-size: 11px;
-      color: #778;
+      color: ${ember.muted};
       font-style: italic;
     }
   `;

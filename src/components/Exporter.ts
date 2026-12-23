@@ -8,6 +8,7 @@
 // @ts-expect-error - gifenc has no type definitions
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import * as THREE from "three";
+import { ember, uiFont } from "../lib/ember";
 import type { CountryLabels } from "./CountryLabels";
 
 interface ExportOptions {
@@ -94,7 +95,7 @@ export class Exporter {
         ctx.globalAlpha = label.opacity;
 
         // Draw text shadow for better visibility
-        ctx.font = "bold 12px Arial, sans-serif";
+        ctx.font = `bold 12px ${uiFont}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -104,7 +105,7 @@ export class Exporter {
         ctx.strokeText(label.text, label.x, label.y);
 
         // Main text
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = ember.text;
         ctx.fillText(label.text, label.x, label.y);
 
         ctx.restore();
@@ -163,8 +164,8 @@ export class Exporter {
       const cornerRadius = 12;
 
       // Semi-transparent background with border
-      ctx.fillStyle = "rgba(0, 10, 20, 0.9)";
-      ctx.strokeStyle = "rgba(100, 170, 255, 0.5)";
+      ctx.fillStyle = ember.panel;
+      ctx.strokeStyle = ember.line;
       ctx.lineWidth = 2;
       ctx.beginPath();
       if (ctx.roundRect) {
@@ -175,10 +176,9 @@ export class Exporter {
       ctx.fill();
       ctx.stroke();
 
-      // Title - cyan color like the original
-      ctx.fillStyle = "#44aaff";
-      ctx.font = "bold 18px Arial, sans-serif";
-      ctx.fillText(title.textContent || "", x + 16, y + 28);
+      ctx.fillStyle = ember.accent;
+      ctx.font = `bold 18px ${uiFont}`;
+      ctx.fillText(title.textContent || "", x + 16, y + 28, legendWidth - 32);
 
       // Gradient bar - larger and more visible
       const barX = x + 16;
@@ -241,8 +241,8 @@ export class Exporter {
       }
 
       // Min/Max labels - larger text
-      ctx.fillStyle = "#cccccc";
-      ctx.font = "14px Arial, sans-serif";
+      ctx.fillStyle = ember.text;
+      ctx.font = `14px ${uiFont}`;
       if (minLabel) ctx.fillText(minLabel.textContent || "", barX, y + 78);
       if (maxLabel) {
         const maxText = maxLabel.textContent || "";
@@ -252,9 +252,9 @@ export class Exporter {
 
       // Description text if available
       if (description && description.textContent) {
-        ctx.fillStyle = "#888888";
-        ctx.font = "italic 12px Arial, sans-serif";
-        ctx.fillText(description.textContent, barX, y + 95);
+        ctx.fillStyle = ember.muted;
+        ctx.font = `italic 12px ${uiFont}`;
+        ctx.fillText(description.textContent, barX, y + 95, barWidth);
       }
     } catch (error) {
       console.warn("Failed to draw legend on canvas:", error);

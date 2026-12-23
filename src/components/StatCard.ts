@@ -6,6 +6,8 @@
  * so it never competes for GPU context budget with the globe itself.
  */
 
+import { ember, uiFont } from "../lib/ember";
+
 export interface StatCardTrend {
   direction: "up" | "down" | "flat";
   /** e.g. "+2.3% vs last year" */
@@ -22,7 +24,6 @@ export interface StatCardParams {
 
 const CARD_WIDTH = 1200;
 const CARD_HEIGHT = 630;
-const FONT = "'Inter', system-ui, -apple-system, sans-serif";
 
 function fitFontSize(
   ctx: CanvasRenderingContext2D,
@@ -33,10 +34,10 @@ function fitFontSize(
   minSize = 28,
 ): number {
   let size = startSize;
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${size}px ${uiFont}`;
   while (ctx.measureText(text).width > maxWidth && size > minSize) {
     size -= 2;
-    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.font = `${weight} ${size}px ${uiFont}`;
   }
   return size;
 }
@@ -60,12 +61,17 @@ function roundRect(
 
 function drawGlobeMotif(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
   ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
-  ctx.lineWidth = 1.5;
+  ctx.translate(cx, cy);
+  ctx.rotate((-32 * Math.PI) / 180);
+  ctx.translate(-cx, -cy);
+  ctx.strokeStyle = ember.accent;
+  ctx.globalAlpha = 0.54;
+  ctx.lineWidth = 2;
 
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.clip();
 
   // Latitude rings
   [0.5, 0.82].forEach((ratio) => {
@@ -83,7 +89,7 @@ function drawGlobeMotif(ctx: CanvasRenderingContext2D, cx: number, cy: number, r
   ctx.stroke();
 
   // Longitude rings
-  [0.35, 0.7, 1].forEach((ratio) => {
+  [0.35, 0.7].forEach((ratio) => {
     ctx.beginPath();
     ctx.ellipse(cx, cy, r * ratio, r, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -104,48 +110,47 @@ export function renderStatCard(params: StatCardParams): HTMLCanvasElement {
 
   const [low, mid, high] = params.colorScale;
 
-  // Background gradient from the statistic's own color scale
-  const grad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  const cx = CARD_WIDTH - 260;
+  const cy = CARD_HEIGHT / 2;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 460);
+  glow.addColorStop(0, ember.land);
+  glow.addColorStop(1, ember.sky);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  drawGlobeMotif(ctx, cx, cy, 200);
+
+  // Keep the statistic's own scale visible without tinting the text or background.
+  const grad = ctx.createLinearGradient(0, 0, CARD_WIDTH, 0);
   grad.addColorStop(0, low);
   grad.addColorStop(0.5, mid);
   grad.addColorStop(1, high);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  // Dark overlay for text contrast
-  ctx.fillStyle = "rgba(5, 10, 20, 0.62)";
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  // Decorative globe motif, right side
-  drawGlobeMotif(ctx, CARD_WIDTH - 230, CARD_HEIGHT / 2, 200);
+  ctx.fillRect(0, CARD_HEIGHT - 6, CARD_WIDTH, 6);
 
   ctx.textBaseline = "top";
 
   // Wordmark
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.font = `700 22px ${FONT}`;
-  ctx.fillText("GRALOBE", 64, 56);
-  ctx.fillStyle = "rgba(255,255,255,0.4)";
-  ctx.font = `500 14px ${FONT}`;
-  ctx.fillText("WORLD STATISTICS", 64, 86);
+  ctx.fillStyle = ember.accent;
+  ctx.font = `700 32px ${uiFont}`;
+  ctx.fillText("gralobe", 64, 54);
 
   // Country name (auto-shrinks to fit)
   const nameSize = fitFontSize(ctx, params.countryName, 620, 64, 700, 32);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 ${nameSize}px ${FONT}`;
+  ctx.fillStyle = ember.text;
+  ctx.font = `700 ${nameSize}px ${uiFont}`;
   ctx.fillText(params.countryName, 64, 190, 620);
 
   // Stat label
-  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.fillStyle = ember.muted;
   const statLabel = params.statLabel.toUpperCase();
   const labelSize = fitFontSize(ctx, statLabel, 620, 20, 600, 16);
-  ctx.font = `600 ${labelSize}px ${FONT}`;
+  ctx.font = `600 ${labelSize}px ${uiFont}`;
   ctx.fillText(statLabel, 64, 280, 620);
 
   // Big value (auto-shrinks to fit)
   const valueSize = fitFontSize(ctx, params.formattedValue, 620, 96, 800, 44);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `800 ${valueSize}px ${FONT}`;
+  ctx.fillStyle = ember.accent;
+  ctx.font = `800 ${valueSize}px ${uiFont}`;
   ctx.fillText(params.formattedValue, 64, 310, 620);
 
   // Trend badge
@@ -162,7 +167,7 @@ export function renderStatCard(params: StatCardParams): HTMLCanvasElement {
     const text = `${arrow} ${label}`;
 
     const badgeFontSize = fitFontSize(ctx, text, 584, 24, 600, 16);
-    ctx.font = `600 ${badgeFontSize}px ${FONT}`;
+    ctx.font = `600 ${badgeFontSize}px ${uiFont}`;
     const textWidth = Math.min(584, ctx.measureText(text).width);
     const badgeY = 450;
     const paddingX = 18;
@@ -177,8 +182,8 @@ export function renderStatCard(params: StatCardParams): HTMLCanvasElement {
   }
 
   // Footer
-  ctx.fillStyle = "rgba(255,255,255,0.38)";
-  ctx.font = `500 15px ${FONT}`;
+  ctx.fillStyle = ember.muted;
+  ctx.font = `500 15px ${uiFont}`;
   ctx.fillText("Made with Gralobe — npmjs.com/package/gralobe", 64, CARD_HEIGHT - 46);
 
   return canvas;
