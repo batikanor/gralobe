@@ -390,6 +390,8 @@ export class GlobeViz implements GlobeVizAPI {
 
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
       this.controls.enableDamping = true;
+      // Shorter inertia for close-up regional maps, especially on slower devices.
+      if (this.config.initialGlobeFocus) this.controls.dampingFactor = 0.22;
       this.controls.minDistance = 2.0;
       this.controls.maxDistance = 400;
 
@@ -496,7 +498,7 @@ export class GlobeViz implements GlobeVizAPI {
       this.countryLabels?.setMorph(this.morph);
 
       if (this.config.initialView === "globe" && this.config.initialGlobeFocus) {
-        this.fitCameraToPointGlobe(this.config.initialGlobeFocus, 0);
+        this.focusRegion(0);
       }
 
       // Handle resize - use ResizeObserver for container-specific changes
@@ -1438,6 +1440,17 @@ export class GlobeViz implements GlobeVizAPI {
       (this.stars.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
     }
 
+    if (this.config.initialGlobeFocus) {
+      // OrbitControls maps a drag of one canvas height to a full revolution.
+      // Match the angular motion to the visible surface at the current zoom.
+      this.controls.minDistance = this.morph === 1 ? SPHERE_RADIUS + 2 : 2;
+      const gap = Math.max(2, this.controls.getDistance() - SPHERE_RADIUS);
+      const halfFov = THREE.MathUtils.degToRad(this.camera.fov / 2);
+      this.controls.rotateSpeed = Math.min(
+        1,
+        (gap * Math.tan(halfFov)) / (Math.PI * SPHERE_RADIUS),
+      );
+    }
     this.controls.update();
 
     // Auto rotation
@@ -1480,6 +1493,7 @@ export class GlobeViz implements GlobeVizAPI {
 
     // Restore Globe Navigation defaults
     this.controls.screenSpacePanning = false;
+    this.controls.touches.ONE = THREE.TOUCH.ROTATE;
     this.controls.mouseButtons = {
       LEFT: THREE.MOUSE.ROTATE,
       MIDDLE: THREE.MOUSE.DOLLY,
@@ -1514,7 +1528,9 @@ export class GlobeViz implements GlobeVizAPI {
         this.config.onViewChange?.("globe", this.morph);
       },
       onComplete: () => {
-        if (focus && !this.isDestroyed) this.fitCameraToPointGlobe(focus, 1.3);
+        if (this.isDestroyed) return;
+        if (focus) this.fitCameraToPointGlobe(focus, 1.3);
+        else if (this.config.initialGlobeFocus) this.focusRegion(1.3);
       },
     });
 
@@ -1708,6 +1724,7 @@ export class GlobeViz implements GlobeVizAPI {
 
     // Setup Flat Map Navigation
     this.controls.screenSpacePanning = true;
+    this.controls.touches.ONE = THREE.TOUCH.PAN;
     this.controls.mouseButtons = {
       LEFT: THREE.MOUSE.PAN,
       MIDDLE: THREE.MOUSE.DOLLY,
@@ -2280,13 +2297,24 @@ export class GlobeViz implements GlobeVizAPI {
     });
   }
 
+  private focusRegion(duration: number): void {
+    if (!this.config.initialGlobeFocus) return;
+    // Back up on narrow cards so the opening view still shows the region.
+    const distance = SPHERE_RADIUS * (1 + 0.5 * Math.max(1, 1.55 / this.camera.aspect));
+    this.fitCameraToPointGlobe(this.config.initialGlobeFocus, duration, distance);
+  }
+
   /**
    * Move the globe-mode camera to look at a lon/lat point from close range.
    * Computes the direction in the globe's local (unrotated) space -- matching
    * the shader's lat/lon convention -- then applies the mesh's current
    * rotation, so this works correctly regardless of any prior rotation.
    */
-  private fitCameraToPointGlobe(centroid: [number, number], durationSec: number): void {
+  private fitCameraToPointGlobe(
+    centroid: [number, number],
+    durationSec: number,
+    zoomDistance = SPHERE_RADIUS * 1.5,
+  ): void {
     if (!this.globe) return;
     this.cancelNavigation();
     const [lon, lat] = centroid;
@@ -2299,7 +2327,6 @@ export class GlobeViz implements GlobeVizAPI {
       Math.cos(latRad) * Math.cos(lonRad),
     );
     const worldDir = localDir.applyQuaternion(this.globe.quaternion);
-    const zoomDistance = SPHERE_RADIUS * 1.5;
 
     gsap.to(this.camera.position, {
       x: worldDir.x * zoomDistance,

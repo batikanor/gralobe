@@ -71,3 +71,34 @@ test("the election canvas stops drawing offscreen and resumes on return", async 
   await expect.poll(draws).toBeGreaterThan(0);
   await expect(map.locator(".custom-label:visible").first()).toBeVisible();
 });
+
+test("a short finger drag keeps the US in view on a regional globe", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/examples/#globe-us-election");
+  const map = page.locator("#globe-us-election");
+  await expect(map.locator(".globe-loader")).toHaveClass(/hidden/, { timeout: 15000 });
+  const canvas = map.locator("canvas").first();
+  await canvas.scrollIntoViewIfNeeded();
+  const labels = map.locator(".custom-label:visible");
+  await expect.poll(() => labels.count()).toBeGreaterThan(10);
+  const before = await labels.allTextContents();
+  const bounds = (await canvas.boundingBox())!;
+  const client = await page.context().newCDPSession(page);
+  for (let i = 0; i <= 12; i++) {
+    await client.send("Input.dispatchTouchEvent", {
+      type: i === 0 ? "touchStart" : "touchMove",
+      touchPoints: [
+        { x: bounds.x + bounds.width * (0.68 - (0.18 * i) / 12), y: bounds.y + bounds.height / 2 },
+      ],
+    });
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // Let inertia settle. In the previous close-up view a 63px swipe
+  // would spin the entire country away from the viewer.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame);
+  });
+  const after = await labels.allTextContents();
+  expect(after).not.toEqual(before);
+  expect(after.filter((name) => before.includes(name)).length).toBeGreaterThan(5);
+});
