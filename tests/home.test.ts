@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("ten independently addressable scenes, copyable source, quiz and gallery", async ({
+test("twenty independently addressable scenes, copyable source, quiz and gallery", async ({
   page,
   context,
 }) => {
@@ -16,9 +16,13 @@ test("ten independently addressable scenes, copyable source, quiz and gallery", 
   await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#play")).toHaveAccessibleName("Play all scenes");
   const buttons = page.locator("[data-scene]");
-  await expect(buttons).toHaveCount(10);
+  await expect(buttons).toHaveCount(20);
+  await expect(buttons.first()).toHaveAttribute("data-scene", "unfold");
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".copy p")).toContainText("standard JavaScript, ready for any screen");
   const captions = new Set<string>();
   for (const b of await buttons.all()) {
+    if (!(await b.isVisible())) await page.getByRole("button", { name: /More scenes/ }).click();
     await b.click();
     await expect(b).toHaveAttribute("aria-pressed", "true");
     expect(new URL(page.url()).hash).toBe(`#${await b.getAttribute("data-scene")}`);
@@ -28,7 +32,9 @@ test("ten independently addressable scenes, copyable source, quiz and gallery", 
     await expect(page.locator("dialog pre code")).toContainText(caption);
     await page.getByRole("button", { name: "Close" }).click();
   }
-  expect(captions.size).toBe(10);
+  expect(captions.size).toBe(20);
+  await page.getByRole("button", { name: /Back to scenes/ }).click();
+  await page.locator("[data-scene=quiz]").click();
   await page.locator("#answer").click();
   await expect(page.locator("#alt")).toHaveText("Australia.");
   await page.locator("[data-scene=timeline]").click();
@@ -61,9 +67,34 @@ test("autoplay can pause, replay a chapter, and resume the full sequence", async
   await expect(play).toHaveAccessibleName("Play all scenes", { timeout: 12000 });
   await expect(page.locator("#line")).toHaveText("globe.toFlat()");
   await play.click();
-  await expect(page.locator("[data-scene=data]")).toHaveAttribute("aria-pressed", "true", {
+  await expect(page.locator("[data-scene=spotlight]")).toHaveAttribute("aria-pressed", "true", {
     timeout: 7000,
   });
+});
+
+test("new scenes load directly and offer a mobile embed with the selected scene", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#distance");
+  await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("[data-scene=distance]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-scene]:visible")).toHaveCount(10);
+  await page.locator("[data-scene=orbit]").click();
+  await page.locator("#prompt").click();
+  await expect(page.locator("#prompt")).toContainText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("51.6°");
+  await page.locator("#code").click();
+  await page.locator("#copy-embed").click();
+  await expect(page.locator("#copy-embed")).toContainText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/?embed=1#orbit");
+  await page.goto("/?embed=1#orbit");
+  await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#orb")).toHaveAccessibleName(/satellite/);
+  await expect(page.locator("#chapters")).toBeHidden();
 });
 
 test("embed shows the named scene on a phone, old sample URLs still navigate", async ({ page }) => {

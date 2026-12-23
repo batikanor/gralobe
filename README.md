@@ -43,7 +43,8 @@ fixtures replace external textures while running the real globe and components.
 
 ## Homepage and examples
 
-The homepage plays ten scenes using Gralobe's projection shader. Pick a chapter
+The homepage plays 20 scenes using Gralobe's projection shader, starting with
+the globe unfolding into a flat map. Use **More** to jump to 11–20. Pick a chapter
 to replay it, drag the globe to pause, or open **View code** for a JavaScript
 starter and the embeddable scene. Each prompt carries the selected example.
 The film uses additional camera, lighting and drawing code in `src/home`.

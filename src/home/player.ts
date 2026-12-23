@@ -1,7 +1,9 @@
 import { Vector3 } from "three";
+import { drawDemand } from "./demand";
 import { createEarth } from "./earth";
 import {
   cities,
+  duration,
   hub,
   locations,
   markers,
@@ -10,9 +12,13 @@ import {
   type Place,
   pose,
   rad,
+  sceneAt,
+  scenes,
   smooth,
   unit,
 } from "./scenes";
+import { clock, drawClocks, drawOrbit } from "./sky";
+import { drawTravel } from "./travel";
 
 declare const __INDIA_INTERNET__: [number, number][];
 
@@ -142,7 +148,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
       const p = cities[j],
         B = V(p);
       const angle = Math.acos(A.reduce((sum, f, k) => sum + f * B[k], 0));
-      const v = unit((t - 9.31 - j * 0.111) / 1.08);
+      const v = t < 13 ? 1 : unit((t - 13.72 - j * 0.111) / 1.08);
       const points: number[][] = [];
       for (let n = 0; n <= 90; n++) {
         const f = n / 90;
@@ -230,18 +236,38 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
   }
   function draw(t: number, turn = 0, tilt = 0) {
     const poseNow = pose(t);
-    const { x, y, z, morph, dat, weights, arc, city, timeline, relief, blueprint, quiz } = poseNow;
+    const {
+      x,
+      y,
+      z,
+      morph,
+      dat,
+      weights,
+      arc,
+      city,
+      timeline,
+      relief,
+      blueprint,
+      quiz,
+      alpha,
+      night,
+    } = poseNow;
+    const { key, start } = scenes[sceneAt(t)];
+    const seconds = t - start;
+    const strength = (name: string) => (key === name ? alpha : 0);
+    const utc = 9 + seconds * 1.35;
     projection = morph;
 
     const a = smooth(morph);
     centerX = mobile || cinema ? w * 0.5 : w * 0.718;
-    centerY = mobile ? h * (0.467 - 0.019 * dat) : h * (cinema ? 0.566 : 0.46);
+    const compact = cinema && !mobile && w <= 1080;
+    centerY = mobile ? h * (0.467 - 0.019 * dat) : h * (compact ? 0.54 : cinema ? 0.566 : 0.46);
     const baseR = mobile ? Math.min(w * 0.409, h * 0.158) : Math.min(w * 0.225, h * 0.33);
     radius =
       (cinema ? (mobile ? baseR * 1.018 : Math.min(w * 0.26, h * 0.288)) : baseR) *
       z *
       (1 - 0.055 * dat);
-    if (cinema && !mobile) radius = Math.min(radius, h * 0.267);
+    if (cinema && !mobile) radius = Math.min(radius, h * (compact ? 0.235 : 0.267));
     if (mobile) radius = Math.min(radius, h * 0.174);
     if (embedded) {
       radius = Math.min(w, h) * 0.395 * z;
@@ -269,11 +295,16 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     uni.uTime.value = t;
     uni.uWeights.value.set(weights[0], weights[1], weights[2]);
     uni.uForest.value = dat;
-    uni.uOrbit.value = arc + city;
+    uni.uOrbit.value = arc + city + night;
     uni.uQuiz.value = quiz;
     uni.uRelief.value = relief;
     uni.uExtrudeHeight.value = relief * 0.34;
     uni.uBlueprint.value = blueprint;
+    uni.uSolarLongitude.value = (12 - utc) * 15 * rad;
+    uni.uDaylight.value = strength("daylight");
+    uni.uContours.value = strength("contours");
+    uni.uDots.value = strength("dots");
+    uni.uDotColumns.value = 2 * Math.round(Math.max(48, Math.min(126, flatWidth / 9)));
     view.stars.material.uniforms.uOpacity.value = 0.5 * a;
     view.renderer.render(view.scene, cam);
     pen.clearRect(0, 0, w, h);
@@ -298,13 +329,65 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     const max = Math.max(...weights);
     if (max > 0.5 && timeline < 0.1)
       label(locations[weights.indexOf(max)], smooth((max - 0.5) * 2), t);
-    routes(arc, t);
+    routes(arc, key === "orbit" ? t - duration : t);
     ramp(dat);
     cityLights(city, t);
     showYears(timeline, t);
     quizCue(quiz, t);
+    if (alpha > 0) {
+      drawTravel(pen, position, radius, key, alpha, seconds);
+      if (key === "columns" || key === "heatmap")
+        drawDemand(pen, position, radius, strength("columns"), strength("heatmap"), seconds);
+      if (key === "clocks") drawClocks(pen, position, centerX, centerY, flatWidth, alpha, seconds);
+      if (key === "orbit") drawOrbit(pen, position, radius, alpha, seconds);
+      if (key === "daylight") legend(`Equinox   ·   ${clock(utc)} UTC`, alpha);
+      if (key === "columns") legend("Sample orders by city", alpha);
+      if (key === "heatmap")
+        legend("Sample order density", alpha, [
+          "#3e4bde",
+          "#00d9f5",
+          "#9d70ef",
+          "#ff5b56",
+          "#ffe38c",
+        ]);
+      if (key === "contours")
+        legend("Andes   ·   Relative elevation", alpha, [
+          "#0c3948",
+          "#13a791",
+          "#ff9c40",
+          "#ffe8bb",
+        ]);
+      if (key === "orbit") legend("Simulated orbit   ·   1,000 km", alpha);
+    }
   }
 
+  function legend(title: string, alpha: number, colors?: string[]) {
+    const s = Math.max(0.74, Math.min(radius / 230, 1.58));
+    pen.save();
+    pen.globalAlpha = alpha;
+    pen.translate(centerX, centerY + radius * (colors ? 0.59 : 0.7));
+    pen.scale(s, s);
+    pen.textAlign = "center";
+    pen.fillStyle = "#fff";
+    pen.font = "570 17px Geist";
+    pen.shadowColor = "#00050e";
+    pen.shadowBlur = 6;
+    pen.strokeStyle = "#020915a1";
+    pen.lineWidth = 3;
+    pen.lineJoin = "round";
+    pen.strokeText(title, 0, 0);
+    pen.fillText(title, 0, 0);
+    if (colors) {
+      pen.font = "510 14px Geist";
+      pen.fillText("Low", -81, 24);
+      pen.fillText("High", 81, 24);
+      const g = pen.createLinearGradient(-53, 0, 53, 0);
+      for (const [i, color] of colors.entries()) g.addColorStop(i / (colors.length - 1), color);
+      pen.fillStyle = g;
+      pen.fillRect(-53, 15, 106, 5);
+    }
+    pen.restore();
+  }
   function cityLights(alpha: number, t: number) {
     if (alpha < 0.01) return;
     const fs = mobile ? 12 : Math.max(12, Math.min(18, Math.round(radius * 0.052)));

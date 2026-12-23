@@ -103,6 +103,11 @@ const surfaceShader = `
  uniform float uRelief;
  uniform float uBlueprint;
  uniform float uQuiz;
+ uniform float uDaylight;
+ uniform float uSolarLongitude;
+ uniform float uContours;
+ uniform float uDots;
+ uniform float uDotColumns;
  void main(){
    vec3 norm=normalize(normalMatrix*vNormal);
    vec3 p=(modelViewMatrix*vec4(vPosition,1.)).xyz;
@@ -157,6 +162,42 @@ const surfaceShader = `
      vec3 paper=mix(vec3(.014,.057,.14),vec3(.035,.22,.38),info.r);
      paper+=vec3(.13,.74,1.)*(info.g*1.6+grid*.43+mesh*.108+scan*.45);
      col=mix(col,paper,uBlueprint);
+   }
+   if(uDaylight>0.){
+     // At equinox the sun is over the equator. Rotate it relative to
+     // the geographic coordinates so dragging the globe preserves local time.
+     float light=cos((vUv.x-.5)*6.2831853-uSolarLongitude)*cos((vUv.y-.5)*3.14159265);
+     float daylight=smoothstep(-.095,.205,light);
+     vec3 clearSky=mix(vec3(.019,.22,.46),sat*1.25+vec3(.11,.19,.16),info.r);
+     vec3 earth=mix(nocturne,clearSky*(.67+.55*max(0.,light)),daylight);
+     earth+=vec3(1.,.48,.185)*(.55*exp(-abs(light)*13.)+.24*exp(-abs(light)*59.));
+     col=mix(col,earth,uDaylight);
+   }
+   if(uContours>0.){
+     float level=texture2D(uDataTexture,vUv,1.35).r;
+     float steps=level*13.;
+     float stroke=abs(fract(steps+.5)-.5)/max(.002,fwidth(steps));
+     float line=(1.-smoothstep(.06,.68,stroke))*smoothstep(.015,.055,level);
+     vec3 band=mix(vec3(.03,.16,.22),vec3(.04,.63,.54),smoothstep(.04,.26,level));
+     band=mix(band,vec3(1.,.62,.24),smoothstep(.26,.65,level));
+     band=mix(band,vec3(1.,.91,.73),smoothstep(.62,.85,level));
+     band+=line*vec3(.45,.7,.63)*.92;
+     vec3 water=vec3(.012,.036,.088)+grid*vec3(.01,.048,.075);
+     col=mix(col,mix(water,band,info.r),uContours);
+   }
+   if(uDots>0.){
+     vec2 count=vec2(uDotColumns,uDotColumns*.5);
+     vec2 point=(floor(vUv*count)+.5)/count;
+     float land=texture2D(uMapInfo,point).r;
+     float ring=length(fract(vUv*count)-.5);
+     float edge=min(.2,fwidth(ring)*.55);
+     float spotSize=mix(.08,.375,land);
+     float dotMask=1.-smoothstep(spotSize-edge,spotSize+edge,ring);
+     float wave=exp(-19.*abs(point.x-fract(uTime*.24)));
+     vec3 ink=mix(vec3(.24,.56,1.),vec3(.42,.98,.92),point.x);
+     ink=mix(ink,vec3(.96,1.,1.),wave);
+     vec3 pattern=vec3(.0196,.0314,.0549)+dotMask*mix(vec3(.05,.13,.22),ink,land);
+     col=mix(col,pattern,uDots);
    }
    float rim=1.-facing;
    col*=mix(1.,.62+.38*smoothstep(-.05,.54,facing),t);
@@ -237,6 +278,11 @@ export async function createEarth(host: HTMLElement) {
     uRelief: { value: 0 },
     uBlueprint: { value: 0 },
     uQuiz: { value: 0 },
+    uDaylight: { value: 0 },
+    uSolarLongitude: { value: 0 },
+    uContours: { value: 0 },
+    uDots: { value: 0 },
+    uDotColumns: { value: 120 },
   };
   const geo = new THREE.PlaneGeometry(
     2 * Math.PI * SPHERE_RADIUS,

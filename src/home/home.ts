@@ -13,6 +13,8 @@ const dialog = get<HTMLDialogElement>("#dialog"),
 const params = new URLSearchParams(location.search);
 const embedded = params.get("embed") === "1";
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const pageSize = 10;
+const chapters = get<HTMLButtonElement>("#chapters");
 let centered = params.get("layout") === "centered";
 let player: Awaited<ReturnType<typeof makePlayer>> | undefined;
 let current = -1,
@@ -32,13 +34,15 @@ const buttons = scenes.map((scene, i) => {
   b.append(num, scene.label);
   b.dataset.scene = scene.key;
   b.title = scene.alt;
-  b.onclick = () => {
-    history.replaceState(null, "", `#${scene.key}`);
-    select(i);
-  };
+  b.onclick = () => jump(i);
   get("#scenes").append(b);
   return b;
 });
+function jump(i: number) {
+  history.replaceState(null, "", `#${scenes[i].key}`);
+  select(i);
+}
+chapters.onclick = () => jump(current < pageSize ? pageSize : 0);
 function sceneLink(embed = false) {
   const url = new URL("/", location.origin);
   if (centered && !embed) url.searchParams.set("layout", "centered");
@@ -62,7 +66,13 @@ function update() {
   const scene = scenes[i];
   if (current !== i) {
     current = i;
+    const first = i < pageSize;
+    const range = first ? "11–20" : "01–10";
+    get("#range").textContent = range;
+    get("#direction").textContent = first ? "More →" : "← Back";
+    chapters.setAttribute("aria-label", first ? "More scenes, 11 to 20" : "Back to scenes 1 to 10");
     buttons.forEach((b, j) => {
+      b.hidden = first ? j >= pageSize : j < pageSize;
       b.setAttribute("aria-pressed", String(i === j));
       b.style.removeProperty("--pct");
     });
