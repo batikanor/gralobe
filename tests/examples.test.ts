@@ -5,6 +5,8 @@ test("the new gallery uses the real map and its controls", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/examples/");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 14, 12)");
+  await expect(page.locator(".intro h1 span")).toHaveCSS("color", "rgb(255, 148, 87)");
   const tour = page.getByRole("group", { name: "Across Asia" });
   const country = page.locator("#globe-tour .country-label:not(.hidden)");
   await expect(country).toHaveText("India", { timeout: 15_000 });

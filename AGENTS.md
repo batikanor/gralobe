@@ -1,5 +1,11 @@
 # Project agent instructions
 
+## Website identity
+
+Use Ember as the default theme for Gralobe’s website, shared scenes, embeds
+and AI prompts. Keep the colors of data scales and individual map examples
+independent of the site theme.
+
 ## Hosting
 
 All environments, runtimes, databases, uploads and static assets must use Hetzner.

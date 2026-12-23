@@ -55,10 +55,11 @@ Visit `/examples/` for the interactive demos. Older links like
 `/#cities` for one chapter or use `/?embed=1#cities` for a map-only frame.
 The `?layout=centered` option switches the homepage composition.
 
-Preview alternate colors with `?theme=ember`, `?theme=paper`, `?theme=moss`,
-or `?theme=plum`. In a preview, the footer switches colors without restarting
-the animation. Shared scenes, embedded maps and AI prompts keep that palette.
-The plain URL keeps the original colors. Data legends use their own scales.
+Ember is the default for Gralobe’s website, shared scenes and embeds.
+Use the footer swatches to change colors without restarting playback.
+The links `?theme=paper`, `?theme=moss`, `?theme=plum` and `?theme=blue`
+select an alternative. Existing `?theme=ember` links still work.
+AI prompts include the selected palette. Data legends retain their own scales.
 
 ## Country exploration
 

@@ -1,4 +1,4 @@
-// Alternate art directions are opt-in. The original palette stays the default.
+export const defaultTheme = "ember";
 export const palettes = {
   ember: {
     sky: "#100e0c",
@@ -44,14 +44,30 @@ export const palettes = {
     route: "#ff9bbd",
     secondary: "#ffce95",
   },
+  blue: {
+    sky: "#05080e",
+    text: "#f5f8ff",
+    accent: "#62baff",
+    ink: "#021629",
+    sea: "#040813",
+    land: "#0d1c34",
+    halo: "#338cfa",
+    route: "#73dcff",
+    secondary: "#ffbc5f",
+  },
 };
 export type Theme = keyof typeof palettes;
 export type Palette = (typeof palettes)[Theme];
-export function getTheme(name: string | null): Theme | undefined {
-  return name && Object.hasOwn(palettes, name) ? (name as Theme) : undefined;
+export function getTheme(name: string | null): Theme {
+  return name && Object.hasOwn(palettes, name) ? (name as Theme) : defaultTheme;
 }
 
-export function previewThemes(initial: Theme, change: (name: Theme) => void) {
+export function setThemeParam(url: URL, name: Theme) {
+  if (name === defaultTheme) url.searchParams.delete("theme");
+  else url.searchParams.set("theme", name);
+}
+
+export function setupThemes(initial: Theme, change: (name: Theme) => void) {
   const panel = document.querySelector<HTMLElement>("#themes")!;
   function apply(name: Theme) {
     const root = document.documentElement;

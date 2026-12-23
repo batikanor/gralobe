@@ -1,3 +1,5 @@
+@import "../ember.css";
+
 @font-face {
   font-family: Geist;
   src: url("/fonts/geist.woff2");
@@ -15,8 +17,6 @@
 }
 :root {
   color-scheme: dark;
-  --sky: #05080e;
-  --accent: #62baff;
   --edge: clamp(28px, 6.1vw, 128px);
 }
 body {
@@ -606,6 +606,9 @@ dialog details p {
 #orb.fallback {
   background: url("/earth.webp") no-repeat 72% 45% / min(46vw, 60vh) auto;
 }
+[data-theme="ember"] #orb.fallback {
+  filter: sepia(1) saturate(1.7) hue-rotate(-19deg);
+}
 @media (min-width: 861px) and (max-width: 1110px) {
   .copy p {
     max-width: 36vw;
@@ -959,7 +962,7 @@ dialog details p {
   left: 50%;
 }
 
-/* Only links with a preview palette show the comparison controls. */
+/* Keep the palette switcher available on the homepage. */
 #themes:not([hidden]) {
   display: flex;
   align-items: center;
@@ -1094,11 +1097,13 @@ dialog details p {
     order: -1;
     width: 100%;
     justify-content: center;
-    gap: clamp(9px, 4vw, 25px);
+    gap: clamp(9px, 2.8vw, 25px);
   }
 }
-@media (max-width: 364px) {
+@media (max-width: 410px) {
   #themes button {
     font-size: 11px;
+    gap: 5px;
+    flex-direction: column;
   }
 }

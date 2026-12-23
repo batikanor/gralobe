@@ -1,0 +1,7 @@
+/* Apply the website's default palette before the player loads. */
+:root {
+  --sky: #100e0c;
+  --text: #fff7e9;
+  --accent: #ff9457;
+  --ink: #271202;
+}

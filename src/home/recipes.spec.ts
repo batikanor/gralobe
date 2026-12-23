@@ -15,6 +15,12 @@ function calculate(key: string, expression: string) {
 }
 
 describe("copyable scene starters", () => {
+  it("uses Ember for default marker colors and honors explicit themes", () => {
+    expect(recipe("unfold").snippet).toContain("#ff8954");
+    expect(recipe("routes").snippet).toContain("#ffdc86");
+    expect(recipe("routes", "blue").snippet).toContain("#73dcff");
+    expect(recipe("data", "blue").snippet).toBe(recipe("data").snippet);
+  });
   it("provides a different example and prompt for every scene", () => {
     const all = scenes.map(({ key }) => recipe(key));
     expect(new Set(all.map(({ caption }) => caption)).size).toBe(scenes.length);
@@ -28,6 +34,7 @@ describe("copyable scene starters", () => {
     expect(snippet).toContain(caption);
     expect(snippet).toContain('from "gralobe"');
     expect(snippet).toContain("await globe.ready");
+    expect(snippet).not.toContain("{{");
     const result = ts.transpileModule(snippet, {
       fileName: `${key}.js`,
       compilerOptions: {

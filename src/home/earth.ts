@@ -108,7 +108,7 @@ const surfaceShader = `
  uniform float uContours;
  uniform float uDots;
  uniform float uDotColumns;
- uniform bool uPreview;
+ uniform bool uCustomPalette;
  uniform bool uPaper;
  uniform float uAfterDark;
  uniform vec3 uSea;
@@ -129,7 +129,7 @@ const surfaceShader = `
    float day=mix(.53,smoothstep(-.52,.68,sun),t);
    vec3 sea=mix(vec3(.012,.036,.082),vec3(.032,.153,.31),day)+sat*vec3(.08,.14,.19);
    vec3 rock=mix(vec3(.044,.075,.132),vec3(.083,.203,.32),day)+sat*vec3(.28,.39,.39)*(.50+day*1.25);
-   if(uPreview){
+   if(uCustomPalette){
      sea=uSea*(.88+.34*day)+terrain*.055;
      rock=uLand*(.67+.55*day)+terrain*.4;
      if(uPaper){
@@ -153,7 +153,7 @@ const surfaceShader = `
    if(uPaper)col=mix(col,uAccent+vec3(.14,.11,.08)*terrain,activeMask*.81);
    vec3 nocturne=mix(vec3(.015,.033,.075),vec3(.052,.109,.203)+sat*.125,info.r);
    nocturne+=vec3(1.,.72,.38)*pow(lit,1.08)*1.12+info.g*vec3(.09,.132,.188);
-   if(uPreview){
+   if(uCustomPalette){
      float illumination=mix(1.,.78+.38*day,t);
      nocturne=mix(uSea,uLand+terrain*.16,info.r)*illumination;
      nocturne+=vec3(1.,.79,.51)*pow(lit,1.08)*1.23+info.g*uHalo*.24;
@@ -175,7 +175,7 @@ const surfaceShader = `
    vec2 lines=vUv*vec2(24.,12.);
    vec2 d=abs(fract(lines-.5)-.5)/max(fwidth(lines),vec2(.0001));
    float grid=1.-smoothstep(.08,.79,min(d.x,d.y));
-   vec3 gridInk=uPreview ? (uPaper ? -uHalo : uHalo) : vec3(.35,.65,.95);
+   vec3 gridInk=uCustomPalette ? (uPaper ? -uHalo : uHalo) : vec3(.35,.65,.95);
    col+=gridInk*grid*(.074+.15*uOrbit)*(1.-info.r*.71);
    if(uRelief>0.){
      float height=texture2D(uDataTexture,vUv).r;
@@ -191,7 +191,7 @@ const surfaceShader = `
      float scan=exp(-92.*abs(vUv.y-.5-.40*sin(uTime*1.68)));
      vec3 paper=mix(vec3(.014,.057,.14),vec3(.035,.22,.38),info.r);
      paper+=vec3(.13,.74,1.)*(info.g*1.6+grid*.43+mesh*.108+scan*.45);
-     if(uPreview){
+     if(uCustomPalette){
        paper=mix(uSea,uLand,info.r)+(uPaper?-uHalo:uAccent)*(info.g*1.6+grid*.43+mesh*.108+scan*.45);
      }
      col=mix(col,paper,uBlueprint);
@@ -230,12 +230,12 @@ const surfaceShader = `
      vec3 ink=mix(vec3(.24,.56,1.),vec3(.42,.98,.92),point.x);
      ink=mix(ink,vec3(.96,1.,1.),wave);
      vec3 pattern=vec3(.0196,.0314,.0549)+dotMask*mix(vec3(.05,.13,.22),ink,land);
-     if(uPreview)pattern=mix(uSea,mix(uAccent,uPaper?vec3(.13):vec3(1.),wave),dotMask*land);
+     if(uCustomPalette)pattern=mix(uSea,mix(uAccent,uPaper?vec3(.13):vec3(1.),wave),dotMask*land);
      col=mix(col,pattern,uDots);
    }
    float rim=1.-facing;
    col*=mix(1.,.62+.38*smoothstep(-.05,.54,facing),t);
-   if(uPreview){
+   if(uCustomPalette){
      col+=t*uHalo*pow(rim,2.25)*(.22+day*.73);
      col+=t*(uPaper?vec3(.46):uAccent)*pow(rim,8.)*(.35+day*.67);
    }else{
@@ -322,7 +322,7 @@ export async function createEarth(host: HTMLElement) {
     uContours: { value: 0 },
     uDots: { value: 0 },
     uDotColumns: { value: 120 },
-    uPreview: { value: false },
+    uCustomPalette: { value: false },
     uPaper: { value: false },
     uAfterDark: { value: 0 },
     uSea: { value: new THREE.Color() },

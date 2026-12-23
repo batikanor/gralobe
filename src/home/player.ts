@@ -30,8 +30,9 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
   const vector = new Vector3();
   let colors: Palette | undefined;
   function palette(p: Palette) {
-    colors = p;
-    uni.uPreview.value = true;
+    // Blue uses the original geographic lighting and atmosphere.
+    colors = p === palettes.blue ? undefined : p;
+    uni.uCustomPalette.value = p !== palettes.blue;
     uni.uPaper.value = p === palettes.paper;
     // The showcase fragment shader writes display RGB values directly.
     uni.uSea.value.set(p.sea).convertLinearToSRGB();

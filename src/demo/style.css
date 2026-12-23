@@ -1,3 +1,5 @@
+@import "../ember.css";
+
 @font-face {
   font-family: Geist;
   src: url("/fonts/geist.woff2") format("woff2");
@@ -19,33 +21,31 @@
 }
 html {
   color-scheme: dark;
-  --sky: #62baff;
-  --light: #f5f8ff;
-  --muted: #a4b4c7;
-  --line: #212d3e;
+  --muted: #bcafa4;
+  --line: #3b312a;
   --padding: max(5vw, calc((100vw - 1400px) / 2));
 }
 body {
-  background: #05080e;
+  background: var(--sky);
   font-family: Geist, system-ui, sans-serif;
-  color: var(--light);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 a {
   text-decoration: none;
-  color: var(--sky);
+  color: var(--accent);
 }
 a:hover {
   color: white;
 }
 :focus-visible {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 nav {
   position: sticky;
   top: 0;
-  background: rgba(5, 8, 14, 0.96);
+  background: color-mix(in srgb, var(--sky) 96%, transparent);
   border-bottom: 1px solid var(--line);
   padding: 0 var(--padding);
   z-index: 1000;
@@ -55,7 +55,7 @@ nav {
   height: 74px;
 }
 nav .logo {
-  color: var(--light);
+  color: var(--text);
   display: flex;
   align-items: center;
   font-weight: 640;
@@ -75,17 +75,17 @@ nav .logo {
 }
 .categories a:hover,
 .categories a[aria-current] {
-  color: var(--sky);
+  color: var(--accent);
 }
 #category-picker {
   display: none;
   font: inherit;
   font-size: 14px;
-  color: var(--light);
+  color: var(--text);
   padding: 9px 14px;
   border-radius: 24px;
-  border: 1px solid #334259;
-  background-color: #0c141f;
+  border: 1px solid #59463a;
+  background-color: #211d1a;
 }
 main {
   padding: 0 var(--padding);
@@ -105,7 +105,7 @@ main {
   line-height: 1;
 }
 .intro h1 span {
-  color: var(--sky);
+  color: var(--accent);
 }
 .intro a {
   font-size: 14px;
@@ -134,20 +134,20 @@ section {
 }
 .section-header svg {
   flex: none;
-  color: var(--sky);
+  color: var(--accent);
   transform: rotate(-90deg);
 }
 .section-header[aria-expanded="true"] svg {
   transform: none;
 }
 .section-header:hover .section-title {
-  color: var(--sky);
+  color: var(--accent);
 }
 .section-title {
   display: block;
   font-size: clamp(20px, 2.15vw, 30px);
   font-weight: 540;
-  color: var(--light);
+  color: var(--text);
   letter-spacing: -0.04em;
 }
 .section-desc {
@@ -170,7 +170,7 @@ section {
   margin-bottom: 24px;
 }
 .info-box code {
-  color: #b7deff;
+  color: #ffca9f;
   font:
     13px Mono,
     monospace;
@@ -190,7 +190,7 @@ section {
 }
 
 .variant {
-  background: #0a111c;
+  background: #191512;
   border: 1px solid var(--line);
   border-radius: 15px;
   min-width: 0;
@@ -209,7 +209,7 @@ section {
 .variant-title {
   font-weight: 540;
   font-size: 17px;
-  color: var(--light);
+  color: var(--text);
   letter-spacing: -0.025em;
 }
 .variant-header a {
@@ -244,17 +244,17 @@ section {
   font:
     500 14px Geist,
     sans-serif;
-  color: #d7e5f7;
+  color: var(--text);
   cursor: pointer;
   border-radius: 32px;
   background: transparent;
-  border: 1px solid #334259;
+  border: 1px solid #59463a;
   padding: 8px 15px;
   min-height: 38px;
 }
 .example-controls button:hover:enabled,
 .globe-error button:hover {
-  border-color: var(--sky);
+  border-color: var(--accent);
 }
 .example-controls button:disabled {
   color: var(--muted);
@@ -262,12 +262,12 @@ section {
 }
 .example-controls button[aria-pressed="true"],
 .example-controls button.answer {
-  background: #7cc8ff;
+  background: var(--accent);
   border-color: transparent;
-  color: #01162b;
+  color: var(--ink);
 }
 .example-controls output {
-  color: #d5e7f6;
+  color: var(--text);
   margin-right: auto;
   font-size: 14px;
 }
@@ -411,14 +411,14 @@ footer a {
   transition: all 0.15s;
 }
 .toolbar-btn:hover {
-  background: rgba(68, 170, 255, 0.15);
-  color: #4af;
-  border-color: #4af;
+  background: rgba(255, 148, 87, 0.15);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .toolbar-btn.active {
-  background: rgba(68, 170, 255, 0.2);
-  color: #4af;
-  border-color: #4af;
+  background: rgba(255, 148, 87, 0.2);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* Loading spinner & progress */
@@ -441,7 +441,7 @@ footer a {
   width: 32px;
   height: 32px;
   border: 2px solid #222;
-  border-top-color: #4af;
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -455,7 +455,7 @@ footer a {
 .globe-progress-bar {
   width: 0%;
   height: 100%;
-  background: #4af;
+  background: var(--accent);
   transition: width 0.1s linear;
 }
 .globe-progress-text {
@@ -503,7 +503,7 @@ footer a {
   pointer-events: auto;
 }
 .lil-gui-help-icon:hover {
-  background: #4af;
+  background: var(--accent);
 }
 
 .lil-gui-tooltip {
@@ -528,7 +528,7 @@ footer a {
   text-align: left;
 }
 .lil-gui-tooltip b {
-  color: #4af;
+  color: var(--accent);
   display: block;
   margin-bottom: 4px;
 }

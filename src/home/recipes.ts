@@ -1,5 +1,6 @@
 import { demand } from "./journeys";
 import { cities, hub, markers, type Place } from "./scenes";
+import { defaultTheme, palettes, type Theme } from "./themes";
 
 type Recipe = {
   prompt: string;
@@ -25,7 +26,7 @@ function highlight(code) {
     definition: {
       id: "stop", name: "Current stop",
       unit: "", description: "",
-      colorScale: ["#243143", "#da9744", "#ffae25"],
+      colorScale: ["#3d3027", "#da9744", "#ffae25"],
       domain: [0, 1]
     },
     values: { [toNumericCode(code)]: 1 }
@@ -38,7 +39,7 @@ map.style.position = "relative"
 const text = document.createElement("output")
 Object.assign(text.style, {
   position: "absolute", top: "5%", left: 0, width: "100%",
-  textAlign: "center", color: "white", background: "#07101acc",
+  textAlign: "center", color: "white", background: "#100e0ccc",
   padding: "8px 0", font: "600 20px system-ui", zIndex: 5
 })
 map.append(text)`;
@@ -58,7 +59,7 @@ await globe.ready`;
 
 const clockLabels = `const style = document.createElement("style")
 style.textContent = "#map .custom-label { font: 600 clamp(10px, 2vw, 16px) system-ui;" +
-  "letter-spacing: 0; color: white; background: #04101bcc; padding: 3px 6px }"
+  "letter-spacing: 0; color: white; background: #100e0ccc; padding: 3px 6px }"
 document.querySelector("#map").append(style)
 globe.setLabels("data")`;
 
@@ -123,8 +124,8 @@ await tour(["IN", "TH", "JP"])`,
     note: "The starter plots Mumbai and all seven destinations. The animated arcs and moving lights use a custom drawing layer.",
     snippet: `${markerStarter("ports", [hub, ...cities])}
 
-const pins = { style: "dot", color: "#73dcff" }
-ports[0].color = "#ffbc5f"
+const pins = { style: "dot", color: "{{route}}" }
+ports[0].color = "{{secondary}}"
 globe.setMarkers(ports, pins)`,
   },
   unfold: {
@@ -138,7 +139,7 @@ const ports = ${rows([hub, ...cities])}
 // Gralobe 1.0.73 projects custom labels consistently in both views.
 const style = document.createElement("style")
 style.textContent = "#map .custom-label { font-size: 0; width: 7px; height: 7px;" +
-  "border-radius: 50%; background: #73dcff; box-shadow: 0 0 8px #73dcff }"
+  "border-radius: 50%; background: {{route}}; box-shadow: 0 0 8px {{route}} }"
 document.querySelector("#map").append(style)
 globe.setLabels("data")
 globe.addCustomLabels(ports.map(([city, lon, lat]) => ({
@@ -186,7 +187,7 @@ globe.toFlat()`,
     snippet: `${markerStarter("cities", markers)}
 
 const glow = {
-  style: "pin", color: "#ffbc5f",
+  style: "pin", color: "{{secondary}}",
   maxHeight: 4, pulseAnimation: true
 }
 globe.setMarkers(cities, glow)`,
@@ -328,8 +329,8 @@ const rings = [500, 1000, 2000].flatMap(km => {
   const count = Math.round(km / 40)
   return ring(lon, lat, km, count)
 })
-rings.push({ lng: lon, lat, value: 0.6, color: "#ffbc5f" })
-globe.setMarkers(rings, { style: "dot", color: "#79e4ff" })`,
+rings.push({ lng: lon, lat, value: 0.6, color: "{{secondary}}" })
+globe.setMarkers(rings, { style: "dot", color: "{{route}}" })`,
   },
   distance: {
     caption: "greatCircle(lisbon, newYork)",
@@ -357,7 +358,7 @@ function greatCircle(start, end) {
 }
 const lisbon = [-9.14, 38.72], newYork = [-74, 40.71]
 const { points, km } = greatCircle(lisbon, newYork)
-globe.setMarkers(points, { style: "dot", color: "#7deaff" })
+globe.setMarkers(points, { style: "dot", color: "{{route}}" })
 ${readout}
 ${pause}
 for (let i = 0; i <= 20; i++) {
@@ -375,9 +376,9 @@ for (let i = 0; i <= 20; i++) {
 ${orders}.map(([label, lng, lat, value]) => ({ label, lng, lat, value }))
 const largest = Math.max(...orders.map(city => city.value))
 for (const city of orders) {
-  if (city.value === largest) city.color = "#ffbc5f"
+  if (city.value === largest) city.color = "{{secondary}}"
 }
-const spikes = { style: "spike", color: "#7deaff", maxHeight: 28 }
+const spikes = { style: "spike", color: "{{route}}", maxHeight: 28 }
 globe.setMarkers(orders, spikes)`,
   },
   heatmap: {
@@ -432,8 +433,8 @@ async function follow(waypoints) {
   for (const [lng, lat] of waypoints) {
     trail.push({ lng, lat, value: 0.05 })
     const wake = trail.slice(-5)
-    wake[wake.length - 1] = { lng, lat, value: 1, color: "#ffbc5f" }
-    globe.setMarkers(wake, { style: "dot", color: "#73dcff" })
+    wake[wake.length - 1] = { lng, lat, value: 1, color: "{{secondary}}" }
+    globe.setMarkers(wake, { style: "dot", color: "{{route}}" })
     await wait(450)
   }
 }
@@ -469,7 +470,7 @@ globe.setAutoRotate(true)`,
 
 const canvas = document.querySelector("#map canvas")
 const spacing = 6
-canvas.parentElement.style.background = "#040a15"
+canvas.parentElement.style.background = "{{sky}}"
 canvas.style.maskImage = "radial-gradient(circle, black 44%, transparent 52%)"
 canvas.style.maskSize = spacing + "px " + spacing + "px"
 canvas.style.filter = "brightness(1.6) contrast(1.25)"`,
@@ -490,22 +491,27 @@ function groundTrack(inclination) {
     return {
       lng: (35 + angle / rad + 540) % 360 - 180,
       lat: Math.asin(Math.sin(a) * Math.sin(tilt)) / rad,
-      value: 0.15, color: "#ffbc5f"
+      value: 0.15, color: "{{secondary}}"
     }
   })
 }
 const track = groundTrack(51.6)
 const footprint = ring(track[8].lng, track[8].lat, 920, 24)
-globe.setMarkers([...track, ...footprint], { style: "dot", color: "#7deaff" })`,
+globe.setMarkers([...track, ...footprint], { style: "dot", color: "{{route}}" })`,
   },
 };
 
-export function recipe(key: string): Recipe {
+export function recipe(key: string, theme: Theme = defaultTheme): Recipe {
   const item = Object.hasOwn(recipes, key) ? recipes[key] : recipes.spotlight;
+  const { route, secondary, sky } = palettes[theme];
+  const snippet = item.snippet
+    .replaceAll("{{route}}", route)
+    .replaceAll("{{secondary}}", secondary)
+    .replaceAll("{{sky}}", sky);
   const prompt = [
     item.prompt,
     "Use my existing framework and write editable JavaScript or TypeScript. The starter targets gralobe 1.0.73 and three 0.182.0. Check the installed types first. Keep extra effects in local code and explain any unsupported parts.",
     "Give #map a nonzero height, await globe.ready, and call globe.destroy() on unmount. Check mobile layout and reduced motion. Return runnable code and tell me what you tested.",
   ].join("\n\n");
-  return { ...item, prompt };
+  return { ...item, prompt, snippet };
 }
