@@ -10,7 +10,7 @@ test("the fleet moves, pauses, and keeps its clock when unfolding", async ({ pag
   const frozen = await clock.textContent();
   const stage = page.locator("#overlay");
   const sphere = await stage.screenshot();
-  await page.getByRole("button", { name: "Unfold" }).click();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
   await expect.poll(async () => !(await stage.screenshot()).equals(sphere)).toBe(true);
   await expect(clock).toHaveText(frozen!);
   await page.getByRole("button", { name: "Play" }).click();
@@ -35,8 +35,8 @@ test("mobile reduced-motion embed recalculates coverage and predicts a pass", as
   const clock = page.locator(".orbit-clock");
   await expect(clock).toContainText("Best pass");
   const time = await clock.textContent();
-  await page.getByRole("button", { name: "Unfold" }).click();
-  await page.getByRole("button", { name: "To globe" }).click();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
+  await page.getByRole("button", { name: "View as Globe (G)" }).click();
   await expect(clock).toHaveText(time!);
   expect(
     await page.evaluate(() => [
@@ -60,13 +60,13 @@ test("city, fleet, altitude and projection survive reload with validated values"
   await city.selectOption("New York");
   await fleet.fill("18");
   await altitude.fill("950");
-  await page.getByRole("button", { name: "Unfold" }).click();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
   await expect(page).toHaveURL(/view=flat/);
   await page.reload();
   await expect(city).toHaveValue("New York", { timeout: 15000 });
   await expect(fleet).toHaveValue("18");
   await expect(altitude).toHaveValue("950");
-  await expect(page.getByRole("button", { name: "To globe" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "View as Globe (G)" })).toBeVisible();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy embed" }).click();
   const embed = await page.evaluate(() => navigator.clipboard.readText());

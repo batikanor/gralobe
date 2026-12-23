@@ -1,7 +1,7 @@
 /**
  * Toolbar Component
  *
- * Provides quick access buttons for Fullscreen and Raw Data viewing.
+ * Provides projection and fullscreen controls with optional chart and help buttons.
  * Floating in the bottom right corner of the container.
  */
 
@@ -17,6 +17,15 @@ function injectGlobalStyles(): void {
   const style = document.createElement("style");
   style.setAttribute("data-gralobe-toolbar", "true");
   style.textContent = `
+    [data-gralobe-expanded] {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100dvh !important;
+      z-index: 2147483647;
+    }
+    body:has([data-gralobe-expanded]) { overflow: hidden; }
+
     .gralobe-toolbar {
       position: absolute;
       bottom: 12px;
@@ -86,6 +95,29 @@ function injectGlobalStyles(): void {
   document.head.appendChild(style);
 }
 
+export function isMapFullscreen(viewer: HTMLElement) {
+  return document.fullscreenElement === viewer || viewer.hasAttribute("data-gralobe-expanded");
+}
+
+export async function toggleMapFullscreen(viewer: HTMLElement) {
+  if (viewer.hasAttribute("data-gralobe-expanded")) {
+    viewer.removeAttribute("data-gralobe-expanded");
+  } else if (document.fullscreenElement === viewer) {
+    await document.exitFullscreen();
+  } else {
+    if (document.fullscreenEnabled) {
+      try {
+        await viewer.requestFullscreen();
+        return;
+      } catch {
+        // A browser can refuse native fullscreen even when the API is present.
+      }
+    }
+    injectGlobalStyles();
+    viewer.setAttribute("data-gralobe-expanded", "");
+  }
+}
+
 export interface ToolbarConfig {
   /** Retained for API compatibility; the raw-data button was removed from the toolbar. */
   onShowData?: () => void;
@@ -102,6 +134,7 @@ export class Toolbar {
   private projectionBtn: HTMLButtonElement;
   private fsBtn: HTMLButtonElement;
   private shortcutsEnabled: boolean = false;
+  private fullscreen = false;
   private isGlobeView: boolean = true; // Track current view state
 
   // SVG icons for projection button
@@ -127,9 +160,12 @@ export class Toolbar {
 
     this.element = document.createElement("div");
     this.element.className = "gralobe-toolbar";
+    this.element.setAttribute("role", "group");
+    this.element.setAttribute("aria-label", "Map controls");
 
     // Projection Toggle Button (Globe/Flat Map)
     this.projectionBtn = document.createElement("button");
+    this.projectionBtn.type = "button";
     this.projectionBtn.className = "gralobe-toolbar-btn";
     this.projectionBtn.title = "Toggle Projection (G)";
     this.projectionBtn.setAttribute("data-shortcut", "G");
@@ -141,14 +177,10 @@ export class Toolbar {
 
     // Fullscreen Button
     this.fsBtn = document.createElement("button");
+    this.fsBtn.type = "button";
     this.fsBtn.className = "gralobe-toolbar-btn";
-    this.fsBtn.title = "Toggle Fullscreen (F)";
     this.fsBtn.setAttribute("data-shortcut", "F");
-    this.fsBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2-2h3"></path>
-      </svg>
-    `;
+    this.updateFullscreenIcon(false);
     this.fsBtn.onclick = (e) => {
       e.stopPropagation();
       config.onToggleFullscreen();
@@ -157,6 +189,7 @@ export class Toolbar {
     // Chart View Button (only when the host wires up a handler)
     if (config.onShowChart) {
       const chartBtn = document.createElement("button");
+      chartBtn.type = "button";
       chartBtn.className = "gralobe-toolbar-btn";
       chartBtn.title = "Compare countries in a chart";
       chartBtn.setAttribute("data-testid", "toolbar-chart");
@@ -181,6 +214,7 @@ export class Toolbar {
     // Help Button (optional)
     if (config.onShowHelp) {
       const helpBtn = document.createElement("button");
+      helpBtn.type = "button";
       helpBtn.className = "gralobe-toolbar-btn";
       helpBtn.title = "Help / Manual";
       helpBtn.innerHTML = `
@@ -221,6 +255,17 @@ export class Toolbar {
       this.projectionBtn.innerHTML = Toolbar.GLOBE_ICON;
       this.projectionBtn.title = `View as Globe${this.shortcutsEnabled ? " (G)" : ""}`;
     }
+    this.projectionBtn.setAttribute("aria-label", this.projectionBtn.title);
+  }
+
+  updateFullscreenIcon(fullscreen: boolean): void {
+    this.fullscreen = fullscreen;
+    this.fsBtn.title = `${fullscreen ? "Exit" : "Enter"} Fullscreen${this.shortcutsEnabled ? " (F)" : ""}`;
+    this.fsBtn.setAttribute("aria-label", this.fsBtn.title);
+    const path = fullscreen
+      ? "M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"
+      : "M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5";
+    this.fsBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
   }
 
   /**
@@ -238,7 +283,11 @@ export class Toolbar {
 
     // Refresh titles to show/hide shortcut hint using stored state
     this.updateProjectionIcon(this.isGlobeView);
-    this.fsBtn.title = `Toggle Fullscreen${enabled ? " (F)" : ""}`;
+    this.updateFullscreenIcon(this.fullscreen);
+    for (const button of [this.projectionBtn, this.fsBtn]) {
+      if (enabled) button.setAttribute("aria-keyshortcuts", button.dataset.shortcut!);
+      else button.removeAttribute("aria-keyshortcuts");
+    }
   }
 
   /** Hide/show the whole toolbar (used while the chart overlay is open). */

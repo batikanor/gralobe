@@ -1,6 +1,15 @@
 import { smooth } from "../../home/scenes";
 import { ember } from "../../lib/ember";
-import { actions, button, type MapView, pin, reading, reduced, stage } from "./interactions";
+import {
+  actions,
+  button,
+  type MapView,
+  pin,
+  reading,
+  reduced,
+  stage,
+  storyControls,
+} from "./interactions";
 import { saveSettings } from "./settings";
 import { canal, cape, nauticalMile, race, rotterdam, routes, singapore } from "./shipping-model";
 import "./shipping.css";
@@ -219,10 +228,10 @@ export function shipping(map: MapView) {
     schedule();
   });
   play.className = "primary";
-  const unfold = button(target ? "Unfold" : "To globe", () => {
+  const unfold = storyControls(!!target, () => {
     target = 1 - target;
     if (reduced.matches) morph = target;
-    unfold.textContent = target === 0 ? "To globe" : "Unfold";
+    unfold.update(!!target);
     remember();
     schedule();
   });

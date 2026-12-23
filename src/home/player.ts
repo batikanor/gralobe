@@ -6,6 +6,7 @@ import {
   hub,
   locations,
   markers,
+  mix,
   mod,
   type Place,
   pose,
@@ -183,7 +184,11 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
   function ramp(alpha: number) {
     if (alpha < 0.005) return;
     const lineW = Math.min(170, w * 0.34),
-      y = embedded ? h * 0.907 : mobile ? h * 0.635 : h * (cinema ? 0.752 : 0.807),
+      y = embedded
+        ? Math.min(h * 0.907, h - 64)
+        : mobile
+          ? h * 0.635
+          : h * (cinema ? 0.752 : 0.807),
       x = centerX - lineW / 2;
     pen.save();
     pen.globalAlpha = alpha;
@@ -205,8 +210,23 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     pen.fillText("100%", x + 26 + lineW, y + 6);
     pen.restore();
   }
-  function draw(t: number, turn = 0, tilt = 0) {
+  function draw(t: number, turn = 0, tilt = 0, override?: number) {
     const poseNow = pose(t);
+    // Keep every overlay on the paused frame. Let the sphere turn back
+    // toward the prime meridian before the map opens out to full width.
+    if (override !== undefined) {
+      if (override < poseNow.morph) {
+        const rotation = smooth((override / poseNow.morph - 0.4) / 0.6);
+        poseNow.x *= rotation;
+        poseNow.y *= rotation;
+      } else if (override > poseNow.morph && poseNow.arc) {
+        // The Unfold scene starts over Mumbai, even when opened in flat view.
+        const rotation = smooth((override - poseNow.morph) / (1 - poseNow.morph));
+        poseNow.x = mix(poseNow.x, 78, rotation);
+        poseNow.y = mix(poseNow.y, 16, rotation);
+      }
+      poseNow.morph = override;
+    }
     const {
       x,
       y,
@@ -273,7 +293,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     routes(arc, key === "orbit" ? t - duration : t);
     ramp(dat);
     cityLights(city, t);
-    showYears(timeline, t);
+    showYears(timeline, t, flatWidth);
     quizCue(quiz, t);
     if (alpha > 0) {
       drawTravel(pen, position, radius, key, alpha, seconds);
@@ -371,7 +391,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
       pen.restore();
     });
   }
-  function showYears(alpha: number, t: number) {
+  function showYears(alpha: number, t: number, flatWidth: number) {
     if (alpha < 0.01) return;
     const series = __INDIA_INTERNET__;
     const n = unit((t - 28.14) / 3.17) * (series.length - 1);
@@ -379,7 +399,14 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     const s = Math.max(0.56, Math.min(radius / 255, 1.55));
     pen.save();
     pen.globalAlpha = alpha;
-    pen.translate(centerX, centerY + radius * 0.607);
+    // On a narrow unfolded embed, place the figures below Antarctica.
+    const room = h - centerY - 64 - 62 * s;
+    const y = radius * 0.607;
+    const below = flatWidth / 4 + 56 * s;
+    pen.translate(
+      centerX,
+      centerY + (embedded && below <= room ? mix(below, y, smooth(projection)) : y),
+    );
     pen.scale(s, s);
     pen.shadowColor = "#020b14";
     pen.shadowBlur = 8;
@@ -446,6 +473,9 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     hit,
     get radius() {
       return radius;
+    },
+    get projection() {
+      return projection;
     },
   };
 }

@@ -31,7 +31,7 @@ export function drawClocks(
   pen.textAlign = "center";
   pen.lineWidth = 1.3;
   for (const [i, [name, lon, lat, offset]] of hubs.entries()) {
-    const [x, y] = project(lon, lat);
+    const [x, y, visible] = project(lon, lat);
     const tx = centerX + (i - 1) * width * 0.326;
     const ty = centerY + width * [0.158, -0.168, 0.1][i];
     const ink = i === 2 ? "#ffc16b" : "#80e5ff";
@@ -40,15 +40,17 @@ export function drawClocks(
     pen.shadowColor = ink;
     pen.shadowBlur = 6;
     pen.fillStyle = "white";
-    pen.beginPath();
-    pen.arc(x, y, 4.2 * scale, 0, Math.PI * 2);
-    pen.fill();
-    pen.stroke();
-    pen.shadowBlur = 0;
-    pen.beginPath();
-    pen.moveTo(x, y);
-    pen.lineTo(tx, ty + (ty > y ? -24 : 28) * scale);
-    pen.stroke();
+    if (visible > 0) {
+      pen.beginPath();
+      pen.arc(x, y, 4.2 * scale, 0, Math.PI * 2);
+      pen.fill();
+      pen.stroke();
+      pen.shadowBlur = 0;
+      pen.beginPath();
+      pen.moveTo(x, y);
+      pen.lineTo(tx, ty + (ty > y ? -24 : 28) * scale);
+      pen.stroke();
+    }
     pen.shadowBlur = 8;
     pen.shadowColor = "#020512";
     pen.font = `570 ${Math.round(17 * scale)}px Geist`;
@@ -89,17 +91,20 @@ export function drawOrbit(
     pen.strokeStyle = color;
     pen.lineWidth = size * s;
     pen.beginPath();
-    let joined = false;
+    let joined = false,
+      previousX = 0;
     for (const [x, y, v] of points) {
       if (v > 0.07) {
-        if (joined) pen.lineTo(x, y);
+        // Break the line across the date line when the map is unfolded.
+        if (joined && Math.abs(x - previousX) < radius) pen.lineTo(x, y);
         else pen.moveTo(x, y);
       }
       joined = v > 0.07;
+      previousX = x;
     }
     pen.stroke();
   }
-  const track = path.map((p) => project(...p, elevation));
+  const track = path.map(([lon, lat]) => project(lon > 180 ? lon - 360 : lon, lat, elevation));
   trace(track, "#80deff35", 6);
   trace(track, "#95e0ffd4", 1.3);
   const tail = Array.from({ length: 41 }, (_, j) =>

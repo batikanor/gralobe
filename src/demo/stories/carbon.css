@@ -132,7 +132,7 @@
 }
 .carbon-key {
   position: absolute;
-  inset: auto 0 10px;
+  inset: auto 0 15px;
   color: var(--muted);
   font:
     12px Mono,
@@ -147,6 +147,16 @@
   max-width: 60px;
   border-top: 6px solid;
   padding-top: 3px;
+}
+@container (max-width: 650px) {
+  #stage:has(.gralobe-toolbar) .carbon-key {
+    right: 108px;
+    left: 6px;
+    font-size: clamp(10px, 2.4cqw, 12px);
+  }
+  #stage:has(.gralobe-toolbar) .carbon-key span {
+    flex: 1;
+  }
 }
 .carbon-key span:first-of-type {
   margin-left: 8px;

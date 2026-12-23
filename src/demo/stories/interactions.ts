@@ -1,9 +1,11 @@
+import { mountMapControls } from "../../components/MapControls";
 import type { createMap } from "../../home/map";
 import { mix, rad, smooth, unit } from "../../home/scenes";
 import { clock } from "../../home/sky";
 import { course } from "../../home/travel";
 import { ember } from "../../lib/ember";
 import type { stories } from "./catalog";
+import { saveSettings } from "./settings";
 
 type MapView = Awaited<ReturnType<typeof createMap>>;
 type Point = [longitude: number, latitude: number];
@@ -65,6 +67,42 @@ function pin(map: MapView, point: Point, label: string, above = false) {
   pen.restore();
 }
 
+export function storyControls(globe: boolean, toggle: () => void) {
+  const controls = mountMapControls(stage, document.querySelector<HTMLElement>("#viewer")!, toggle);
+  controls.update(globe);
+  return controls;
+}
+
+// Keep the projection tween independent from the flight, clock or quiz animation.
+function projection(draw: () => void) {
+  let globe = new URLSearchParams(location.search).get("view") !== "flat";
+  let morph = Number(globe),
+    request = 0;
+  function save() {
+    saveSettings(
+      { view: globe ? "globe" : "flat" },
+      globe ? "Start on the globe." : "Start on the flat map.",
+    );
+  }
+  const controls = storyControls(globe, () => {
+    globe = !globe;
+    controls.update(globe);
+    save();
+    cancelAnimationFrame(request);
+    const from = morph,
+      start = performance.now();
+    function step(now: number) {
+      const t = reduced.matches ? 1 : unit((now - start) / 1400);
+      morph = mix(from, Number(globe), smooth(t));
+      draw();
+      if (t < 1) request = requestAnimationFrame(step);
+    }
+    step(start);
+  });
+  save();
+  return () => morph;
+}
+
 const lisbon: Point = [-9.14, 38.72];
 const flights: [string, Point][] = [
   ["New York", [-74, 40.71]],
@@ -82,11 +120,13 @@ function flight(map: MapView) {
   let city = "",
     end: Point,
     route: ReturnType<typeof course>;
+  const view = projection(draw);
   function draw() {
-    map.render({ x, y, morph: 1, radius: radius() });
+    const morph = view();
+    map.render({ x: x * morph, y: y * morph, morph, radius: radius() });
     const travel = route.total * progress;
     const project = (fraction: number) =>
-      map.position(...route.at(route.total * fraction), 4.5 * Math.sin(Math.PI * fraction));
+      map.position(...route.at(route.total * fraction), morph * 4.5 * Math.sin(Math.PI * fraction));
     const [px, py] = project(progress);
     const [dx, dy] = project(Math.max(0, progress - 0.01));
     pen.save();
@@ -180,11 +220,11 @@ function daylight(map: MapView) {
   slider.setAttribute("aria-label", "Time in UTC");
   actions.before(clocks, slider);
   let minutes = 720,
-    morph = 1,
-    flat = false,
     playing = false;
+  const view = projection(draw);
   function draw() {
     const utc = minutes / 60;
+    const morph = view();
     map.uni.uSolarLongitude.value = (12 - utc) * 15 * rad;
     map.render({ x: 67 * morph, y: 17 * morph, morph, radius: radius() });
     reading.textContent = `${clock(utc)} UTC`;
@@ -200,7 +240,6 @@ function daylight(map: MapView) {
     cancelAnimationFrame(frame);
     playing = false;
     play.textContent = "Play day";
-    morph = flat ? 0 : 1;
   }
   const play = button("Play day", () => {
     if (playing) return stop();
@@ -219,16 +258,6 @@ function daylight(map: MapView) {
     );
   });
   play.className = "primary";
-  const projection = button("Unfold", () => {
-    const from = morph;
-    stop();
-    flat = !flat;
-    projection.textContent = flat ? "To globe" : "Unfold";
-    animate(1400, (t) => {
-      morph = mix(from, flat ? 0 : 1, smooth(t));
-      draw();
-    });
-  });
   slider.oninput = () => {
     stop();
     minutes = slider.valueAsNumber;
@@ -278,6 +307,7 @@ function capitals(map: MapView) {
     x = 30,
     y = 22,
     light = 0;
+  const view = projection(draw);
   reading.setAttribute("role", "status");
   function draw() {
     map.uni.uWeights.value.set(
@@ -285,7 +315,9 @@ function capitals(map: MapView) {
       index === 1 ? light : 0,
       index === 2 ? light : 0,
     );
-    map.render({ x, y, morph: 1, radius: radius() * 1.04 });
+    const morph = view(),
+      turn = smooth((morph - 0.42) / 0.58);
+    map.render({ x: x * turn, y: y * turn, morph, radius: radius() * 1.04 });
     if (revealed) pin(map, rounds[index].point, rounds[index].answer, true);
   }
   function ask() {

@@ -45,10 +45,14 @@ test("twenty independently addressable scenes, copyable source, quiz and gallery
   const prompt = await page.evaluate(() => navigator.clipboard.readText());
   expect(prompt).toContain("2023");
   expect(prompt).toContain("import { GlobeViz");
+  expect(prompt).toContain("showToolbar: true");
+  expect(prompt).toMatch(/fullscreen/i);
   await page.getByText("View code").click();
   await page.locator("#copy-embed").click();
   await expect(page.locator("#copy-embed")).toContainText("Copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/?embed=1#timeline");
+  const embed = await page.evaluate(() => navigator.clipboard.readText());
+  expect(embed).toContain("/?embed=1#timeline");
+  expect(embed).toContain("allowfullscreen");
   await page.keyboard.press("Escape");
   await page.getByText("Centered layout").click();
   await expect(page.locator("h1:visible")).toHaveText("Your world in motion.");
@@ -97,6 +101,35 @@ test("new scenes load directly and offer a mobile embed with the selected scene"
   await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#orb")).toHaveAccessibleName(/satellite/);
   await expect(page.locator("#scenes")).toBeHidden();
+});
+
+test("scene embeds switch projection, enter fullscreen and respect the toolbar opt-out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?embed=1#unfold");
+  // Exclude the toolbar hover state and the replay button from the map capture.
+  const capture = () => page.screenshot({ clip: { x: 0, y: 48, width: 390, height: 360 } });
+  const projection = page.locator('[data-shortcut="G"]');
+  const fullscreen = page.locator('[data-shortcut="F"]');
+  await expect(projection).toHaveAttribute("title", /View as Globe/, { timeout: 15000 });
+  await expect(fullscreen).toBeInViewport({ ratio: 1 });
+  const flat = await capture();
+  await page.keyboard.press("g");
+  await expect(projection).toHaveAttribute("title", /View as Flat Map/);
+  expect((await capture()).equals(flat)).toBe(false);
+  await projection.click();
+  await expect(projection).toHaveAttribute("title", /View as Globe/);
+  expect((await capture()).equals(flat)).toBe(true);
+  await page.keyboard.press("f");
+  const expanded = () => page.evaluate(() => document.fullscreenElement !== null);
+  await expect.poll(expanded).toBe(true);
+  await fullscreen.click();
+  await expect.poll(expanded).toBe(false);
+  await page.goto("/?embed=1&toolbar=0#unfold");
+  await expect(page.locator("#wait")).toBeHidden({ timeout: 15000 });
+  await expect(page.locator(".gralobe-toolbar")).toHaveCount(0);
 });
 
 test("the mobile scene strip scrolls independently and supports keyboard selection", async ({

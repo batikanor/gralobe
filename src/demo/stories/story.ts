@@ -1,3 +1,4 @@
+import { controlPrompt, toolbarEnabled } from "../../components/MapControls";
 import { createMap } from "../../home/map";
 import { palettes } from "../../home/themes";
 import { stories } from "./catalog";
@@ -11,9 +12,11 @@ const url = new URL(`/examples/${story.id}/`, location.origin);
 function brief() {
   const link = new URL(url);
   link.search = settings.toString();
+  if (!toolbarEnabled) link.searchParams.set("toolbar", "0");
   return [
     document.querySelector("blockquote")!.textContent,
     scenario,
+    controlPrompt,
     "Use Gralobe and JavaScript. Match the Ember theme, fit the controls on a phone and respect reduced motion. Provide a complete runnable page, including any custom camera or overlay code.",
     `Use this working reference to match the behaviour and starting view. ${link.href}`,
   ]
@@ -54,7 +57,7 @@ main.insertAdjacentHTML(
   "beforeend",
   `
     <section id="viewer" aria-label="${story.title}">
-      <div id="stage" role="img" aria-label="${story.teaser}">
+      <div id="stage" role="group" aria-label="${story.teaser}">
         <div id="earth"></div><canvas id="overlay"></canvas>
         <div id="loading" role="status">Loading Earth…</div>
       </div>
@@ -88,7 +91,8 @@ if (!embedded) {
   copy(document.querySelector("#embed")!, () => {
     const params = new URLSearchParams({ embed: "1" });
     for (const [key, value] of settings) params.set(key, value);
-    return `<iframe title="${story.title}" src="${url.href}?${params.toString().replaceAll("&", "&amp;")}" width="100%" height="${story.height}" loading="lazy" style="border:0"></iframe>`;
+    if (!toolbarEnabled) params.set("toolbar", "0");
+    return `<iframe title="${story.title}" src="${url.href}?${params.toString().replaceAll("&", "&amp;")}" width="100%" height="${story.height}" loading="lazy" allowfullscreen style="border:0"></iframe>`;
   });
 }
 

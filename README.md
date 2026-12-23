@@ -87,6 +87,22 @@ The links `?theme=paper`, `?theme=moss`, `?theme=plum` and `?theme=blue`
 select an alternative. Existing `?theme=ember` links still work.
 AI prompts include the selected palette. Data legends retain their own scales.
 
+## Map controls
+
+Interactive maps start with a bottom-right toolbar. **G** switches between the
+globe and flat map. **F** toggles fullscreen. In a gallery, click a map first
+to give it keyboard focus. A story keeps its current data and playback when
+you change projection. In a single-scene embed, G pauses the frame for
+inspection and Replay starts the original animation again.
+
+For a control-free story or scene embed, add `&toolbar=0` to its `?embed=1`
+URL. Keep `allowfullscreen` on your iframe for native fullscreen. Browsers
+that block the Fullscreen API can expand the viewer only within its page.
+
+In the library, `showToolbar: false` hides the buttons. Set
+`enableShortcuts: false` to disable the keys independently. An explicit `showToolbar` overrides
+the deprecated `showControls` flag. The debug panel stays off by default.
+
 ## Country exploration
 
 Enable `showTrend`, `showSearch`, and `showWatchlist` to show the country search,

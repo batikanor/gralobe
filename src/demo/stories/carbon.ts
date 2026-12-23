@@ -9,6 +9,7 @@ import {
   radius,
   reading,
   stage,
+  storyControls,
 } from "./interactions";
 import { saveSettings } from "./settings";
 import "./carbon.css";
@@ -119,8 +120,7 @@ export function carbon(map: MapView) {
   }
   const total = button("Total", () => setMetric(false));
   const person = button("Per person", () => setMetric(true));
-  const view = button("", () => focus(country, !globe));
-  view.textContent = globe ? "Unfold" : "To globe";
+  const view = storyControls(globe, () => focus(country, !globe));
   yearBar.oninput = () => {
     stop();
     updateYear(yearBar.valueAsNumber);
@@ -128,6 +128,7 @@ export function carbon(map: MapView) {
   };
   choice.onchange = () => focus(economies[choice.selectedIndex], true);
   stage.onclick = (event) => {
+    if (event.target !== map.pen.canvas) return;
     const rect = stage.getBoundingClientRect();
     const id = map.pick(event.clientX - rect.left, event.clientY - rect.top);
     const selected = economies.find((c) => c.id === id);
@@ -171,7 +172,7 @@ export function carbon(map: MapView) {
       startMorph = morph;
     const [lon, lat] = selected.center;
     const endX = x + mod(lon - x + 180, 360) - 180;
-    view.textContent = globe ? "Unfold" : "To globe";
+    view.update(globe);
     refresh();
     save();
     animate(startMorph === Number(globe) ? 950 : 1550, (t) => {
@@ -227,7 +228,8 @@ export function carbon(map: MapView) {
     for (const [i, min] of (perPerson ? byPerson : byTotal).entries()) {
       const span = document.createElement("span");
       span.style.borderColor = `#${palette[i].toString(16)}`;
-      span.textContent = min + (i === palette.length - 1 ? "+" : "");
+      span.textContent =
+        (min >= 1000 ? `${min / 1000}k` : String(min)) + (i === palette.length - 1 ? "+" : "");
       key.append(span);
     }
     refresh();

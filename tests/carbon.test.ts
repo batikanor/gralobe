@@ -27,7 +27,7 @@ test("the carbon map ranks, picks countries on both projections and shares a vie
   // Tap the interior of Brazil, then Argentina on the focused globe.
   await overlay.click({ position: { x: w / 2 - 53 * scale, y: h / 2 + 12 * scale } });
   await expect(select).toHaveValue("076");
-  await expect(page.getByRole("button", { name: "Unfold" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "View as Flat Map (G)" })).toBeVisible();
   const radius = Math.min(Math.min(w, h) * 0.43, (h - 86) * 0.5);
   await overlay.click({ position: { x: w / 2 - radius * 0.18, y: h / 2 + radius * 0.62 } });
   await expect(select).toHaveValue("032");
@@ -45,7 +45,7 @@ test("the carbon map ranks, picks countries on both projections and shares a vie
   expect(embed).toContain("?embed=1&amp;country=356&amp;year=1990&amp;metric=total&amp;view=globe");
   await page.goto(embed.match(/src="([^"]+)"/)![1].replaceAll("&amp;", "&"));
   await expect(rank).toHaveText("#7 of 165", { timeout: 15000 });
-  await expect(page.getByRole("button", { name: "Unfold" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "View as Flat Map (G)" })).toBeVisible();
   await expect(page.locator("article")).toHaveCount(0);
 });
 
@@ -73,11 +73,11 @@ test("mobile timeline follows the chosen country through playback and unfolding"
   await page.getByRole("button", { name: "Play years" }).click();
   await expect(year).toHaveValue(/199\d/);
   await country.selectOption("156");
-  await expect(page.getByRole("button", { name: "Unfold" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "View as Flat Map (G)" })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
   const paused = await year.inputValue();
-  await page.getByRole("button", { name: "Unfold" }).click();
-  await expect(page.getByRole("button", { name: "To globe" })).toBeVisible();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
+  await expect(page.getByRole("button", { name: "View as Globe (G)" })).toBeVisible();
   await expect(year).toHaveValue(paused);
   await expect(country).toHaveValue("156");
   await year.fill("2023");

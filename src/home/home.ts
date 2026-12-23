@@ -1,3 +1,4 @@
+import { controlPrompt, mountMapControls, toolbarEnabled } from "../components/MapControls";
 import type { makePlayer } from "./player";
 import { recipe } from "./recipes";
 import { duration, sceneAt, scenes, unit } from "./scenes";
@@ -20,6 +21,8 @@ const previous = get<HTMLButtonElement>("#previous");
 const next = get<HTMLButtonElement>("#next");
 let centered = params.get("layout") === "centered";
 let player: Awaited<ReturnType<typeof makePlayer>> | undefined;
+let controls: ReturnType<typeof mountMapControls> | undefined;
+let projection: { value: number; target: 0 | 1 } | undefined;
 let current = -1,
   frame = 0,
   last = 0,
@@ -110,6 +113,7 @@ function sceneLink(embed = false) {
   const url = new URL("/", location.origin);
   if (centered && !embed) url.searchParams.set("layout", "centered");
   if (embed) url.searchParams.set("embed", "1");
+  if (!toolbarEnabled) url.searchParams.set("toolbar", "0");
   setThemeParam(url, theme);
   url.hash = scenes[current].key;
   return url.href;
@@ -172,6 +176,12 @@ function playback(on: boolean, single = false) {
   );
   invalidate();
 }
+function toggleProjection() {
+  if (!player) return;
+  const value = projection?.value ?? player.projection;
+  projection = { value, target: (projection?.target ?? value) < 0.5 ? 1 : 0 };
+  playback(false, true);
+}
 function step(ms: number) {
   raf = 0;
   if (!player || document.hidden || dialog.open) return;
@@ -188,15 +198,25 @@ function step(ms: number) {
     tilt *= Math.exp(-dt * 5);
     dirty = true;
   }
+  if (projection && projection.value !== projection.target) {
+    const direction = projection.target ? 1 : -1;
+    projection.value = preference.matches
+      ? projection.target
+      : unit(projection.value + (direction * dt) / 1.4);
+    dirty = true;
+  }
   if (dirty) {
-    player.draw(frame, turn, tilt);
+    player.draw(frame, turn, tilt, projection?.value);
+    controls?.update((projection?.target ?? player.projection) >= 0.5);
     update();
     dirty = false;
   }
-  if (playing && !raf) raf = requestAnimationFrame(step);
+  if ((playing || projection?.value !== projection?.target) && !raf)
+    raf = requestAnimationFrame(step);
 }
 function select(i: number) {
   const scene = scenes[i];
+  projection = undefined;
   turn = tilt = 0;
   frame = preference.matches ? scene.still : scene.start;
   playback(!preference.matches, true);
@@ -224,7 +244,8 @@ function readUrl() {
 function toggle() {
   if (playing) playback(false, solo);
   else if (embedded) {
-    if (frame >= scenes[current].hold) frame = scenes[current].start;
+    if (projection || frame >= scenes[current].hold) frame = scenes[current].start;
+    projection = undefined;
     playback(true, true);
   } else {
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -270,14 +291,14 @@ async function copy(text: string, target: HTMLElement) {
   }
 }
 function brief() {
-  const { prompt, note, snippet } = recipe(scenes[current].key, theme);
+  const { prompt, note, snippet } = recipe(scenes[current].key, theme, toolbarEnabled);
   const p = palettes[theme];
   const colors = `Use the ${theme} palette with ${p.sky} background, ${p.text} text, ${p.accent} accent, ${p.sea} oceans, ${p.land} land, and ${p.route} / ${p.secondary} routes. Keep data scales distinct.`;
-  return [prompt, colors, sceneLink(), note, snippet].join("\n\n");
+  return [prompt, controlPrompt, colors, sceneLink(), note, snippet].join("\n\n");
 }
 get("#code").onclick = () => {
   const { key, label } = scenes[current];
-  const { note, snippet } = recipe(key, theme);
+  const { note, snippet } = recipe(key, theme, toolbarEnabled);
   panel(`${label} · JavaScript`);
   inside.innerHTML = `<p></p><div class="tools"><button class="primary" id="copy-code">Copy code</button><button id="copy-embed">Copy scene embed</button></div>
  <pre><code></code></pre>
@@ -292,7 +313,7 @@ get("#code").onclick = () => {
     sceneLink(true) +
     '" title="Gralobe · ' +
     label +
-    '" width="100%" height="480" loading="lazy" style="border:0"></iframe>';
+    '" width="100%" height="480" loading="lazy" allowfullscreen style="border:0"></iframe>';
   get("#copy-embed").onclick = () => copy(embed, get("#copy-embed"));
 };
 get("#prompt").onclick = () => {
@@ -373,6 +394,7 @@ window.addEventListener("hashchange", readUrl);
 window.addEventListener("resize", resize);
 function fallback() {
   playback(false);
+  controls?.dispose();
   player = undefined;
   play.disabled = true;
   orb.classList.add("fallback");
@@ -388,6 +410,8 @@ async function start() {
     const { makePlayer } = await import("./player");
     player = await makePlayer(orb, get<HTMLCanvasElement>("#marks"), embedded);
     player.palette(palettes[theme]);
+    if (embedded)
+      controls = mountMapControls(get("#hero"), document.documentElement, toggleProjection);
     orb.querySelector("canvas")!.addEventListener("webglcontextlost", fallback);
     resize();
     wait.hidden = true;

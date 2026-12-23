@@ -21,6 +21,7 @@ import {
   reading,
   reduced,
   stage,
+  storyControls,
 } from "./interactions";
 import { saveSettings } from "./settings";
 import "./constellation.css";
@@ -107,10 +108,10 @@ export function constellation(map: MapView) {
     }
   });
   playback.classList.add("primary");
-  const projection = button(target ? "Unfold" : "To globe", () => {
+  const projection = storyControls(!!target, () => {
     target = 1 - target;
     save();
-    projection.textContent = target ? "Unfold" : "To globe";
+    projection.update(!!target);
     if (reduced.matches) {
       morph = target;
       draw();

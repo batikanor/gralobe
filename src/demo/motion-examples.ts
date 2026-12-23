@@ -127,13 +127,6 @@ function cityMarkers(globe: GlobeViz, panel: HTMLElement) {
     }),
   );
   buttons[0].click();
-  let flat = false;
-  const projection = action(panel, "Unfold", () => {
-    flat = !flat;
-    if (flat) globe.toFlat();
-    else globe.toGlobe();
-    projection.textContent = flat ? "To globe" : "Unfold";
-  });
 }
 
 function internetHistory(globe: GlobeViz, panel: HTMLElement, series: TimeSeriesData) {
@@ -160,7 +153,6 @@ const base: GlobeVizConfig = {
   labels: "none",
   initialView: "flat",
   showLegend: false,
-  enableShortcuts: false,
   hover: { enabled: false },
 };
 

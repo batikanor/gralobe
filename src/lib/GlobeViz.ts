@@ -23,7 +23,7 @@ import { HelpManual } from "../components/HelpManual";
 import { Legend } from "../components/Legend";
 import { MarkerLayer } from "../components/MarkerLayer";
 import { SearchBar } from "../components/SearchBar";
-import { Toolbar } from "../components/Toolbar";
+import { isMapFullscreen, Toolbar, toggleMapFullscreen } from "../components/Toolbar";
 import { WatchlistStrip } from "../components/WatchlistStrip";
 import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "./countryCodes";
@@ -163,7 +163,7 @@ const DEFAULT_CONFIG: Required<
   initialView: "globe",
   showControls: false,
   showDebug: false,
-  showToolbar: false,
+  showToolbar: true,
   showLegend: true,
   showTrend: false,
   showHelp: true,
@@ -356,6 +356,7 @@ export class GlobeViz implements GlobeVizAPI {
     this.config = {
       ...DEFAULT_CONFIG,
       ...config,
+      showToolbar: config.showToolbar ?? config.showControls ?? DEFAULT_CONFIG.showToolbar,
       effects: { ...DEFAULT_CONFIG.effects, ...(config.effects || {}) },
       hover: { ...DEFAULT_CONFIG.hover, ...(config.hover || {}) },
     };
@@ -550,11 +551,7 @@ export class GlobeViz implements GlobeVizAPI {
         this.visibilityObserver.observe(this.container);
       }
 
-      // Initialize keys for fullscreen/flat
-
-      // Initialize UI components if showToolbar is true (or legacy showControls)
-      // We explicitly check both, prioritizing showToolbar
-      if (this.config.showToolbar || this.config.showControls) {
+      if (this.config.showToolbar) {
         this.toolbar = new Toolbar(this.container, {
           onShowData: () => {
             const stats = this.currentStatistic
@@ -565,7 +562,7 @@ export class GlobeViz implements GlobeVizAPI {
           },
           onToggleFullscreen: () => this.toggleFullscreen(),
           onToggleProjection: () => this.toggleProjection(),
-          onShowChart: () => this.showChart(),
+          onShowChart: this.config.statistic ? () => this.showChart() : undefined,
           onShowHelp: this.config.showHelp ? () => this.helpManual?.show() : undefined,
         });
         this.dataGrid = new DataGrid(this.container);
@@ -603,7 +600,16 @@ export class GlobeViz implements GlobeVizAPI {
     // Only handle events if the canvas is focused
     if (document.activeElement !== this.renderer.domElement) return;
 
-    if (!this.config.enableShortcuts) return;
+    if (
+      !this.config.enableShortcuts ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.repeat ||
+      e.isComposing
+    )
+      return;
 
     if (e.key === "g" || e.key === "G") {
       this.toggleProjection();
@@ -1421,6 +1427,7 @@ export class GlobeViz implements GlobeVizAPI {
 
   private handleFullscreenChange = (): void => {
     if (this.isDestroyed) return;
+    this.toolbar?.updateFullscreenIcon(this.isFullscreen());
     // Resize after fullscreen change
     setTimeout(() => this.handleResize(), 50);
   };
@@ -3637,18 +3644,12 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   async toggleFullscreen(): Promise<void> {
-    if (!document.fullscreenElement) {
-      await this.container.requestFullscreen();
-      // After entering fullscreen, resize to fill screen
-      setTimeout(() => this.handleResize(), 100);
-    } else {
-      await document.exitFullscreen();
-      setTimeout(() => this.handleResize(), 100);
-    }
+    await toggleMapFullscreen(this.container);
+    this.handleFullscreenChange();
   }
 
   isFullscreen(): boolean {
-    return document.fullscreenElement === this.container;
+    return isMapFullscreen(this.container);
   }
 
   getCurrentData(): Record<string, number> {
@@ -3713,6 +3714,7 @@ export class GlobeViz implements GlobeVizAPI {
 
   destroy(): void {
     this.isDestroyed = true;
+    this.container.removeAttribute("data-gralobe-expanded");
     this.visibilityObserver?.disconnect();
     this.visibilityObserver = null;
 

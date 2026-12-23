@@ -375,8 +375,8 @@ export interface GlobeVizConfig {
   enableShortcuts?: boolean;
 
   /**
-   * Show library toolbar (Fullscreen, Data Grid)
-   * @default false
+   * Show the bottom-right projection and fullscreen controls. Overrides showControls.
+   * @default true
    */
   showToolbar?: boolean;
 

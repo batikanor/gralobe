@@ -34,6 +34,10 @@ describe("copyable scene starters", () => {
     expect(snippet).toContain(caption);
     expect(snippet).toContain('from "gralobe"');
     expect(snippet).toContain("await globe.ready");
+    expect(snippet).toContain("showToolbar: true, enableShortcuts: true");
+    expect(recipe(key, "ember", false).snippet).toContain(
+      "showToolbar: false, enableShortcuts: false",
+    );
     expect(snippet).not.toContain("{{");
     const result = ts.transpileModule(snippet, {
       fileName: `${key}.js`,

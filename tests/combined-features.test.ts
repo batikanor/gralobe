@@ -17,6 +17,31 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => (window as any).integrationReady);
 });
 
+test("a library map defaults to G and F and respects explicit toolbar options", async ({
+  page,
+}) => {
+  const toolbar = page.locator("#globe .gralobe-toolbar");
+  await expect(toolbar.locator('[data-shortcut="G"]')).toBeVisible();
+  await expect(toolbar.locator('[data-shortcut="F"]')).toBeVisible();
+  for (const [options, visible] of [
+    [{ showControls: true, showToolbar: false }, false],
+    [{ showControls: false }, false],
+    [{ showControls: false, showToolbar: true }, true],
+  ] as const) {
+    await page.evaluate(async (opts) => {
+      const state = window as any;
+      const Globe = state.globe.constructor;
+      state.globe.destroy();
+      state.globe = new Globe("#globe", {
+        ...opts,
+        topology: { url: "/tests/fixtures/countries.json" },
+      });
+      await state.globe.ready;
+    }, options);
+    await expect(toolbar).toHaveCount(visible ? 1 : 0);
+  }
+});
+
 test("click, year selection, pin, chart and metric changes share the same values", async ({
   page,
 }) => {

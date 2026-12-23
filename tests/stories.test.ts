@@ -69,9 +69,9 @@ test("mobile daylight follows UTC and unfolds into a flat map", async ({ page })
   await expectMapChange(page, () => time.fill("1080"));
   await expect(page.locator("#reading")).toContainText("18:00 UTC");
   await expect(page.locator("#clocks")).toContainText(/Mumbai.*23:30/s);
-  await expectMapChange(page, () => button(page, "Unfold").click());
-  await button(page, "To globe").click();
-  await expect(button(page, "Unfold")).toBeVisible();
+  await expectMapChange(page, () => button(page, "View as Flat Map (G)").click());
+  await button(page, "View as Globe (G)").click();
+  await expect(button(page, "View as Flat Map (G)")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -108,6 +108,8 @@ test("viewers can redirect a flight midair and pause a day before unfolding", as
   await button(page, "São Paulo").click();
   await expect(reading).toHaveText(/São Paulo · [1-9][\d,]* km/);
   await button(page, "New York").click();
+  await page.keyboard.press("g");
+  await expect(button(page, "View as Globe (G)")).toBeVisible();
   await expect(reading).toHaveText("Lisbon → New York · 5,422 km", { timeout: 9000 });
   await page.goto("/examples/daylight/?embed=1");
   await expectMap(page);
@@ -115,6 +117,6 @@ test("viewers can redirect a flight midair and pause a day before unfolding", as
   await expect(reading).not.toContainText("12:00 UTC");
   await button(page, "Pause").click();
   const paused = await reading.innerText();
-  await expectMapChange(page, () => button(page, "Unfold").click());
+  await expectMapChange(page, () => button(page, "View as Flat Map (G)").click());
   await expect(reading).toHaveText(paused);
 });

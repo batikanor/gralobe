@@ -18,12 +18,12 @@ test("Suez crossing estimates respond to speed and canal delay", async ({ page }
   await page.getByLabel("Ship speed in knots").fill("10");
   await expect(reading).toContainText("Suez wins");
   await page.getByLabel("Canal wait in days").fill("14");
-  await page.getByRole("button", { name: "Unfold" }).click();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
   await expect(page).toHaveURL(/view=flat/);
   await page.reload();
   await expect(page.getByLabel("Ship speed in knots")).toHaveValue("10");
   await expect(page.getByLabel("Canal wait in days")).toHaveValue("14");
-  await expect(page.getByRole("button", { name: "To globe" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "View as Globe (G)" })).toBeVisible();
   await expect(reading).toHaveText("Suez wins by 1.14 days");
 });
 
@@ -40,10 +40,10 @@ test("race and projection controls work on a narrow embed", async ({ page }) => 
   const elapsed = await day.textContent();
   const overlay = page.locator("#overlay");
   const globe = await overlay.screenshot();
-  await page.getByRole("button", { name: "Unfold" }).click();
+  await page.getByRole("button", { name: "View as Flat Map (G)" }).click();
   await expect.poll(async () => !(await overlay.screenshot()).equals(globe)).toBe(true);
   await expect(day).toHaveText(elapsed!);
-  await page.getByRole("button", { name: "To globe" }).click();
+  await page.getByRole("button", { name: "View as Globe (G)" }).click();
   await page.getByRole("button", { name: "Resume" }).click();
   await expect(day).not.toHaveText(elapsed!);
 });

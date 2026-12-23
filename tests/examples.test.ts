@@ -23,8 +23,10 @@ test("the new gallery uses the real map and its controls", async ({ page }) => {
     "aria-pressed",
     "true",
   );
-  await markers.getByRole("button", { name: "Unfold" }).click();
-  await expect(markers.getByRole("button", { name: "To globe" })).toBeVisible();
+  const projection = page.locator('#globe-markers [data-shortcut="G"]');
+  await expect(projection).toHaveAttribute("title", "View as Flat Map (G)");
+  await projection.click();
+  await expect(projection).toHaveAttribute("title", "View as Globe (G)");
 
   const quiz = page.getByRole("group", { name: "Name the country" });
   await page.locator("#globe-quiz").scrollIntoViewIfNeeded();

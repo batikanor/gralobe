@@ -14,8 +14,6 @@
   white-space: pre;
 }
 .orbit-signal {
-  left: auto;
-  right: 10px;
   top: auto;
   bottom: 10px;
 }
@@ -60,8 +58,13 @@
 @media (max-width: 520px), (min-width: 901px) and (max-width: 1050px) {
   [data-story="constellation"] #actions {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    max-width: 320px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    max-width: 340px;
+  }
+  [data-story="constellation"] select {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 13px;
   }
   .orbit-sliders {
     gap: 4%;

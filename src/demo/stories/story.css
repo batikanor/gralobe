@@ -180,6 +180,7 @@ textarea {
 #stage {
   position: relative;
   height: clamp(315px, min(38vw, 55svh), 620px);
+  container-type: inline-size;
 }
 #stage canvas,
 #earth,
@@ -249,7 +250,34 @@ body.embed main {
   display: block;
   padding: 0;
 }
-.embed #viewer {
+#stage .gralobe-toolbar {
+  bottom: 10px;
+  right: 10px;
+  gap: 6px;
+}
+#stage .gralobe-toolbar-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 9px;
+  padding: 0 4px 4px 0;
+}
+#stage .gralobe-toolbar-btn.show-shortcut::after {
+  color: var(--accent);
+  font:
+    600 10px Mono,
+    monospace;
+  right: 3px;
+  bottom: 1px;
+}
+@media (pointer: coarse) {
+  #stage .gralobe-toolbar-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+.embed #viewer,
+#viewer:is(:fullscreen, [data-gralobe-expanded]) {
   display: flex;
   flex-direction: column;
   height: 100svh;
@@ -257,9 +285,32 @@ body.embed main {
   border: 0;
   border-radius: 0;
 }
-.embed #stage {
+#viewer:is(:fullscreen, [data-gralobe-expanded]) {
+  overflow: auto;
+  min-height: 0;
+  height: 100dvh;
+}
+.embed #stage,
+#viewer:is(:fullscreen, [data-gralobe-expanded]) #stage {
   flex: 1;
   min-height: 155px;
+}
+#viewer:is(:fullscreen, [data-gralobe-expanded]) #tools {
+  flex: none;
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 620px) {
+  #viewer:is(:fullscreen, [data-gralobe-expanded]) {
+    flex-direction: row;
+  }
+  #viewer:is(:fullscreen, [data-gralobe-expanded]) #stage {
+    height: 100%;
+    min-width: 0;
+  }
+  #viewer:is(:fullscreen, [data-gralobe-expanded]) #tools {
+    width: clamp(290px, 38%, 395px);
+    margin: auto 0;
+    border-top: 0;
+  }
 }
 @media (max-width: 900px) {
   main {

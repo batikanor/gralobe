@@ -14,6 +14,7 @@ type Recipe = {
 const highlightStarter = `import { GlobeViz, toNumericCode } from "gralobe"
 
 const globe = new GlobeViz("#map", {
+  {{controls}}
   initialView: "flat",
   labels: "none",
   showLegend: false,
@@ -48,6 +49,7 @@ const mapStarter = (texture = "night", view = "flat") => `import { GlobeViz } fr
 
 document.querySelector("#map").style.maxHeight = "100vw"
 const globe = new GlobeViz("#map", {
+  {{controls}}
   initialView: "${view}",
   texture: "${texture}",
   statistic: "",
@@ -145,12 +147,7 @@ globe.setLabels("data")
 globe.addCustomLabels(ports.map(([city, lon, lat]) => ({
   id: "port-" + city, name: city + " port", lon, lat, size: "large"
 })))
-globe.toFlat()
-
-const toggle = document.createElement("button")
-toggle.textContent = "Switch projection"
-toggle.onclick = () => globe.toggleProjection()
-document.querySelector("#map").before(toggle)`,
+globe.toFlat()`,
   },
   data: {
     caption: "globe.setStatistic(forest)",
@@ -174,7 +171,10 @@ const forest = {
   }
 }
 
-const globe = new GlobeViz("#map", { labels: "none" })
+const globe = new GlobeViz("#map", {
+  {{controls}}
+  labels: "none"
+})
 await globe.ready
 globe.setStatistic(forest)
 globe.toFlat()`,
@@ -224,6 +224,7 @@ for (const [year, percent] of series) {
 
 const texture = "topographic"
 const globe = new GlobeViz("#map", {
+  {{controls}}
   texture, statistic: "", labels: "none", showLegend: false,
   effects: { atmosphere: true, atmosphereIntensity: 0.6 }
 })
@@ -238,6 +239,7 @@ globe.setAutoRotate(true)`,
     snippet: `import { GlobeViz } from "gralobe"
 
 const globe = new GlobeViz("#map", {
+  {{controls}}
   texture: "night", statistic: "", labels: "none", showLegend: false
 })
 await globe.ready
@@ -501,10 +503,12 @@ globe.setMarkers([...track, ...footprint], { style: "dot", color: "{{route}}" })
   },
 };
 
-export function recipe(key: string, theme: Theme = defaultTheme): Recipe {
+export function recipe(key: string, theme: Theme = defaultTheme, toolbar = true): Recipe {
   const item = Object.hasOwn(recipes, key) ? recipes[key] : recipes.spotlight;
   const { route, secondary, sky } = palettes[theme];
   const snippet = item.snippet
+    // Include both flags so older library builds also display G and F.
+    .replaceAll("{{controls}}", `showToolbar: ${toolbar}, enableShortcuts: ${toolbar},`)
     .replaceAll("{{route}}", route)
     .replaceAll("{{secondary}}", secondary)
     .replaceAll("{{sky}}", sky);
