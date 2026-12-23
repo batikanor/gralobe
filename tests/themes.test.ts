@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+
+const themes = ["ember", "paper", "moss", "plum"];
+test.use({ reducedMotion: "reduce" });
+
+test("mobile theme links open the requested map and preserve it in feedback", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  for (const theme of ["", "unknown", ...themes]) {
+    await page.goto(theme ? `/?theme=${theme}#cities` : "/");
+    await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15_000 });
+    const active = themes.includes(theme) ? theme : null;
+    expect(await page.locator("html").getAttribute("data-theme")).toBe(active);
+    const scene = theme ? "cities" : "unfold";
+    await expect(page.locator(`[data-scene=${scene}]`)).toHaveAttribute("aria-pressed", "true");
+    const mail = new URL((await page.locator("#mail").getAttribute("href")) ?? "");
+    const link = new URL(mail.searchParams.get("body")!.split("\n")[0]);
+    expect(link.searchParams.get("theme")).toBe(active);
+    expect(link.hash).toBe(`#${scene}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("switching palettes recolors the same globe and carries through to the embed", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?theme=ember#spotlight");
+  await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15_000 });
+  const start = await page.evaluate(() => performance.timeOrigin);
+  // Sample only the globe interior. The surrounding star field is randomized.
+  const patch = async () => {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const pixels = await page.screenshot({ clip: { x: 875, y: 290, width: 88, height: 82 } });
+    return pixels.toString("base64");
+  };
+  const renders = new Set([await patch()]);
+  for (const theme of themes.slice(1)) {
+    await page.locator(`#themes [data-palette=${theme}]`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.locator("[data-scene=spotlight]")).toHaveAttribute("aria-pressed", "true");
+    expect(new URL(page.url()).searchParams.get("theme")).toBe(theme);
+    expect(new URL(page.url()).hash).toBe("#spotlight");
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(start);
+    await expect.poll(async () => !renders.has(await patch())).toBe(true);
+    renders.add(await patch());
+  }
+  await page.locator("#prompt").click();
+  await expect(page.locator("#prompt")).toContainText("Copied");
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain("plum palette");
+  expect(prompt).toContain("#f7a4be");
+  expect(prompt).toContain("theme=plum#spotlight");
+  await page.locator("#code").click();
+  await page.locator("#copy-embed").click();
+  await expect(page.locator("#copy-embed")).toContainText("Copied");
+  const src = await page.evaluate(async () => {
+    const html = await navigator.clipboard.readText();
+    return new DOMParser().parseFromString(html, "text/html").querySelector("iframe")!.src;
+  });
+  const url = new URL(src);
+  expect(url.searchParams.get("embed")).toBe("1");
+  expect(url.searchParams.get("theme")).toBe("plum");
+  expect(url.hash).toBe("#spotlight");
+  await page.goto(src);
+  await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "plum");
+  await expect(page.locator("header")).toBeHidden();
+});

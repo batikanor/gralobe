@@ -108,6 +108,13 @@ const surfaceShader = `
  uniform float uContours;
  uniform float uDots;
  uniform float uDotColumns;
+ uniform bool uPreview;
+ uniform bool uPaper;
+ uniform float uAfterDark;
+ uniform vec3 uSea;
+ uniform vec3 uLand;
+ uniform vec3 uHalo;
+ uniform vec3 uAccent;
  void main(){
    vec3 norm=normalize(normalMatrix*vNormal);
    vec3 p=(modelViewMatrix*vec4(vPosition,1.)).xyz;
@@ -122,6 +129,14 @@ const surfaceShader = `
    float day=mix(.53,smoothstep(-.52,.68,sun),t);
    vec3 sea=mix(vec3(.012,.036,.082),vec3(.032,.153,.31),day)+sat*vec3(.08,.14,.19);
    vec3 rock=mix(vec3(.044,.075,.132),vec3(.083,.203,.32),day)+sat*vec3(.28,.39,.39)*(.50+day*1.25);
+   if(uPreview){
+     sea=uSea*(.88+.34*day)+terrain*.055;
+     rock=uLand*(.67+.55*day)+terrain*.4;
+     if(uPaper){
+       sea=uSea*(.84+.16*day);
+       rock=uLand*(.74+.28*day)+terrain*.18;
+     }
+   }
    vec3 col=mix(sea,rock,info.r);
    col+=vec3(.65,.83,1.)*pow(max(terrain-.53,0.),1.8)*day;
    float lit=max(0.,dot(night,vec3(.34,.58,.08))-.072)*1.07;
@@ -135,8 +150,22 @@ const surfaceShader = `
    vec3 gold=vec3(1.,.465,.074)+vec3(.1,.45,.28)*terrain+night*.49;
    col=mix(col,gold,.78*activeMask)+vec3(.91,.42,.085)*sig*.34;
    col+=vec3(.68,.77,.56)*outline;
+   if(uPaper)col=mix(col,uAccent+vec3(.14,.11,.08)*terrain,activeMask*.81);
    vec3 nocturne=mix(vec3(.015,.033,.075),vec3(.052,.109,.203)+sat*.125,info.r);
    nocturne+=vec3(1.,.72,.38)*pow(lit,1.08)*1.12+info.g*vec3(.09,.132,.188);
+   if(uPreview){
+     float illumination=mix(1.,.78+.38*day,t);
+     nocturne=mix(uSea,uLand+terrain*.16,info.r)*illumination;
+     nocturne+=vec3(1.,.79,.51)*pow(lit,1.08)*1.23+info.g*uHalo*.24;
+     if(uPaper){
+       nocturne=mix(uSea,uLand,info.r)*mix(1.,.85+.22*day,t);
+       nocturne+=(.16*terrain-.055)*info.r+info.g*.18;
+       nocturne+=vec3(.44,.36,.25)*lit;
+       vec3 dark=mix(vec3(.12,.106,.091),vec3(.255,.207,.185)+terrain*.14,info.r);
+       dark+=vec3(1.,.79,.51)*pow(lit,1.08)*1.23+info.g*.105;
+       nocturne=mix(nocturne,dark,uAfterDark);
+     }
+   }
    col=mix(col,nocturne,uOrbit);
    float shade=clamp((info.b-.0196)*1.02,0.,1.);
    vec3 foliage=mix(vec3(.47,.54,.34),vec3(.20,.794,.567),smoothstep(.0,.48,shade));
@@ -146,7 +175,8 @@ const surfaceShader = `
    vec2 lines=vUv*vec2(24.,12.);
    vec2 d=abs(fract(lines-.5)-.5)/max(fwidth(lines),vec2(.0001));
    float grid=1.-smoothstep(.08,.79,min(d.x,d.y));
-   col+=vec3(.35,.65,.95)*grid*(.074+.15*uOrbit)*(1.-info.r*.71);
+   vec3 gridInk=uPreview ? (uPaper ? -uHalo : uHalo) : vec3(.35,.65,.95);
+   col+=gridInk*grid*(.074+.15*uOrbit)*(1.-info.r*.71);
    if(uRelief>0.){
      float height=texture2D(uDataTexture,vUv).r;
      vec3 stone=mix(vec3(.056,.24,.253),vec3(.785,.499,.255),smoothstep(.15,.43,height));
@@ -161,6 +191,9 @@ const surfaceShader = `
      float scan=exp(-92.*abs(vUv.y-.5-.40*sin(uTime*1.68)));
      vec3 paper=mix(vec3(.014,.057,.14),vec3(.035,.22,.38),info.r);
      paper+=vec3(.13,.74,1.)*(info.g*1.6+grid*.43+mesh*.108+scan*.45);
+     if(uPreview){
+       paper=mix(uSea,uLand,info.r)+(uPaper?-uHalo:uAccent)*(info.g*1.6+grid*.43+mesh*.108+scan*.45);
+     }
      col=mix(col,paper,uBlueprint);
    }
    if(uDaylight>0.){
@@ -197,12 +230,18 @@ const surfaceShader = `
      vec3 ink=mix(vec3(.24,.56,1.),vec3(.42,.98,.92),point.x);
      ink=mix(ink,vec3(.96,1.,1.),wave);
      vec3 pattern=vec3(.0196,.0314,.0549)+dotMask*mix(vec3(.05,.13,.22),ink,land);
+     if(uPreview)pattern=mix(uSea,mix(uAccent,uPaper?vec3(.13):vec3(1.),wave),dotMask*land);
      col=mix(col,pattern,uDots);
    }
    float rim=1.-facing;
    col*=mix(1.,.62+.38*smoothstep(-.05,.54,facing),t);
-   col+=t*vec3(.079,.32,.71)*pow(rim,2.25)*(.4+day*1.1);
-   col+=t*vec3(.294,.71,1.)*pow(rim,8.)*(.44+day*.85);
+   if(uPreview){
+     col+=t*uHalo*pow(rim,2.25)*(.22+day*.73);
+     col+=t*(uPaper?vec3(.46):uAccent)*pow(rim,8.)*(.35+day*.67);
+   }else{
+     col+=t*vec3(.079,.32,.71)*pow(rim,2.25)*(.4+day*1.1);
+     col+=t*vec3(.294,.71,1.)*pow(rim,8.)*(.44+day*.85);
+   }
    gl_FragColor=vec4(col,1.);
 
  }`;
@@ -283,6 +322,13 @@ export async function createEarth(host: HTMLElement) {
     uContours: { value: 0 },
     uDots: { value: 0 },
     uDotColumns: { value: 120 },
+    uPreview: { value: false },
+    uPaper: { value: false },
+    uAfterDark: { value: 0 },
+    uSea: { value: new THREE.Color() },
+    uLand: { value: new THREE.Color() },
+    uHalo: { value: new THREE.Color() },
+    uAccent: { value: new THREE.Color() },
   };
   const geo = new THREE.PlaneGeometry(
     2 * Math.PI * SPHERE_RADIUS,

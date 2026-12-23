@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import { drawDemand } from "./demand";
 import { createEarth } from "./earth";
 import {
@@ -18,6 +18,7 @@ import {
   unit,
 } from "./scenes";
 import { clock, drawClocks, drawOrbit } from "./sky";
+import { type Palette, palettes } from "./themes";
 import { drawTravel } from "./travel";
 
 declare const __INDIA_INTERNET__: [number, number][];
@@ -27,6 +28,18 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
   const uni = view.uniforms;
   const pen = canvas.getContext("2d")!;
   const vector = new Vector3();
+  let colors: Palette | undefined;
+  function palette(p: Palette) {
+    colors = p;
+    uni.uPreview.value = true;
+    uni.uPaper.value = p === palettes.paper;
+    // The showcase fragment shader writes display RGB values directly.
+    uni.uSea.value.set(p.sea).convertLinearToSRGB();
+    uni.uLand.value.set(p.land).convertLinearToSRGB();
+    uni.uAccent.value.set(p.accent).convertLinearToSRGB();
+    uni.uHalo.value.set(p.halo).convertLinearToSRGB();
+    view.scene.background = new Color(p.sky);
+  }
   let w = 0,
     h = 0,
     ratio = 1,
@@ -143,7 +156,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     ];
     const A = V(hub);
     const full = smooth(projection),
-      gold = "#ffbc5f";
+      gold = colors?.secondary ?? "#ffbc5f";
     for (let j = 0; j < cities.length; j++) {
       const p = cities[j],
         B = V(p);
@@ -160,7 +173,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
         points.push(position(Math.atan2(Y, X) / rad, Math.asin(Z) / rad + arc, alt + 0.1));
       }
       pen.save();
-      const ink = j % 3 === 0 ? gold : "#73dcff";
+      const ink = j % 3 === 0 ? gold : (colors?.route ?? "#73dcff");
       function trail(start: number, finish: number, width: number, opacity: number, col: string) {
         let last = false;
         pen.strokeStyle = col;
@@ -218,10 +231,11 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     pen.save();
     pen.globalAlpha = alpha;
     pen.font = `500 ${mobile ? 11 : 13}px Geist`;
-    pen.fillStyle = "#e3eee9";
+    const paper = colors === palettes.paper;
+    pen.fillStyle = paper ? palettes.paper.text : "#e3eee9";
     pen.textAlign = "center";
     pen.shadowBlur = 5;
-    pen.shadowColor = "#07171e";
+    pen.shadowColor = paper ? palettes.paper.sky : "#07171e";
     pen.fillText("Forest cover  ·  2020  ·  FAO / World Bank", centerX, y - 13);
     const g = pen.createLinearGradient(x, 0, x + lineW, 0);
     g.addColorStop(0, "#788a57");
@@ -229,7 +243,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     g.addColorStop(1, "#064346");
     pen.fillStyle = g;
     pen.fillRect(x, y, lineW, 5);
-    pen.fillStyle = "#d2e8eb";
+    pen.fillStyle = paper ? palettes.paper.text : "#d2e8eb";
     pen.fillText("0%", x - 18, y + 6);
     pen.fillText("100%", x + 26 + lineW, y + 6);
     pen.restore();
@@ -296,6 +310,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     uni.uWeights.value.set(weights[0], weights[1], weights[2]);
     uni.uForest.value = dat;
     uni.uOrbit.value = arc + city + night;
+    uni.uAfterDark.value = Math.max(city, night, strength("daylight"));
     uni.uQuiz.value = quiz;
     uni.uRelief.value = relief;
     uni.uExtrudeHeight.value = relief * 0.34;
@@ -305,7 +320,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     uni.uContours.value = strength("contours");
     uni.uDots.value = strength("dots");
     uni.uDotColumns.value = 2 * Math.round(Math.max(48, Math.min(126, flatWidth / 9)));
-    view.stars.material.uniforms.uOpacity.value = 0.5 * a;
+    view.stars.material.uniforms.uOpacity.value = colors === palettes.paper ? 0 : 0.5 * a;
     view.renderer.render(view.scene, cam);
     pen.clearRect(0, 0, w, h);
     const glow = pen.createRadialGradient(
@@ -317,12 +332,12 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
       radius * 1.34,
     );
     glow.addColorStop(0, "#50b0ff00");
-    glow.addColorStop(0.048, "#338cfa5f");
-    glow.addColorStop(0.076, "#237feb38");
-    glow.addColorStop(0.2, "#1472e11d");
-    glow.addColorStop(0.6, "#145fe208");
+    glow.addColorStop(0.048, `${colors?.halo ?? "#338cfa"}5f`);
+    glow.addColorStop(0.076, `${colors?.halo ?? "#237feb"}38`);
+    glow.addColorStop(0.2, `${colors?.halo ?? "#1472e1"}1d`);
+    glow.addColorStop(0.6, `${colors?.halo ?? "#145fe2"}08`);
     glow.addColorStop(1, "#0471ff00");
-    pen.globalAlpha = smooth((morph - 0.94) / 0.06);
+    pen.globalAlpha = smooth((morph - 0.94) / 0.06) * (colors === palettes.paper ? 0.45 : 1);
     pen.fillStyle = glow;
     pen.fillRect(0, 0, w, h);
     pen.globalAlpha = 1;
@@ -397,7 +412,14 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
       const a = alpha * v * smooth((t - 21.85 - 0.24 * i) / 0.52);
       if (a < 0.01) return;
       const left = i < 2;
-      const ink = i === 3 ? "#ffc574" : "#7deaff";
+      const ink =
+        colors === palettes.paper
+          ? i === 3
+            ? "#ffe596"
+            : "#ff996d"
+          : i === 3
+            ? (colors?.secondary ?? "#ffc574")
+            : (colors?.route ?? "#7deaff");
       marker(P, ink, a, t + i * 0.3, fs / 13);
       pen.save();
       pen.globalAlpha = a;
@@ -459,7 +481,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
     series.forEach((row, i) => {
       pen.lineTo((i / 7 - 0.5) * 208, 62 - row[1] * 0.6);
     });
-    pen.strokeStyle = "#7edfff";
+    pen.strokeStyle = colors?.accent ?? "#7edfff";
     pen.lineWidth = 3;
     pen.stroke();
     pen.restore();
@@ -493,6 +515,7 @@ export async function makePlayer(host: HTMLElement, canvas: HTMLCanvasElement, e
   }
   return {
     draw,
+    palette,
     size,
     hit,
     get radius() {

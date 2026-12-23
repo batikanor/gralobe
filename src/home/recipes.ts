@@ -93,7 +93,7 @@ const recipes: Record<string, Recipe> = {
   spotlight: {
     caption: 'highlight("IN")',
     prompt:
-      "Spotlight India in warm gold on a slowly turning blue Earth. Trace its border, attach its name to a point inside it, and let me change the selected country with one ISO code. Keep the starter's flat view as a fallback.",
+      "Spotlight India on a slowly turning globe. Trace its border, attach its name to a point inside it, and let me change the selected country with one ISO code. Keep the starter's flat view as a fallback.",
     note: "The helper colors India on a flat map using the data layer. The moving camera, luminous outline and callout are custom.",
     snippet: `${highlightStarter}
 
@@ -102,7 +102,7 @@ highlight("IN")`,
   tour: {
     caption: 'await tour(["IN", "TH", "JP"])',
     prompt:
-      "Visit India, Thailand and Japan in order. Ease toward each country, move the gold highlight, and display its name. Make the order and hold time easy to change. Add replay and a manual next step.",
+      "Visit India, Thailand and Japan in order. Ease toward each country, move the highlight, and display its name. Make the order and hold time easy to change. Add replay and a manual next step.",
     note: "This local tour function changes the highlighted country every 1.8 seconds. The hero adds camera moves and animated labels.",
     snippet: `${highlightStarter}
 
@@ -119,7 +119,7 @@ await tour(["IN", "TH", "JP"])`,
   routes: {
     caption: "globe.setMarkers(ports, pins)",
     prompt:
-      "Draw seven illustrative connections from Mumbai to Dubai, Nairobi, Singapore, Bangkok, Tokyo, London and Perth on a night map. Animate cyan and amber arcs outward from the first point. Keep the endpoints aligned and hide parts behind the globe. Use the supplied coordinates, with longitude first.",
+      "Draw seven illustrative connections from Mumbai to Dubai, Nairobi, Singapore, Bangkok, Tokyo, London and Perth on a globe. Animate two colors of arcs outward from the first point. Keep the endpoints aligned and hide parts behind the globe. Use the supplied coordinates, with longitude first.",
     note: "The starter plots Mumbai and all seven destinations. The animated arcs and moving lights use a custom drawing layer.",
     snippet: `${markerStarter("ports", [hub, ...cities])}
 
@@ -130,7 +130,7 @@ globe.setMarkers(ports, pins)`,
   unfold: {
     caption: "globe.toFlat()",
     prompt:
-      "Unfold a night globe into a flat map and let me return to the globe with a button. Mark Mumbai and seven connected cities, keep their route endpoints anchored during the transition, and handle repeated clicks smoothly.",
+      "Unfold a globe into a flat map and let me return to the globe with a button. Mark Mumbai and seven connected cities, keep their route endpoints anchored during the transition, and handle repeated clicks smoothly.",
     note: "Gralobe projects the city labels, styled here as glowing dots. The hero also tracks custom routes throughout the transition.",
     snippet: `${mapStarter("night", "globe")}
 
@@ -232,8 +232,8 @@ globe.setAutoRotate(true)`,
   blueprint: {
     caption: "globe.setEffects(grid)",
     prompt:
-      "Build a blueprint globe with fine cyan latitude and longitude lines, glowing coastlines and thin national borders on dark navy. Let me adjust the grid and glow in code. Start with gridLines and glowPulse and implement any extra linework in a separate layer.",
-    note: "The grid and glow use built-in effects. The hero adds a custom navy palette and luminous border lines.",
+      "Build a blueprint globe with fine latitude and longitude lines, glowing coastlines and thin national borders on a contrasting background. Let me adjust the grid and glow in code. Start with gridLines and glowPulse and implement any extra linework in a separate layer.",
+    note: "The grid and glow use built-in effects. The hero adds a custom palette and luminous border lines.",
     snippet: `import { GlobeViz } from "gralobe"
 
 const globe = new GlobeViz("#map", {
@@ -463,7 +463,7 @@ globe.setAutoRotate(true)`,
   dots: {
     caption: "const spacing = 6",
     prompt:
-      "Create a flat world map made of bright dots on dark blue. Use a land mask so oceans stay empty, sample the mask at each dot center and control spacing from one JavaScript variable. Animate a gentle wave of light across the continents and keep coastlines recognizable on narrow screens.",
+      "Create a flat world map made of dots in a contrasting color. Use a land mask so oceans stay empty, sample the mask at each dot center and control spacing from one JavaScript variable. Animate a gentle wave of light across the continents and keep coastlines recognizable on narrow screens.",
     note: "A CSS mask turns the entire map canvas into dots. The hero uses a land mask and animates the dot pattern in a shader.",
     snippet: `${mapStarter("natural")}
 

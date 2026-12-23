@@ -104,7 +104,7 @@ export const scenes = [
     start: 5.5,
     still: 8.15,
     hold: 8.8,
-    alt: "India highlighted in gold.",
+    alt: "India highlighted and labeled on the globe.",
   },
   {
     key: "tour",

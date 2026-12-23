@@ -55,6 +55,11 @@ Visit `/examples/` for the interactive demos. Older links like
 `/#cities` for one chapter or use `/?embed=1#cities` for a map-only frame.
 The `?layout=centered` option switches the homepage composition.
 
+Preview alternate colors with `?theme=ember`, `?theme=paper`, `?theme=moss`,
+or `?theme=plum`. In a preview, the footer switches colors without restarting
+the animation. Shared scenes, embedded maps and AI prompts keep that palette.
+The plain URL keeps the original colors. Data legends use their own scales.
+
 ## Country exploration
 
 Enable `showTrend`, `showSearch`, and `showWatchlist` to show the country search,

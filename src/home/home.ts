@@ -1,6 +1,7 @@
 import type { makePlayer } from "./player";
 import { recipe } from "./recipes";
 import { duration, sceneAt, scenes, unit } from "./scenes";
+import { getTheme, palettes, previewThemes } from "./themes";
 
 const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -12,6 +13,7 @@ const dialog = get<HTMLDialogElement>("#dialog"),
   inside = get("#inside");
 const params = new URLSearchParams(location.search);
 const embedded = params.get("embed") === "1";
+let theme = getTheme(params.get("theme"));
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 const pageSize = 10;
 const chapters = get<HTMLButtonElement>("#chapters");
@@ -43,10 +45,21 @@ function jump(i: number) {
   select(i);
 }
 chapters.onclick = () => jump(current < pageSize ? pageSize : 0);
+if (theme)
+  previewThemes(theme, (name) => {
+    theme = name;
+    const url = new URL(location.href);
+    url.searchParams.set("theme", name);
+    history.replaceState(null, "", url);
+    player?.palette(palettes[name]);
+    feedback();
+    invalidate();
+  });
 function sceneLink(embed = false) {
   const url = new URL("/", location.origin);
   if (centered && !embed) url.searchParams.set("layout", "centered");
   if (embed) url.searchParams.set("embed", "1");
+  if (theme) url.searchParams.set("theme", theme);
   url.hash = scenes[current].key;
   return url.href;
 }
@@ -209,7 +222,16 @@ async function copy(text: string, target: HTMLElement) {
 }
 function brief() {
   const { prompt, note, snippet } = recipe(scenes[current].key);
-  return [prompt, sceneLink(), note, snippet].join("\n\n");
+  const parts = [prompt, sceneLink(), note, snippet];
+  if (theme) {
+    const p = palettes[theme];
+    parts.splice(
+      1,
+      0,
+      `Adapt the starter colors to the ${theme} palette with ${p.sky} background, ${p.text} text, ${p.accent} accent, ${p.sea} oceans, ${p.land} land, and ${p.route} / ${p.secondary} routes. Keep data scales distinct.`,
+    );
+  }
+  return parts.join("\n\n");
 }
 get("#code").onclick = () => {
   const { key, label } = scenes[current];
@@ -219,7 +241,9 @@ get("#code").onclick = () => {
  <pre><code></code></pre>
  <p>Use a module bundler with <code>gralobe@1.0.73</code> and <code>three@0.182.0</code>. Add a <code>#map</code> element with a height and call <code>globe.destroy()</code> on cleanup.</p>
  <details><summary>AI prompt</summary><pre></pre></details>`;
-  get("#inside p").textContent = note;
+  get("#inside p").textContent = theme
+    ? `${note} The starter uses the original colors. The AI prompt includes your selected palette.`
+    : note;
   get("#inside pre code").textContent = snippet;
   get("#inside details pre").textContent = brief();
   get("#copy-code").onclick = () => copy(snippet, get("#copy-code"));
@@ -323,6 +347,7 @@ async function start() {
   try {
     const { makePlayer } = await import("./player");
     player = await makePlayer(orb, get<HTMLCanvasElement>("#marks"), embedded);
+    if (theme) player.palette(palettes[theme]);
     orb.querySelector("canvas")!.addEventListener("webglcontextlost", fallback);
     resize();
     wait.hidden = true;

@@ -16,7 +16,7 @@
 :root {
   color-scheme: dark;
   --sky: #05080e;
-  --cyan: #62baff;
+  --accent: #62baff;
   --edge: clamp(28px, 6.1vw, 128px);
 }
 body {
@@ -56,7 +56,7 @@ a:focus-visible {
 }
 a:hover,
 button:hover {
-  color: var(--cyan);
+  color: var(--accent);
 }
 #hero {
   height: 100svh;
@@ -151,7 +151,7 @@ h1 {
 }
 i {
   font-style: normal;
-  color: var(--cyan);
+  color: var(--accent);
 }
 .copy p {
   font-size: clamp(16px, 1.35vw, 25px);
@@ -203,7 +203,7 @@ i {
   gap: 12px;
 }
 .arrow {
-  color: var(--cyan);
+  color: var(--accent);
   font-size: 15px;
 }
 code,
@@ -243,7 +243,7 @@ pre strong {
   background: #ffffff07;
 }
 #play:hover {
-  border-color: var(--cyan);
+  border-color: var(--accent);
 }
 #play svg {
   fill: currentColor;
@@ -288,7 +288,7 @@ body:not(.playing) #pa {
   background: #ffffff25;
 }
 #scenes button:after {
-  background: var(--cyan);
+  background: var(--accent);
   transform: scaleX(var(--pct, 0));
   transform-origin: left;
 }
@@ -297,7 +297,7 @@ body:not(.playing) #pa {
   color: white;
 }
 #scenes button[aria-pressed="true"] b {
-  color: var(--cyan);
+  color: var(--accent);
 }
 #scenes button[aria-pressed="true"]:before {
   background: #62baff60;
@@ -420,7 +420,7 @@ dialog textarea {
     monospace;
 }
 dialog a {
-  color: var(--cyan);
+  color: var(--accent);
 }
 dialog form button {
   position: absolute;
@@ -474,7 +474,7 @@ nav a:first-child {
   font-weight: 550;
 }
 nav a:first-child:hover {
-  color: var(--cyan);
+  color: var(--accent);
 }
 .controls {
   gap: clamp(20px, 2.4vw, 48px);
@@ -503,7 +503,7 @@ nav a:first-child:hover {
   background: #62baff66;
 }
 #scenes button:hover:before {
-  background: var(--cyan);
+  background: var(--accent);
 }
 #scenes button:after {
   box-shadow: 0 0 7px #49b1ff66;
@@ -519,7 +519,7 @@ nav a:first-child:hover {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
-  color: var(--cyan);
+  color: var(--accent);
   font-weight: 500;
   font-size: clamp(14px, 1.16vw, 22px);
   border-top: 2px solid #62baff65;
@@ -534,7 +534,7 @@ nav a:first-child:hover {
 }
 #chapters:hover {
   color: white;
-  border-color: var(--cyan);
+  border-color: var(--accent);
 }
 #play:focus-visible,
 #scenes :focus-visible {
@@ -957,4 +957,148 @@ dialog details p {
 }
 .embed #wait {
   left: 50%;
+}
+
+/* Only links with a preview palette show the comparison controls. */
+#themes:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+#themes button {
+  text-transform: capitalize;
+  gap: 7px;
+  min-height: 36px;
+}
+#themes button::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sample);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 40%, transparent);
+}
+#themes button[aria-pressed="true"]::before {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+[data-theme] {
+  --muted: color-mix(in srgb, var(--text) 77%, var(--sky));
+  --subtle: color-mix(in srgb, var(--text) 62%, var(--sky));
+  --rule: color-mix(in srgb, var(--text) 20%, transparent);
+  --active: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+[data-theme="paper"] {
+  color-scheme: light;
+}
+[data-theme] body,
+[data-theme] nav a:first-child,
+[data-theme] #chapters:hover,
+[data-theme] #scenes button:hover,
+[data-theme] #scenes button[aria-pressed="true"] {
+  color: var(--text);
+}
+[data-theme] .brand svg {
+  stroke: var(--accent);
+}
+[data-theme] .light {
+  background: none;
+}
+[data-theme] .copy p,
+[data-theme] nav,
+[data-theme] #code svg,
+[data-theme] footer,
+[data-theme] footer a,
+[data-theme] footer button,
+[data-theme] #caption code,
+[data-theme] #wait,
+[data-theme] #scenes button {
+  color: var(--muted);
+}
+[data-theme] nav span,
+[data-theme] #scenes b {
+  color: var(--subtle);
+}
+[data-theme] #prompt,
+[data-theme] .primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+[data-theme] #prompt:hover,
+[data-theme] .primary:hover {
+  filter: brightness(1.09);
+}
+[data-theme] a:hover,
+[data-theme] button:hover,
+[data-theme] #caption strong,
+[data-theme] #caption em,
+[data-theme] nav a:first-child:hover,
+[data-theme] #themes [aria-pressed="true"],
+[data-theme] #scenes button[aria-pressed="true"] b {
+  color: var(--accent);
+}
+[data-theme] #scenes button::before {
+  background: var(--rule);
+}
+[data-theme] #scenes button[aria-pressed="true"]::before,
+[data-theme] #scenes button:hover::before {
+  background: var(--active);
+}
+[data-theme] #scenes button::after {
+  box-shadow: 0 0 7px var(--active);
+}
+[data-theme] footer,
+[data-theme] #play {
+  border-color: var(--rule);
+}
+[data-theme] #play {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+[data-theme] #play:hover,
+[data-theme] #chapters {
+  border-color: var(--active);
+}
+[data-theme] :focus-visible {
+  outline-color: var(--accent);
+}
+[data-theme] #answer {
+  border-color: var(--accent);
+  background: var(--sky);
+  color: var(--text);
+}
+[data-theme] dialog {
+  color-scheme: dark;
+  --accent: var(--text);
+  background: color-mix(in srgb, var(--sky) 93%, white);
+}
+[data-theme="paper"] dialog {
+  color-scheme: light;
+  color: var(--text);
+}
+[data-theme] dialog p {
+  color: var(--muted);
+}
+[data-theme] dialog .primary {
+  background: var(--text);
+  color: var(--sky);
+}
+[data-theme] dialog pre,
+[data-theme] dialog textarea {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 8%, var(--sky));
+  border-color: var(--rule);
+}
+@media (max-width: 1080px) {
+  #themes:not([hidden]) {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+    gap: clamp(9px, 4vw, 25px);
+  }
+}
+@media (max-width: 364px) {
+  #themes button {
+    font-size: 11px;
+  }
 }
