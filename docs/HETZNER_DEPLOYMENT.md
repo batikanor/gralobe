@@ -31,7 +31,35 @@ Save the exact image with `docker save`, transfer it over the existing private S
 connection, and load it with `docker load`. No registry or public application port
 is required.
 
-## Activate
+## Staging only
+
+The public staging URL is https://gralobe.hetzner.maptheory.org/. Its existing
+proxy alias is `gralobe-web`, with Compose project `gralobe-preview`. Use a separate
+immutable staging directory under `/srv/apps/gralobe`. Keep the prior directory
+and image for rollback. Never move the production `current` link for a staging release.
+
+Run `/srv/apps/maintenance/storage/predeploy` on Hetzner before loading the
+verified image and before taking the shared activation lock. Stop if it fails.
+Keep the source commit, archive checksum, Compose file and image ID together.
+Set `EDGE_ALIAS=gralobe-web`, `EDGE_NETWORK=maptheory-edge`,
+`COMPOSE_PROJECT_NAME=gralobe-preview`, `IMAGE_PULL_POLICY=never` and the
+immutable `GRALOBE_IMAGE` in the release's `staging.env`.
+
+```sh
+docker compose --env-file staging.env -p gralobe-preview -f compose.shared-proxy.yaml config --quiet
+docker compose --env-file staging.env -p gralobe-preview -f compose.shared-proxy.yaml \
+  up --detach --wait --wait-timeout 60 --pull never web
+```
+
+Verify `/healthz`, `/release.json`, the homepage, an embedded scene and
+`/examples/` in a fresh browser session. Run the independent
+`/srv/apps/analytics/deploy-gate` and check its stored synthetic events for both
+monitored properties. Gralobe staging is excluded from visitor collection.
+If verification fails, use the same staging command from the previous directory
+with its recorded environment filename. The September preview used `.env.preview`.
+Keep the `gralobe-production` container identity and its proxy alias unchanged.
+
+## Activate production
 
 Create an immutable release directory under `/srv/apps/gralobe`, retaining its
 source, image ID, source commit, vendor manifest and Compose configuration. Use

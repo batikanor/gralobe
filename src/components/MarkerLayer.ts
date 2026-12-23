@@ -8,18 +8,20 @@ import { SPHERE_RADIUS } from "../lib/shaders";
 import type { MarkerConfig, MarkerData } from "../lib/types";
 
 const DEG_TO_RAD = Math.PI / 180;
+const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Convert latitude/longitude to 3D position on sphere
  */
 function latLngToVector3(lat: number, lng: number, radius: number = SPHERE_RADIUS): THREE.Vector3 {
-  const phi = (90 - lat) * DEG_TO_RAD;
-  const theta = (lng + 180) * DEG_TO_RAD;
-
+  // Match the globe vertex shader and country labels. Greenwich faces +Z.
+  const latitude = lat * DEG_TO_RAD;
+  const longitude = lng * DEG_TO_RAD;
+  const parallel = radius * Math.cos(latitude);
   return new THREE.Vector3(
-    -radius * Math.sin(phi) * Math.cos(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.sin(theta),
+    parallel * Math.sin(longitude),
+    radius * Math.sin(latitude),
+    parallel * Math.cos(longitude),
   );
 }
 
@@ -56,7 +58,6 @@ export class MarkerLayer {
   private markerMeshes: THREE.Mesh[] = [];
   private glowMeshes: THREE.Mesh[] = [];
   private morph: number = 1;
-  private time: number = 0;
 
   // Cached materials
   private markerMaterial: THREE.MeshBasicMaterial;
@@ -156,7 +157,6 @@ export class MarkerLayer {
    * Update animation time
    */
   update(time: number): void {
-    this.time = time;
     this.glowMaterial.uniforms.uTime.value = time;
   }
 
@@ -164,10 +164,7 @@ export class MarkerLayer {
    * Clear and rebuild all marker meshes
    */
   private rebuild(): void {
-    // Clear existing meshes
-    this.group.clear();
-    this.markerMeshes = [];
-    this.glowMeshes = [];
+    this.clearMeshes();
 
     if (this.markers.length === 0) return;
 
@@ -207,7 +204,6 @@ export class MarkerLayer {
       case "pin":
         geometry = new THREE.ConeGeometry(1.5, height, 8);
         break;
-      case "spike":
       default:
         geometry = new THREE.CylinderGeometry(0.3, 1.2, height, 8);
         break;
@@ -269,27 +265,12 @@ export class MarkerLayer {
       const t = this.morph * this.morph * (3 - 2 * this.morph);
       mesh.position.lerpVectors(flatPos, spherePos, t);
 
-      // Orient marker
-      if (t > 0.01) {
-        // On globe: point outward from center
-        mesh.lookAt(mesh.position.clone().multiplyScalar(2));
-
-        // Adjust for spike/pin to point outward
-        if (this.config.style === "spike" || this.config.style === "pin") {
-          mesh.rotateX(Math.PI / 2);
-          // Offset to sit on surface
-          const offset = spherePos
-            .clone()
-            .normalize()
-            .multiplyScalar(height / 2);
-          mesh.position.add(offset.multiplyScalar(t));
-        }
-      } else {
-        // On flat map: point up (Z axis)
-        mesh.rotation.set(-Math.PI / 2, 0, 0);
-        if (this.config.style === "spike" || this.config.style === "pin") {
-          mesh.position.z = height / 2;
-        }
+      if (this.config.style !== "dot") {
+        // Keep the marker base at the interpolated geographic point. Its
+        // local Y axis moves from flat-map +Z to the globe's radial normal.
+        const normal = latLngToVector3(marker.lat * t, marker.lng * t, 1);
+        mesh.quaternion.setFromUnitVectors(UP, normal);
+        mesh.position.addScaledVector(normal, height / 2);
       }
 
       // Update glow position
@@ -321,9 +302,13 @@ export class MarkerLayer {
    * Dispose of all resources
    */
   dispose(): void {
-    this.group.clear();
+    this.clearMeshes();
     this.markerMaterial.dispose();
     this.glowMaterial.dispose();
+  }
+
+  private clearMeshes(): void {
+    this.group.clear();
 
     for (const mesh of this.markerMeshes) {
       mesh.geometry.dispose();

@@ -3,6 +3,7 @@ import type { GlobeViz } from "../lib/GlobeViz";
 import type { GlobeVizConfig, TimeSeriesData } from "../lib/types";
 import { customStats, worldCitiesCoordinates } from "./data";
 import worldBankHistory from "./data/worldbank-history.json";
+import { motionExamples } from "./motion-examples";
 
 export interface DemoConfig {
   id: string; // Unique ID for the DOM element
@@ -12,6 +13,8 @@ export interface DemoConfig {
   heightClass?: string; // e.g., 'height-400', 'height-320'
   config: GlobeVizConfig; // The config object
   setup?: (globe: GlobeViz) => Promise<void>; // Setup callback
+  scene?: string; // Related chapter on the homepage
+  controls?: (globe: GlobeViz, panel: HTMLElement) => void | (() => void);
 }
 
 export interface DemoSection {
@@ -188,6 +191,7 @@ const getRealSeriesOptions = (): Record<string, TimeSeriesData> => {
 };
 
 export const sections: DemoSection[] = [
+  motionExamples(() => getRealSeriesOptions().internetUsers),
   // 1. COUNTRY LEVEL
   {
     id: "country-level",

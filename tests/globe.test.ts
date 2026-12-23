@@ -10,7 +10,7 @@ test.describe("GlobeViz Basic Functionality", () => {
       }
     });
 
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("canvas", { timeout: 10000 });
     await page.waitForTimeout(2000);
 
@@ -22,13 +22,13 @@ test.describe("GlobeViz Basic Functionality", () => {
   });
 
   test("canvas is rendered", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     const canvas = page.locator("canvas");
     await expect(canvas.first()).toBeVisible();
   });
 
   test("globe renders 3D content", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("canvas", { timeout: 10000 });
 
     const hasContent = await page.evaluate(() => {
@@ -45,7 +45,7 @@ test.describe("GlobeViz Basic Functionality", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
 
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("canvas", { timeout: 10000 });
     await page.waitForTimeout(2000);
 
@@ -72,7 +72,7 @@ test.describe("GlobeViz Basic Functionality", () => {
       }
     });
 
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
 
     for (const id of ["globe-stat-life", "globe-labels-data"]) {
       const globe = page.locator(`#${id}`);

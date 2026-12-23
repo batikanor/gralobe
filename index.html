@@ -1,37 +1,62 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gralobe — Interactive 3D Globe Visualizations</title>
-    <meta name="description" content="Explore interactive country, state and city globes with Gralobe, including historical data, comparison charts, search and watchlists." />
-    <link rel="canonical" href="https://gralobe.maptheory.org/" />
-    <link rel="stylesheet" href="/src/demo/style.css" />
-  </head>
-  <body>
-    <nav>
-      <span class="logo">gralobe</span>
-      <a href="#country-level">Countries</a>
-      <a href="#state-level">States</a>
-      <a href="#city-level">Cities</a>
-      <a href="#point-level">Points</a>
-      <a href="#features">Features</a>
-      <a href="#hover-info">Hover</a>
-      <a href="#tiny-widgets">Tiny</a>
-      <span class="webgl-count" id="webgl-count">0</span>
-    </nav>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gralobe · Make maps that move</title>
+<meta name="theme-color" content="#05080e" />
+<meta name="description" content="Make animated globes, country tours and interactive data maps with Gralobe. Start with a prompt for your AI or copy the JavaScript." />
+<link rel="canonical" href="https://gralobe.maptheory.org/" />
+<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/src/home/home.css" />
+</head>
+<body>
+<main id="hero">
+<div id="space"><div id="orb" role="img" aria-label="Interactive world map"></div><canvas id="marks" aria-hidden="true"></canvas></div>
+<div class="light"></div>
+<header>
+ <a href="#home" class="brand" aria-label="Gralobe home"><svg width="37" height="37" viewBox="0 0 42 42" stroke="#62baff" stroke-width="2.25" fill="none" aria-hidden="true"><g transform="rotate(-32 21 21)"><circle cx="21" cy="21" r="18"/><ellipse cx="21" cy="21" rx="9" ry="18"/><path d="M3 21h36M5.5 12q15.5 7 31 0M5.5 30q15.5-7 31 0"/></g></svg>gralobe</a>
+ <nav><a href="/examples/">Examples</a><a href="https://github.com/batikanor/gralobe#readme" target="_blank" rel="noopener">Docs <span>↗</span></a>
+ <a href="https://github.com/batikanor/gralobe" target="_blank" rel="noopener">GitHub <span>↗</span></a></nav>
+</header>
+<section class="copy">
+ <h1 class="split">Make maps <br>that <i>move.</i></h1>
+ <h1 class="wide">Your world <i>in motion.</i></h1>
+ <p>Describe a map to your AI.<br class="mobile"> Get code you can change.</p>
+ <div class="actions">
+  <button id="prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 00-2-2H5a3 3 0 00-3 3v8a2 2 0 002 2h1"/></svg><span>Copy AI prompt</span></button>
+  <button id="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></svg>View code</button>
+ </div>
+</section>
+<div id="caption"><div class="run"><span class="arrow">❯</span><code id="line"></code></div></div>
+<button id="answer" hidden>Reveal answer</button>
+<div class="controls">
+ <button id="play" aria-label="Play all scenes"><svg id="tr" viewBox="0 0 24 24"><path d="M6 3.9a1 1 0 0 1 1.5-.85l13 8.1a1 1 0 0 1 0 1.7l-13 8.1A1 1 0 0 1 6 20z"/></svg><svg id="pa" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
+ <div id="scenes" role="group" aria-label="Map scene">
+</div>
+</div>
+<div id="wait" role="status">Loading Earth…</div>
+<div id="alt" class="sr" aria-live="polite"></div>
+</main>
 
-    <!-- Dynamic Demos Container -->
-    <div id="demo-container">
-      <!-- Demos injected by main.ts -->
-    </div>
-
-    <footer>
-      gralobe · <a href="https://github.com/batikanor/gralobe">GitHub</a> ·
-      <a href="https://npmjs.com/package/gralobe">npm</a> ·
-      <a href="/vendor/NOTICE.md">Asset credits</a>
-    </footer>
-
-    <script type="module" src="/src/demo/main.ts"></script>
-  </body>
-</html>
+<footer>
+<span>Gralobe · <a href="https://www.npmjs.com/package/gralobe">npm ↗</a></span>
+<button id="layout">Centered layout</button>
+<button id="credits">Sources</button>
+<a href="/examples/">All examples</a>
+<a id="mail" href="mailto:themaptheory@gmail.com">Email feedback</a>
+</footer>
+<dialog id="dialog" aria-labelledby="modal-title">
+<form method="dialog"><button aria-label="Close">×</button></form>
+<h2 id="modal-title"></h2>
+<section id="inside"></section>
+</dialog>
+<template id="notice">
+<p>The showcase uses Gralobe’s projection shader, custom camera animation, lighting and overlays. Find a JavaScript starter for each scene under View code.</p>
+<p>Earth imagery and textures from NASA Earth Observatory, Three.js and three-globe. Generalized boundaries from Natural Earth via World Atlas. The routes illustrate connections between city coordinates. Terrain height is exaggerated.</p>
+<p>Forest cover, 2020 · Share of land, FAO via <a href="https://data.worldbank.org/indicator/AG.LND.FRST.ZS">World Bank</a>. Gray indicates missing observations. Internet use · Share of the population in India, 1990–2023, ITU via <a href="https://data.worldbank.org/indicator/IT.NET.USER.ZS?locations=IN">World Bank</a>.</p>
+<p><a href="/vendor/NOTICE.md">Asset credits</a> · <a href="/fonts/OFL.txt">Geist license</a> · <a href="https://github.com/batikanor/gralobe">GitHub</a></p>
+</template>
+<noscript>Enable JavaScript to explore Gralobe. <a href="/examples/">Browse examples</a></noscript>
+<script type="module" src="/src/home/home.ts"></script>
+</body></html>

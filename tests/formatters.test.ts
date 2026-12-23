@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Formatter Integration", () => {
   test("legend formats values correctly", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
 
     // Wait for hero globe and its legend
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });

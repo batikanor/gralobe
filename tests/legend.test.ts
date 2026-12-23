@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Legend Component", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     // Wait for globe to initialize (canvas appears)
     await page.waitForSelector("canvas", { timeout: 15000 });
   });
@@ -56,7 +56,7 @@ test.describe("Legend Component", () => {
 
 test.describe("Legend Scoped to Container", () => {
   test("legend is inside its globe container", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
 
     // Wait for hero globe
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
@@ -72,7 +72,7 @@ test.describe("Legend Scoped to Container", () => {
   });
 
   test("legend scales based on container size", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
 
     // Wait for hero globe
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });

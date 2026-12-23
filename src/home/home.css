@@ -1,0 +1,872 @@
+@font-face {
+  font-family: Geist;
+  src: url("/fonts/geist.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Mono;
+  src: url("/fonts/geist-mono.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --sky: #05080e;
+  --cyan: #62baff;
+  --edge: clamp(28px, 6.1vw, 128px);
+}
+body {
+  margin: 0;
+  color: #f5f8ff;
+  background: var(--sky);
+  font:
+    16px / 1.5 Geist,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  border: none;
+  text-decoration: none;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+button svg {
+  width: 18px;
+  height: 18px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+a:hover,
+button:hover {
+  color: var(--cyan);
+}
+#hero {
+  height: 100svh;
+  min-height: 640px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+#space,
+.light,
+#orb,
+#marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#marks,
+.light {
+  pointer-events: none;
+}
+#orb {
+  touch-action: pan-y;
+}
+#orb > canvas {
+  display: block;
+  cursor: grab;
+}
+#orb > canvas:active {
+  cursor: grabbing;
+}
+.light {
+  background: linear-gradient(90deg, rgba(5, 8, 14, 0.62), transparent 51%);
+  mask-image: linear-gradient(180deg, transparent 4%, #000 29%, #000 67%, transparent 100%);
+}
+header,
+footer,
+.brand,
+nav,
+.actions,
+.controls,
+#scenes,
+.run {
+  display: flex;
+  align-items: center;
+}
+header {
+  position: absolute;
+  top: 0;
+  padding: clamp(23px, 4.4vh, 58px) var(--edge);
+  width: 100%;
+  justify-content: space-between;
+}
+.brand {
+  font-size: clamp(26px, 2.1vw, 40px);
+  font-weight: 640;
+  gap: 10px;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.brand svg {
+  height: 1.28em;
+  width: 1.28em;
+}
+nav {
+  gap: 36px;
+  font-size: 15px;
+  font-weight: 450;
+  color: #e3eaf5;
+}
+nav span {
+  margin-left: 3px;
+  color: #8da0b5;
+}
+.copy {
+  position: absolute;
+  top: 46.5%;
+  left: var(--edge);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+h1,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(61px, min(7.7vw, 12.4vh), 164px);
+  font-weight: 540;
+  line-height: 0.98;
+  letter-spacing: -0.073em;
+  text-wrap: balance;
+}
+i {
+  font-style: normal;
+  color: var(--cyan);
+}
+.copy p {
+  font-size: clamp(16px, 1.35vw, 25px);
+  letter-spacing: -0.019em;
+  color: #b8c5d5;
+  line-height: 1.55;
+  margin-top: clamp(22px, 3.8vh, 44px);
+}
+.actions {
+  gap: 24px;
+  margin-top: clamp(26px, 4.2vh, 50px);
+}
+.actions button {
+  font-size: clamp(14px, 1.05vw, 21px);
+  line-height: 1.4;
+  font-weight: 500;
+  pointer-events: auto;
+  min-height: 48px;
+}
+.actions svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+#prompt,
+.primary {
+  color: #021629;
+  background: #7cc8ff;
+  padding: 1em 1.4em;
+  border-radius: 100px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+#prompt:hover,
+.primary:hover {
+  background: #a6daff;
+}
+#code svg {
+  color: #b4c9e6;
+}
+#caption {
+  position: absolute;
+  left: var(--edge);
+  bottom: 17%;
+  pointer-events: none;
+}
+.run {
+  gap: 12px;
+}
+.arrow {
+  color: var(--cyan);
+  font-size: 15px;
+}
+code,
+pre {
+  font:
+    400 14px / 1.6 Mono,
+    monospace;
+  font-variant-ligatures: none;
+}
+#caption code {
+  font-size: clamp(13px, 1.05vw, 20px);
+  color: #bfcede;
+}
+code em,
+pre em {
+  color: #ffcb83;
+  font-style: normal;
+}
+code strong,
+pre strong {
+  color: #86cfff;
+  font-weight: 450;
+}
+.controls {
+  position: absolute;
+  bottom: 4.7%;
+  left: var(--edge);
+  right: var(--edge);
+  gap: clamp(22px, 3.8vw, 100px);
+}
+#play {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border: 1px solid #ffffff42;
+  border-radius: 50%;
+  background: #ffffff07;
+}
+#play:hover {
+  border-color: var(--cyan);
+}
+#play svg {
+  fill: currentColor;
+}
+#tr {
+  margin-left: 2px;
+}
+.playing #tr,
+body:not(.playing) #pa {
+  display: none;
+}
+#scenes {
+  flex: 1;
+  gap: clamp(14px, 2.1vw, 60px);
+}
+#scenes button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 1em;
+  justify-content: flex-start;
+  padding: 15px 0 5px;
+  color: #9aa8b9;
+  letter-spacing: -0.021em;
+  font-size: clamp(15px, 1.17vw, 24px);
+  font-weight: 450;
+}
+#scenes b {
+  font:
+    400 0.78em Mono,
+    monospace;
+  letter-spacing: 0;
+  color: #78869b;
+}
+#scenes button:before,
+#scenes button:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 2px;
+  background: #ffffff25;
+}
+#scenes button:after {
+  background: var(--cyan);
+  transform: scaleX(var(--pct, 0));
+  transform-origin: left;
+}
+#scenes button[aria-pressed="true"],
+#scenes button:hover {
+  color: white;
+}
+#scenes button[aria-pressed="true"] b {
+  color: var(--cyan);
+}
+#scenes button[aria-pressed="true"]:before {
+  background: #62baff60;
+}
+#wait {
+  position: absolute;
+  top: 46%;
+  left: 70%;
+  color: #93b4d7;
+  transform: translate(-50%, -50%);
+  font:
+    14px Mono,
+    monospace;
+}
+#wait[hidden],
+.wide,
+.mobile,
+.cinema .split {
+  display: none;
+}
+.cinema .wide {
+  display: block;
+}
+.cinema .copy {
+  transform: none;
+  left: 0;
+  top: 0;
+  height: 100%;
+  padding-top: max(83px, 13svh);
+  width: 100%;
+  text-align: center;
+}
+.cinema h1 {
+  font-size: clamp(54px, min(6.7vw, 9.7vh), 124px);
+  letter-spacing: -0.072em;
+}
+.cinema .copy p {
+  margin-top: 14px;
+}
+.cinema .actions {
+  position: absolute;
+  right: var(--edge);
+  bottom: 13.9%;
+  gap: 20px;
+  pointer-events: auto;
+}
+.cinema #prompt {
+  background: #ecf6ff;
+}
+.cinema #caption {
+  bottom: 16.5%;
+}
+.cinema .light {
+  background: linear-gradient(0deg, #05080efc 3%, #05080edd 9%, transparent 36%);
+  mask-image: none;
+}
+.cinema #wait {
+  left: 50%;
+}
+footer {
+  padding: 20px var(--edge);
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  border-top: 1px solid #212934;
+  color: #95a7bb;
+}
+footer span {
+  margin-right: auto;
+}
+footer button,
+footer a {
+  color: #c3d6ea;
+}
+dialog {
+  background: #0e151f;
+  border: 1px solid #2d3948;
+  color: #f7fbff;
+  border-radius: 20px;
+  width: min(640px, 95vw);
+  padding: clamp(20px, 4vw, 36px);
+  max-height: 88svh;
+  box-shadow: 0 12px 64px #010305bb;
+}
+dialog::backdrop {
+  background: #010710bc;
+  backdrop-filter: blur(7px);
+}
+dialog h2 {
+  font-size: 30px;
+  font-weight: 540;
+  letter-spacing: -0.045em;
+  margin: 0 35px 20px 0;
+}
+dialog p {
+  font-size: 15px;
+  color: #bbc8d8;
+  margin: 14px 0 18px;
+}
+dialog pre,
+dialog textarea {
+  background: #050a12;
+  padding: 18px;
+  border: 1px solid #213344;
+  border-radius: 12px;
+  color: #ebf6ff;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-width: 100%;
+}
+dialog textarea {
+  width: 100%;
+  height: 230px;
+  resize: vertical;
+  font:
+    400 14px / 1.6 Mono,
+    monospace;
+}
+dialog a {
+  color: var(--cyan);
+}
+dialog form button {
+  position: absolute;
+  right: 17px;
+  top: 17px;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+}
+dialog .primary {
+  padding: 12px 20px;
+  font-size: 15px;
+}
+dialog h3 {
+  margin: 28px 0 12px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 550px) {
+  dialog pre {
+    font-size: 12px;
+    padding: 12px;
+  }
+}
+summary {
+  cursor: pointer;
+}
+dialog details {
+  margin-top: 19px;
+}
+dialog details pre {
+  font-size: 12px;
+}
+#wait {
+  max-width: 320px;
+  line-height: 1.55;
+}
+.sr {
+  position: absolute;
+  clip-path: inset(100%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+
+#hero [hidden] {
+  display: none;
+}
+nav a:first-child {
+  color: #fff;
+  font-weight: 550;
+}
+nav a:first-child:hover {
+  color: var(--cyan);
+}
+.controls {
+  gap: clamp(20px, 2.4vw, 48px);
+  bottom: 4.2%;
+}
+#scenes {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(10px, 1.34vw, 30px);
+}
+#scenes button {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  font-size: clamp(14px, 1.16vw, 22px);
+  padding-top: 12px;
+}
+#scenes button:before,
+#scenes button:after {
+  left: 0;
+}
+#scenes b {
+  font-size: 0.77em;
+}
+#scenes button[aria-pressed="true"]:before {
+  background: #62baff66;
+}
+#scenes button:hover:before {
+  background: var(--cyan);
+}
+#scenes button:after {
+  box-shadow: 0 0 7px #49b1ff66;
+}
+#play {
+  position: relative;
+  align-self: center;
+}
+#play:hover {
+  background: #293549;
+}
+#play:focus-visible,
+#scenes :focus-visible {
+  outline-offset: 4px;
+}
+#caption {
+  bottom: 18.3%;
+}
+.cinema #caption {
+  bottom: 17%;
+}
+#answer {
+  position: absolute;
+  left: 71.8%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  border-radius: 30px;
+  background: #0b1528;
+  border: 1px solid #6f9fd2;
+  padding: 8px 18px;
+  font-size: 14px;
+}
+.cinema #answer {
+  left: 50%;
+}
+#wait {
+  width: 30%;
+  text-align: center;
+}
+#wait a {
+  color: white;
+  text-decoration: underline;
+}
+dialog pre {
+  tab-size: 2;
+  margin-bottom: 8px;
+}
+dialog pre code {
+  font-size: inherit;
+}
+dialog h2 {
+  margin-bottom: 12px;
+}
+dialog h3 {
+  margin: 16px 0 12px;
+}
+dialog .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: center;
+  font-size: 15px;
+}
+dialog textarea {
+  background: #050a12;
+}
+dialog details p {
+  font-size: 14px;
+}
+#prompt {
+  min-width: 11.8em;
+}
+.cinema .actions {
+  bottom: 16.1%;
+}
+.cinema .copy {
+  padding-top: max(80px, 11.8svh);
+}
+#orb.fallback {
+  background: url("/earth.webp") no-repeat 72% 45% / min(46vw, 60vh) auto;
+}
+@media (min-width: 861px) and (max-width: 1110px) {
+  .copy p {
+    max-width: 36vw;
+  }
+  nav {
+    gap: 24px;
+  }
+  .actions {
+    gap: 16px;
+  }
+  .actions button {
+    font-size: 14px;
+  }
+  .cinema .copy p {
+    max-width: none;
+  }
+  .cinema #caption {
+    bottom: 17%;
+  }
+  .cinema .actions {
+    bottom: 16%;
+  }
+  #scenes button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 860px) {
+  :root {
+    --edge: 5.5vw;
+  }
+  #hero {
+    min-height: 755px;
+  }
+  header {
+    padding-top: 22px;
+  }
+  .brand {
+    font-size: 24px;
+    gap: 6px;
+  }
+  nav {
+    gap: 17px;
+    font-size: 14px;
+  }
+  .copy,
+  .cinema .copy {
+    position: static;
+    transform: none;
+    text-align: center;
+    padding: 0;
+    height: auto;
+  }
+  .copy h1,
+  .copy p {
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+  .copy h1,
+  .cinema .copy h1 {
+    top: 10%;
+    font-size: clamp(40px, 7vw, min(68px, 8.5svh));
+    letter-spacing: -0.062em;
+  }
+  .copy p,
+  .cinema .copy p {
+    top: calc(10% + clamp(40px, 7vw, min(68px, 8.5svh)));
+    font-size: clamp(15px, 2.4vw, 19px);
+    margin-top: 13px;
+    line-height: 1.42;
+    max-width: 95%;
+    margin-inline: auto;
+  }
+  .split br {
+    display: none;
+  }
+  .split br:after {
+    content: " ";
+  }
+  .actions,
+  .cinema .actions {
+    position: absolute;
+    top: 76%;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    transform: translateY(-50%);
+    gap: 22px;
+    bottom: auto;
+  }
+  #caption,
+  .cinema #caption {
+    bottom: 30.3%;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+  }
+  #caption code {
+    font-size: clamp(11px, 2.8vw, 15px);
+  }
+  .run {
+    gap: 6px;
+  }
+  .controls {
+    gap: 16px;
+    bottom: 2.5%;
+  }
+  #play {
+    width: 40px;
+    height: 40px;
+  }
+  #scenes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  #scenes button {
+    font-size: 14px;
+    min-height: 42px;
+    padding: 8px 0 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: row;
+    gap: 6px;
+  }
+  #wait {
+    left: 50%;
+    width: 80%;
+  }
+  .light {
+    background: none;
+  }
+  .cinema .light {
+    background: linear-gradient(0deg, #05080eff 8%, #05080eee 17%, transparent 35%);
+  }
+  footer {
+    gap: 14px;
+    font-size: 12px;
+  }
+  footer span {
+    width: 100%;
+  }
+  #answer,
+  .cinema #answer {
+    left: 50%;
+    bottom: 35.8%;
+    font-size: 12px;
+    white-space: nowrap;
+    padding: 6px 12px;
+  }
+  #orb.fallback {
+    background-position: 50% 46%;
+    background-size: min(80vw, 32vh) auto;
+  }
+}
+@media (max-width: 655px) {
+  #scenes b {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  #hero {
+    min-height: 758px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  nav span {
+    display: none;
+  }
+  .mobile {
+    display: initial;
+  }
+  .copy h1,
+  .cinema .copy h1 {
+    font-size: clamp(40px, min(11.9vw, 5.7svh), 58px);
+    top: 9.6%;
+  }
+  .split br {
+    display: initial;
+  }
+  .copy p,
+  .cinema .copy p {
+    top: calc(9.6% + clamp(80px, min(23.8vw, 11.4svh), 116px));
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .actions,
+  .cinema .actions {
+    top: 74%;
+    gap: 18px;
+  }
+  .actions button {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .controls {
+    flex-direction: column-reverse;
+    gap: 2px;
+    bottom: 1.6%;
+  }
+  #scenes {
+    width: 100%;
+    gap: 5px 8px;
+  }
+  #scenes button {
+    font-size: clamp(12px, 3.35vw, 15px);
+    min-height: 41px;
+    padding: 6px 0 2px;
+    flex-direction: column;
+    gap: 0;
+  }
+  #scenes b {
+    display: block;
+    font-size: 0.73em;
+  }
+  #play {
+    min-height: 35px;
+    height: 35px;
+    width: 58px;
+    border: 0;
+  }
+  #caption,
+  .cinema #caption {
+    bottom: 32%;
+  }
+  .cinema .wide {
+    max-width: 7em;
+    margin: auto;
+  }
+  footer {
+    justify-content: space-between;
+  }
+  #answer,
+  .cinema #answer {
+    bottom: 36.4%;
+  }
+}
+@media (max-width: 364px) {
+  nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .actions button {
+    font-size: 13px;
+  }
+  .actions {
+    gap: 13px;
+  }
+  #scenes {
+    gap: 4px;
+  }
+  #scenes button {
+    font-size: 11.5px;
+  }
+}
+.embed #hero {
+  height: 100svh;
+  min-height: 0;
+}
+.embed header,
+.embed .copy,
+.embed .light,
+.embed #caption,
+.embed footer,
+.embed #scenes,
+.embed #answer {
+  display: none;
+}
+.embed .controls {
+  right: auto;
+  left: 3%;
+  bottom: 3%;
+}
+.embed #play {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff50;
+}
+.embed #wait {
+  left: 50%;
+}

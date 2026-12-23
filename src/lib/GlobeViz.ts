@@ -671,6 +671,7 @@ export class GlobeViz implements GlobeVizAPI {
     });
 
     this.globe = new THREE.Mesh(geometry, this.material);
+    if (this.markerLayer) this.globe.add(this.markerLayer.getGroup());
     this.scene.add(this.globe);
   }
 
@@ -3455,7 +3456,8 @@ export class GlobeViz implements GlobeVizAPI {
     // Create marker layer if it doesn't exist
     if (!this.markerLayer) {
       this.markerLayer = new MarkerLayer(config);
-      this.scene.add(this.markerLayer.getGroup());
+      // Markers follow the globe's orientation, including auto-rotation.
+      this.globe?.add(this.markerLayer.getGroup());
       this.markerLayer.setMorph(this.morph);
     } else if (config) {
       this.markerLayer.setConfig(config);

@@ -6,7 +6,7 @@ test.describe("PNG Export with Legend and Labels", () => {
   });
 
   test("legend is visible and has content", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
     await page.waitForTimeout(2000);
 
@@ -25,7 +25,7 @@ test.describe("PNG Export with Legend and Labels", () => {
   });
 
   test("legend gradient has colors", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
     await page.waitForTimeout(2000);
 
@@ -37,7 +37,7 @@ test.describe("PNG Export with Legend and Labels", () => {
   });
 
   test("country labels are rendered", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
     await page.waitForTimeout(2000);
 
@@ -47,7 +47,7 @@ test.describe("PNG Export with Legend and Labels", () => {
   });
 
   test("exporter is initialized with legend and labels", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
     await page.waitForTimeout(2000);
 
@@ -71,7 +71,7 @@ test.describe("PNG Export with Legend and Labels", () => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("#globe-stat-life canvas", { timeout: 15000 });
     await page.waitForTimeout(2000);
 

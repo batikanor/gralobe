@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Examples · Gralobe</title>
+    <meta name="description" content="Explore an animated country tour, a geography quiz, city markers, interactive timelines and the complete gallery of Gralobe maps." />
+    <link rel="canonical" href="https://gralobe.maptheory.org/examples/" />
+    <link rel="stylesheet" href="/src/demo/style.css" />
+  </head>
+  <body>
+    <nav aria-label="Examples">
+      <a class="logo" href="/" aria-label="Gralobe home">
+        <svg width="32" height="32" viewBox="0 0 42 42" stroke="#62baff" stroke-width="2.25" fill="none" aria-hidden="true">
+          <g transform="rotate(-32 21 21)">
+            <circle cx="21" cy="21" r="18"/><ellipse cx="21" cy="21" rx="9" ry="18"/>
+            <path d="M3 21h36M5.5 12q15.5 7 31 0M5.5 30q15.5-7 31 0"/>
+          </g>
+        </svg>gralobe
+      </a>
+      <div class="categories">
+        <a href="#motion">New</a>
+        <a href="#country-level">Countries</a>
+        <a href="#state-level">States</a>
+        <a href="#city-level">Cities</a>
+        <a href="#point-level">Points</a>
+        <a href="#features">Features</a>
+        <a href="#layout">Sizing</a>
+        <a href="#hover-info">Hover</a>
+        <a href="#tiny-widgets">Widgets</a>
+      </div>
+      <select aria-label="Jump to example category" id="category-picker"></select>
+    </nav>
+    <main>
+      <header class="intro">
+        <h1>Examples<span>.</span></h1>
+        <a href="/">← Back to the homepage</a>
+      </header>
+      <div id="demo-container"></div>
+    </main>
+
+    <footer>
+      <a href="/">Gralobe home</a> · <a href="https://github.com/batikanor/gralobe">GitHub</a> ·
+      <a href="https://npmjs.com/package/gralobe">npm</a> ·
+      <a href="/vendor/NOTICE.md">Asset credits</a> ·
+      <a id="email-feedback" href="mailto:themaptheory@gmail.com">Email feedback</a>
+    </footer>
+
+    <script type="module" src="/src/demo/main.ts"></script>
+  </body>
+</html>

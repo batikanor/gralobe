@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Keyboard Shortcuts", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await expect(page.locator("#globe-stat-life .globe-loader")).toHaveClass(/hidden/);
   });
 

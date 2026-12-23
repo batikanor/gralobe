@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "path";
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 
@@ -53,7 +53,20 @@ export default defineConfig(({ mode }) => {
       Boolean(file.replacementUrl && file.publicUrl),
   );
 
+  // Only ship the two small slices used on the homepage. The full history
+  // stays in the examples bundle.
+  const history = JSON.parse(
+    readFileSync(resolve(__dirname, "src/demo/data/worldbank-history.json"), "utf8"),
+  );
+  const series = [1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023].map((year) => [
+    year,
+    history.internetUsers[year]["356"],
+  ]);
   return {
+    define: {
+      __FOREST_COVER__: JSON.stringify(history.forestArea[2020]),
+      __INDIA_INTERNET__: JSON.stringify(series),
+    },
     plugins:
       mode === "test"
         ? []
@@ -74,6 +87,12 @@ export default defineConfig(({ mode }) => {
     assetsInclude: ["**/*.glsl"],
 
     build: {
+      rollupOptions: {
+        input: {
+          home: resolve(__dirname, "index.html"),
+          examples: resolve(__dirname, "examples/index.html"),
+        },
+      },
       target: "esnext",
       minify: "esbuild",
       sourcemap: true,

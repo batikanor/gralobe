@@ -41,6 +41,19 @@ reports to `playwright-report/` and `test-results/`. Unit tests keep external
 texture availability checks skipped unless explicitly enabled; browser integration
 fixtures replace external textures while running the real globe and components.
 
+## Homepage and examples
+
+The homepage plays ten scenes using Gralobe's projection shader. Pick a chapter
+to replay it, drag the globe to pause, or open **View code** for a JavaScript
+starter and the embeddable scene. Each prompt carries the selected example.
+The film uses additional camera, lighting and drawing code in `src/home`.
+The code panel identifies which effects are specific to the website.
+
+Visit `/examples/` for the interactive demos. Older links like
+`/#country-level` open the corresponding section there. Link directly to
+`/#cities` for one chapter or use `/?embed=1#cities` for a map-only frame.
+The `?layout=centered` option switches the homepage composition.
+
 ## Country exploration
 
 Enable `showTrend`, `showSearch`, and `showWatchlist` to show the country search,

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Country Labels", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     // Wait for globe to initialize
     await page.waitForSelector("canvas", { timeout: 10000 });
   });
@@ -26,7 +26,7 @@ test.describe("Country Labels", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
 
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     await page.waitForSelector("canvas", { timeout: 10000 });
     await page.waitForTimeout(2000);
 
@@ -40,7 +40,7 @@ test.describe("Country Labels", () => {
 
 test.describe("Labels Visibility", () => {
   test("labels exist when configured", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/examples/#country-level");
     const globe = page.locator("#globe-stat-life");
     await expect(globe.locator(".globe-loader")).toHaveClass(/hidden/);
     expect(await globe.locator(".country-label").count()).toBeGreaterThan(0);

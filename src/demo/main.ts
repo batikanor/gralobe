@@ -2,35 +2,33 @@ import { GlobeViz } from "../lib/GlobeViz";
 import type { DemoConfig, DemoSection } from "./demo-config";
 import { sections } from "./demo-config";
 
-// Registry of active globes
 const globes = new Map<string, GlobeViz>();
+const cleanups = new Map<string, () => void>();
+const demos = new Map(
+  sections.flatMap((section) => section.demos.map((demo) => [demo.id, demo] as const)),
+);
 const MAX_ACTIVE_GLOBES = 6;
 
-// --- DOM Generation Helpers ---
-
-function createSectionHTML(section: DemoSection, index: number): string {
-  const infoBox = section.infoBox ? `<div class="info-box">${section.infoBox}</div>` : "";
-
-  // Collapse all except the first one by default
-  const isCollapsed = index !== 0; // First one open, rest closed
-  const collapsedClass = isCollapsed ? "collapsed" : "";
-  const iconClass = isCollapsed ? "section-toggle-icon collapsed" : "section-toggle-icon";
-
+function createSectionHTML(section: DemoSection): string {
+  const info = section.infoBox ? `<div class="info-box">${section.infoBox}</div>` : "";
   return `
     <section id="${section.id}">
-      <div class="section-header" onclick="toggleSection('${section.id}')">
-        <div class="section-header-content">
-          <h2 class="section-title">${section.title}</h2>
-          <p class="section-desc">${section.description}</p>
-        </div>
-        <svg class="${iconClass}" id="icon-${section.id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </div>
-      <div class="section-content ${collapsedClass}" id="content-${section.id}">
-        ${infoBox}
+      <h2>
+        <button class="section-header" aria-expanded="false" aria-controls="content-${section.id}">
+          <span>
+            <span class="section-title">${section.title}</span>
+            <span class="section-desc">${section.description}</span>
+          </span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </h2>
+      <div class="section-content collapsed" id="content-${section.id}">
+        ${info}
         <div class="grid ${section.gridClass || "grid-2"}" id="grid-${section.id}">
-          <!-- Demos injected here -->
+          ${section.demos.map(createDemoHTML).join("")}
         </div>
       </div>
     </section>
@@ -38,205 +36,179 @@ function createSectionHTML(section: DemoSection, index: number): string {
 }
 
 function createDemoHTML(demo: DemoConfig): string {
-  // Use config.showControls to determine if we show the gear icon logic or similar,
-  // but for now we just render the container.
-
+  const meta = demo.scene
+    ? `<a href="/#${demo.scene}" aria-label="Watch ${demo.title} on the homepage">Watch scene ↗</a>`
+    : `<span class="variant-meta">${demo.subtitle || ""}</span>`;
   return `
-    <div class="variant">
+    <article class="variant">
       <div class="variant-header">
-        <span class="variant-title">${demo.title}</span>
-        <span class="variant-meta">${demo.subtitle || ""}</span>
+        <h3 class="variant-title">${demo.title}</h3>
+        ${meta}
       </div>
       <div class="variant-container ${demo.heightClass || "height-400"} globe-container" id="${demo.id}">
         <div class="globe-loader">
           <div class="globe-spinner"></div>
           <div class="globe-progress-track"><div class="globe-progress-bar"></div></div>
           <div class="globe-progress-text">0%</div>
-          <div class="globe-debug-text" style="font-size: 10px; color: #666; margin-top: 4px;">Initializing...</div>
+          <div class="globe-debug-text">Initializing…</div>
         </div>
-        <div class="globe-error">Failed to load</div>
+        <div class="globe-error" role="alert">This map needs WebGL and a working connection. <button type="button">Retry</button></div>
       </div>
-      ${demo.description ? `<div style="padding: 8px 12px; font-size: 11px; color: #666; border-top: 1px solid #1a1a25; background: #0a0a0f;">${demo.description}</div>` : ""}
-    </div>
+      ${demo.controls ? `<div class="example-controls" role="group" aria-label="${demo.title}"></div>` : ""}
+      ${demo.description ? `<p class="variant-description">${demo.description}</p>` : ""}
+    </article>
   `;
 }
 
-// --- Lifecycle Management ---
-
-function updateCounter() {
-  const el = document.getElementById("webgl-count");
-  if (el) el.textContent = globes.size.toString();
-}
-
 function enforceLimit() {
-  if (globes.size >= MAX_ACTIVE_GLOBES) {
-    let furthestId: string | null = null;
-    let furthestDistance = -Infinity;
-
-    for (const [id] of globes) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
-      const dist = Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
-      if (dist > furthestDistance) {
-        furthestDistance = dist;
-        furthestId = id;
-      }
+  if (globes.size < MAX_ACTIVE_GLOBES) return;
+  let furthestId = "";
+  let furthestDistance = -Infinity;
+  for (const [id] of globes) {
+    const rect = document.getElementById(id)!.getBoundingClientRect();
+    const distance = Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
+    if (distance > furthestDistance) {
+      furthestDistance = distance;
+      furthestId = id;
     }
-    if (furthestId) destroyGlobe(furthestId);
   }
+  destroyGlobe(furthestId);
 }
 
-function destroyGlobe(containerId: string) {
-  const globe = globes.get(containerId);
+function destroyGlobe(id: string) {
+  const globe = globes.get(id);
   if (!globe) return;
 
+  cleanups.get(id)?.();
+  cleanups.delete(id);
   globe.destroy();
-  globes.delete(containerId);
-  updateCounter();
+  globes.delete(id);
 
-  const container = document.getElementById(containerId);
-  if (container) {
-    const loader = container.querySelector(".globe-loader");
-    loader?.classList.remove("hidden");
-  }
+  const container = document.getElementById(id)!;
+  container.querySelector(".globe-loader")?.classList.remove("hidden");
+  container.parentElement?.querySelector(".example-controls")?.replaceChildren();
 }
 
-// --- Initialization ---
+async function initGlobe(container: Element) {
+  const id = container.id;
+  const demo = demos.get(id);
+  if (!demo || globes.has(id) || !container.clientWidth) return;
 
-async function initGlobe(demo: DemoConfig) {
-  const containerId = demo.id;
-  const container = document.getElementById(containerId);
-  if (!container || globes.has(containerId)) return;
-
-  const loader = container.querySelector(".globe-loader") as HTMLElement;
-  const error = container.querySelector(".globe-error") as HTMLElement;
-  const progressBar = container.querySelector(".globe-progress-bar") as HTMLElement;
-  const progressText = container.querySelector(".globe-progress-text");
-  const debugText = container.querySelector(".globe-debug-text");
-
+  const loader = container.querySelector(".globe-loader")!;
+  const error = container.querySelector(".globe-error")!;
+  const progressBar = container.querySelector<HTMLElement>(".globe-progress-bar")!;
+  const progressText = container.querySelector(".globe-progress-text")!;
+  const debugText = container.querySelector(".globe-debug-text")!;
+  error.classList.remove("visible");
+  loader.classList.remove("hidden");
+  let globe: GlobeViz | undefined;
   try {
     enforceLimit();
-
-    const config = {
+    globe = new GlobeViz(container as HTMLElement, {
       ...demo.config,
-      onLoadProgress: (progress: number, status?: string) => {
-        if (progressBar) progressBar.style.width = `${Math.round(progress * 100)}%`;
-        if (progressText) progressText.textContent = `${Math.round(progress * 100)}%`;
-        if (debugText && status) debugText.textContent = status;
-        // console.log(`[${containerId}] Progress: ${progress}, Status: ${status}`);
+      onLoadProgress: (progress, status) => {
+        const pct = `${Math.round(progress * 100)}%`;
+        progressBar.style.width = pct;
+        progressText.textContent = pct;
+        if (status) debugText.textContent = status;
       },
-    };
-
-    const globe = new GlobeViz(container, config);
-    globes.set(containerId, globe);
-    updateCounter();
-
-    // Run custom setup if defined (e.g. data injection)
-    if (demo.setup) {
-      await demo.setup(globe);
-    }
-
+    });
+    globes.set(id, globe);
     await globe.ready;
+    if (globes.get(id) !== globe) return;
+    await demo.setup?.(globe);
+    if (globes.get(id) !== globe) return;
 
-    loader?.classList.add("hidden");
+    const panel = container.parentElement?.querySelector<HTMLElement>(".example-controls");
+    const cleanup = panel && demo.controls?.(globe, panel);
+    if (cleanup) cleanups.set(id, cleanup);
+    loader.classList.add("hidden");
   } catch (err) {
-    console.error(`Failed to init ${containerId}:`, err);
-    loader?.classList.add("hidden");
-    error?.classList.add("visible");
+    if (globes.get(id) !== globe) return;
+    console.error(`Failed to init ${id}:`, err);
+    destroyGlobe(id);
+    loader.classList.add("hidden");
+    error.classList.add("visible");
   }
 }
-
-// --- Intersection Observer for Lazy Loading ---
 
 const observer = new IntersectionObserver(
   (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        const id = entry.target.id;
-        // Find the demo config that matches this ID
-        for (const section of sections) {
-          const demo = section.demos.find((d) => d.id === id);
-          if (demo) {
-            initGlobe(demo);
-            break;
-          }
-        }
-      }
-    });
+    for (const entry of entries) {
+      if (entry.isIntersecting) initGlobe(entry.target);
+    }
   },
   { rootMargin: "200px", threshold: 0.1 },
 );
 
-// --- Toggle Logic ---
+const picker = document.querySelector<HTMLSelectElement>("#category-picker")!;
+const links = document.querySelectorAll<HTMLAnchorElement>(".categories a");
+const email = document.querySelector<HTMLAnchorElement>("#email-feedback")!;
 
-function toggleSection(sectionId: string) {
-  const content = document.getElementById(`content-${sectionId}`);
-  const icon = document.getElementById(`icon-${sectionId}`);
-
-  if (content && icon) {
-    const isCollapsed = content.classList.contains("collapsed");
-
-    if (isCollapsed) {
-      // Opening
-      content.classList.remove("collapsed");
-      icon.classList.remove("collapsed");
-
-      // Trigger observers immediately just in case
-      // The IntersectionObserver loop will pick this up automatically as they become visible
-    } else {
-      // Closing
-      content.classList.add("collapsed");
-      icon.classList.add("collapsed");
+function expand(section: DemoSection, open: boolean) {
+  const host = document.getElementById(section.id)!;
+  host.querySelector(".section-header")!.setAttribute("aria-expanded", String(open));
+  host.querySelector(".section-content")!.classList.toggle("collapsed", !open);
+  if (!open) {
+    for (const demo of section.demos) destroyGlobe(demo.id);
+    if (picker.value === section.id) {
+      picker.value = "";
+      for (const link of links) link.removeAttribute("aria-current");
     }
+    return;
+  }
+  picker.value = section.id;
+  links.forEach((link) => {
+    if (link.hash === `#${section.id}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+  const url = new URL(location.pathname, location.origin);
+  const target = location.hash.slice(1);
+  url.hash = section.demos.some((demo) => demo.id === target) ? target : section.id;
+  const body = `${section.title}\n${url.href}\n\nFeedback\n`;
+  email.href = `mailto:themaptheory@gmail.com?subject=Gralobe%20examples&body=${encodeURIComponent(body)}`;
+}
+
+function navigate() {
+  const id = location.hash.slice(1);
+  const section = sections.find(
+    (item) => item.id === id || item.demos.some((demo) => demo.id === id),
+  );
+  expand(section || sections[0], true);
+  if (section) {
+    const target = document.getElementById(id)!;
+    (target.closest(".variant") || target).scrollIntoView();
   }
 }
 
-// --- Main Entry ---
-
-function renderApp() {
-  const root = document.getElementById("demo-container");
-  if (!root) return;
-
-  // 1. Render Sections
-  let html = "";
-  sections.forEach((section, index) => {
-    html += createSectionHTML(section, index);
-  });
-  root.innerHTML = html;
-
-  // 2. Render Demos into Grids
-  sections.forEach((section) => {
-    const grid = document.getElementById(`grid-${section.id}`);
-    if (grid) {
-      section.demos.forEach((demo) => {
-        grid.insertAdjacentHTML("beforeend", createDemoHTML(demo));
-      });
-    }
-  });
-
-  // 3. Attach Observer
-  document.querySelectorAll(".globe-container").forEach((el) => observer.observe(el));
+function jump(id: string) {
+  if (location.hash === `#${id}`) navigate();
+  else location.hash = id;
 }
 
-// --- Global Exports (for inline onclicks) ---
-(window as any).toggleFullscreen = async (containerId: string) => {
-  // Check if globe exists, if not try to init it (should be handled by observer but for safety)
-  if (!globes.has(containerId)) {
-    // Find config
-    for (const section of sections) {
-      const demo = section.demos.find((d) => d.id === containerId);
-      if (demo) {
-        await initGlobe(demo);
-        break;
-      }
-    }
-  }
-  globes.get(containerId)?.toggleFullscreen();
-};
-(window as any).toggleSection = toggleSection;
-
-// --- Event Listeners ---
-document.addEventListener("DOMContentLoaded", () => {
-  renderApp();
-});
+document.getElementById("demo-container")!.innerHTML = sections.map(createSectionHTML).join("");
+for (const section of sections) {
+  const button = document.querySelector(`#${section.id} .section-header`)!;
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    if (open) history.replaceState(null, "", `#${section.id}`);
+    else if (picker.value === section.id)
+      history.replaceState(null, "", location.pathname + location.search);
+    expand(section, open);
+  });
+}
+picker.add(new Option("Browse…", ""));
+picker.options[0].disabled = true;
+for (const link of links) {
+  picker.add(new Option(link.textContent!, link.hash.slice(1)));
+  link.addEventListener("click", () => {
+    if (link.hash === location.hash) navigate();
+  });
+}
+picker.addEventListener("change", () => jump(picker.value));
+window.addEventListener("hashchange", navigate);
+navigate();
+for (const el of document.querySelectorAll(".globe-container")) {
+  el.querySelector(".globe-error button")!.addEventListener("click", () => initGlobe(el));
+  observer.observe(el);
+}

@@ -6,7 +6,7 @@ import { chromium, expect } from "@playwright/test";
 // Run with the browser Docker image against the actual compiled deployment.
 // This deliberately uses only public UI and network behavior: no fixtures,
 // substituted assets, application imports, or private globe state.
-const target = new URL(process.argv[2] ?? "https://gralobe.maptheory.org/");
+const target = new URL("/examples/#country-level", process.argv[2] ?? "https://gralobe.maptheory.org/");
 const evidenceDir = process.env.EVIDENCE_DIR ?? "/evidence";
 const reports = [];
 await mkdir(evidenceDir, { recursive: true });
