@@ -43,7 +43,6 @@ input:focus-visible {
 header,
 nav,
 .logo,
-.actions,
 #actions,
 #clocks {
   display: flex;
@@ -128,8 +127,17 @@ blockquote::after {
   color: var(--muted);
 }
 .actions {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr;
+  width: min(100%, 384px);
   margin-top: 26px;
-  gap: 12px;
+  gap: clamp(6px, 0.8vw, 12px);
+}
+.actions button {
+  padding-inline: 5px;
+}
+.actions + textarea {
+  order: 2;
 }
 button {
   background: transparent;
@@ -323,7 +331,7 @@ body.embed main {
   }
   .actions {
     order: 1;
-    justify-content: center;
+    justify-self: center;
     margin: 0;
   }
   header {
@@ -358,6 +366,9 @@ body.embed main {
   }
 }
 @media (max-width: 480px) {
+  .actions button {
+    font-size: 13px;
+  }
   nav {
     gap: 8px;
   }

@@ -69,8 +69,15 @@ the existing `gralobe-production` project, network and proxy alias. Its
 ```sh
 docker compose --env-file production.env -f compose.shared-proxy.yaml config --quiet
 docker compose --env-file production.env -f compose.shared-proxy.yaml \
-  up --detach --wait --wait-timeout 60 web
+  up --detach --wait --wait-timeout 60 --pull never web
 ```
+
+Promote the exact image tested on staging. Confirm that its image ID and
+revision label match the staging record and keep the previous production image
+available. Run the storage preflight, then take the shared activation lock
+during the switch. Confirm the production alias stays unchanged. Release the
+lock before browser testing. Run the analytics deployment gate and the same
+browser tests on production, including the preview metadata and story URLs.
 
 Verify public HTTPS, `/healthz`, `/release.json`, an actual JavaScript asset,
 anonymous WebGL rendering, historical charts and search/watchlist controls.

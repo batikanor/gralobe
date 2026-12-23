@@ -107,8 +107,96 @@ main {
 .intro h1 span {
   color: var(--accent);
 }
-.intro a {
-  font-size: 14px;
+.finder {
+  position: relative;
+  width: min(100%, 360px);
+  color: var(--muted);
+}
+.finder input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background-color: #191512;
+  border: 1px solid #554339;
+  padding: 0 15px 0 44px;
+  height: 46px;
+  border-radius: 12px;
+  scroll-margin-top: 85px;
+}
+.finder input::placeholder {
+  color: var(--muted);
+}
+.finder svg,
+.finder kbd {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.finder svg {
+  left: 15px;
+}
+.finder kbd {
+  right: 12px;
+  padding: 2px 6px;
+  border: 1px solid #554339;
+  border-radius: 5px;
+  font:
+    13px Mono,
+    monospace;
+}
+.finder input:not(:placeholder-shown) + kbd {
+  display: none;
+}
+.finder-popup {
+  position: absolute;
+  z-index: 200;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(90vw, 414px);
+  background: #191512;
+  border: 1px solid #554339;
+  border-radius: 13px;
+  box-shadow: 0 10px 24px #0008;
+  padding: 6px;
+}
+.finder-popup [role="status"] {
+  padding: 8px 11px;
+  font-size: 13px;
+}
+#find-results {
+  max-height: min(48dvh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#find-results [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 11px;
+  min-height: 46px;
+  font-size: 15px;
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#find-results small {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 42%;
+  text-align: right;
+}
+#find-results [aria-selected="true"],
+#find-results [role="option"]:hover {
+  background: #34251d;
+  color: var(--accent);
+}
+@media (pointer: coarse) {
+  .finder kbd {
+    display: none;
+  }
 }
 section,
 .variant,
@@ -318,6 +406,10 @@ footer a {
   .intro {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .finder,
+  .finder-popup {
+    width: 100%;
   }
   .section-desc {
     font-size: 14px;

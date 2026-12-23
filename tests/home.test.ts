@@ -48,6 +48,11 @@ test("twenty independently addressable scenes, copyable source, quiz and gallery
   expect(prompt).toContain("showToolbar: true");
   expect(prompt).toMatch(/fullscreen/i);
   await page.getByText("View code").click();
+  await page.getByRole("button", { name: "Copy scene link" }).click();
+  await expect(page.locator("#copy-scene")).toContainText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    new URL("/#timeline", page.url()).href,
+  );
   await page.locator("#copy-embed").click();
   await expect(page.locator("#copy-embed")).toContainText("Copied");
   const embed = await page.evaluate(() => navigator.clipboard.readText());

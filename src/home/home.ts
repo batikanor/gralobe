@@ -300,13 +300,14 @@ get("#code").onclick = () => {
   const { key, label } = scenes[current];
   const { note, snippet } = recipe(key, theme, toolbarEnabled);
   panel(`${label} · JavaScript`);
-  inside.innerHTML = `<p></p><div class="tools"><button class="primary" id="copy-code">Copy code</button><button id="copy-embed">Copy scene embed</button></div>
+  inside.innerHTML = `<p></p><div class="tools"><button class="primary" id="copy-code">Copy code</button><button id="copy-embed">Copy scene embed</button><button id="copy-scene">Copy scene link</button></div>
  <pre><code></code></pre>
  <p>Use a module bundler with <code>gralobe@1.0.73</code> and <code>three@0.182.0</code>. Add a <code>#map</code> element with a height and call <code>globe.destroy()</code> on cleanup.</p>
  <details><summary>AI prompt</summary><pre></pre></details>`;
   get("#inside p").textContent = `${note} The AI prompt includes your selected palette.`;
   get("#inside pre code").textContent = snippet;
   get("#inside details pre").textContent = brief();
+  get("#copy-scene").onclick = () => copy(sceneLink(), get("#copy-scene"));
   get("#copy-code").onclick = () => copy(snippet, get("#copy-code"));
   const embed =
     '<iframe src="' +

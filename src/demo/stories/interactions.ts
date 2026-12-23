@@ -74,14 +74,16 @@ export function storyControls(globe: boolean, toggle: () => void) {
 }
 
 // Keep the projection tween independent from the flight, clock or quiz animation.
-function projection(draw: () => void) {
+function projection(draw: () => void, choice: () => [Record<string, string | number>, string]) {
   let globe = new URLSearchParams(location.search).get("view") !== "flat";
   let morph = Number(globe),
     request = 0;
-  function save() {
+  function save(updateLink = true) {
+    const [state, description] = choice();
     saveSettings(
-      { view: globe ? "globe" : "flat" },
-      globe ? "Start on the globe." : "Start on the flat map.",
+      { ...state, view: globe ? "globe" : "flat" },
+      `Start on the ${globe ? "globe" : "flat map"}. ${description}`,
+      updateLink,
     );
   }
   const controls = storyControls(globe, () => {
@@ -99,8 +101,12 @@ function projection(draw: () => void) {
     }
     step(start);
   });
-  save();
-  return () => morph;
+  return {
+    get morph() {
+      return morph;
+    },
+    save,
+  };
 }
 
 const lisbon: Point = [-9.14, 38.72];
@@ -120,9 +126,9 @@ function flight(map: MapView) {
   let city = "",
     end: Point,
     route: ReturnType<typeof course>;
-  const view = projection(draw);
+  const view = projection(draw, () => [{ destination: city }, `Fly to ${city} first.`]);
   function draw() {
-    const morph = view();
+    const morph = view.morph;
     map.render({ x: x * morph, y: y * morph, morph, radius: radius() });
     const travel = route.total * progress;
     const project = (fraction: number) =>
@@ -169,6 +175,7 @@ function flight(map: MapView) {
   const buttons = flights.map(([name, point], i) =>
     button(name, () => {
       city = name;
+      view.save();
       end = point;
       route = course([lisbon, point]);
       const [lon, lat] = route.at(route.total / 2);
@@ -191,7 +198,9 @@ function flight(map: MapView) {
       });
     }),
   );
-  buttons[0].click();
+  const destination = new URLSearchParams(location.search).get("destination");
+  const selected = flights.findIndex(([name]) => name === destination);
+  (buttons[selected] ?? buttons[0]).click();
   return draw;
 }
 
@@ -216,18 +225,23 @@ function daylight(map: MapView) {
   slider.type = "range";
   slider.min = "0";
   slider.max = "1440";
-  slider.value = "720";
   slider.setAttribute("aria-label", "Time in UTC");
   actions.before(clocks, slider);
-  let minutes = 720,
+  const time = new URLSearchParams(location.search).get("minutes") ?? "";
+  let minutes = /^\d{1,4}$/.test(time) && Number(time) <= 1440 ? Number(time) : 720,
     playing = false;
-  const view = projection(draw);
+  const view = projection(draw, () => [
+    { minutes: Math.round(minutes) },
+    `Set the clock to ${clock(minutes / 60)} UTC.`,
+  ]);
+  view.save();
   function draw() {
     const utc = minutes / 60;
-    const morph = view();
+    const morph = view.morph;
     map.uni.uSolarLongitude.value = (12 - utc) * 15 * rad;
     map.render({ x: 67 * morph, y: 17 * morph, morph, radius: radius() });
     reading.textContent = `${clock(utc)} UTC`;
+    if (playing && slider.valueAsNumber !== Math.round(minutes)) view.save(false);
     slider.value = String(Math.round(minutes));
     slider.setAttribute("aria-valuetext", reading.textContent);
     stage.setAttribute("aria-label", `Day and night at ${reading.textContent}`);
@@ -238,6 +252,7 @@ function daylight(map: MapView) {
   }
   function stop() {
     cancelAnimationFrame(frame);
+    if (playing) view.save();
     playing = false;
     play.textContent = "Play day";
   }
@@ -261,6 +276,7 @@ function daylight(map: MapView) {
   slider.oninput = () => {
     stop();
     minutes = slider.valueAsNumber;
+    view.save();
     draw();
   };
   return draw;
@@ -301,13 +317,23 @@ const rounds = [
 }[];
 
 function capitals(map: MapView) {
-  let index = 0,
+  // Share the starting country only. Each recipient plays all three rounds.
+  const country = new URLSearchParams(location.search).get("country");
+  const start = Math.max(
+    0,
+    rounds.findIndex((r) => r.country === country),
+  );
+  let index = start,
+    round = 0,
     score = 0,
     revealed = false,
     x = 30,
     y = 22,
     light = 0;
-  const view = projection(draw);
+  const view = projection(draw, () => [
+    { country: rounds[index].country },
+    `Begin a fresh three-round game with ${rounds[index].country}.`,
+  ]);
   reading.setAttribute("role", "status");
   function draw() {
     map.uni.uWeights.value.set(
@@ -315,17 +341,18 @@ function capitals(map: MapView) {
       index === 1 ? light : 0,
       index === 2 ? light : 0,
     );
-    const morph = view(),
+    const morph = view.morph,
       turn = smooth((morph - 0.42) / 0.58);
     map.render({ x: x * turn, y: y * turn, morph, radius: radius() * 1.04 });
     if (revealed) pin(map, rounds[index].point, rounds[index].answer, true);
   }
   function ask() {
+    view.save();
     revealed = false;
     let firstTry = true;
     const { country, center, answer, choices, hint } = rounds[index];
-    const last = index === rounds.length - 1;
-    reading.textContent = `${index + 1} / 3 · Capital of ${country}?`;
+    const last = round === rounds.length - 1;
+    reading.textContent = `${round + 1} / 3 · Capital of ${country}?`;
     stage.setAttribute("aria-label", `${country} highlighted`);
     actions.replaceChildren();
     for (const name of choices) {
@@ -342,7 +369,8 @@ function capitals(map: MapView) {
         reading.textContent = `${answer} · ${last ? `${score} / 3 on the first try` : "Correct!"}`;
         actions.replaceChildren();
         const next = button(last ? "Play again" : "Next country", () => {
-          index = last ? 0 : index + 1;
+          round = last ? 0 : round + 1;
+          index = (start + round) % rounds.length;
           if (last) score = 0;
           ask();
           actions.querySelector("button")?.focus({ preventScroll: true });

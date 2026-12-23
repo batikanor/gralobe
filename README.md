@@ -204,7 +204,19 @@ image identity, the shared proxy, public verification and rollback commands.
 
 ## Live Demo
 
-**[🌐 Try it live at gralobe.maptheory.org](https://gralobe.maptheory.org/)** - A fully configurable version where you can explore different datasets, textures, and visual effects!
+Explore [20 animated scenes](https://gralobe.maptheory.org/) or
+[search the interactive examples](https://gralobe.maptheory.org/examples/).
+Use **Copy link** on a story to share your settings, **Copy embed** for an
+iframe, or **Copy prompt** to ask your AI assistant for a variant.
+[The assistant guide](https://gralobe.maptheory.org/llms.txt) links directly to the stories.
+
+After changing a story title, teaser or map capture, regenerate its social
+preview in Docker and inspect the resulting images at 1200 × 630.
+
+```sh
+docker compose --profile test run --build --rm -e SHARE_DIR=/app/test-results/share e2e node scripts/share-cards.mjs
+cp test-results/share/*.jpg public/share/
+```
 
 [![Gralobe Demo](https://img.youtube.com/vi/0sl-scBeB88/0.jpg)](https://youtu.be/0sl-scBeB88)
 

@@ -160,6 +160,7 @@ const DEFAULT_CONFIG: Required<
   statistic: "lifeExpectancy",
   autoRotate: false,
   pauseOffscreen: false,
+  idleFrameRate: 0,
   initialView: "globe",
   initialGlobeZoom: 1,
   showControls: false,
@@ -292,6 +293,12 @@ export class GlobeViz implements GlobeVizAPI {
   private currentValues: Record<string, number> | null = null;
   private currentPreviousValues: Record<string, number> | null = null;
   private animationId: number | null = null;
+  private nextIdleFrame = 0;
+  private lastDrawnMorph = -1;
+  private lastDrawnOpacity = -1;
+  private invalidateFrame = () => {
+    this.nextIdleFrame = 0;
+  };
   private isDestroyed = false;
   private urbanPoints: { lat: number; lon: number; value: number; id?: string }[] | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -391,6 +398,7 @@ export class GlobeViz implements GlobeVizAPI {
       this.container.appendChild(this.renderer.domElement);
 
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+      this.controls.addEventListener("change", this.invalidateFrame);
       this.controls.enableDamping = true;
       // Shorter inertia for close-up regional maps, especially on slower devices.
       if (this.config.initialGlobeFocus) this.controls.dampingFactor = 0.22;
@@ -405,6 +413,7 @@ export class GlobeViz implements GlobeVizAPI {
         },
         () => {
           // Texture updated
+          this.invalidateFrame();
           if (this.material && this.material.uniforms.uDataTexture.value) {
             this.material.uniforms.uDataTexture.value.needsUpdate = true;
             this.material.uniforms.uDataOverlay.value = 1;
@@ -548,7 +557,10 @@ export class GlobeViz implements GlobeVizAPI {
         this.visibilityObserver = new IntersectionObserver((entries) => {
           if (this.isDestroyed) return;
           if (entries[entries.length - 1].isIntersecting) {
-            if (this.animationId === null) this.animate();
+            if (this.animationId === null) {
+              this.invalidateFrame();
+              this.animate();
+            }
           } else if (this.animationId !== null) {
             cancelAnimationFrame(this.animationId);
             this.animationId = null;
@@ -1431,6 +1443,7 @@ export class GlobeViz implements GlobeVizAPI {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.countryLabels?.resize(width, height);
+    this.invalidateFrame();
   };
 
   private handleFullscreenChange = (): void => {
@@ -1445,16 +1458,6 @@ export class GlobeViz implements GlobeVizAPI {
 
     this.animationId = requestAnimationFrame(this.animate);
 
-    const time = performance.now() * 0.001;
-
-    // Update time uniform
-    if (this.material) {
-      this.material.uniforms.uTime.value = time;
-    }
-    if (this.stars) {
-      (this.stars.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
-    }
-
     if (this.config.initialGlobeFocus) {
       // OrbitControls maps a drag of one canvas height to a full revolution.
       // Match the angular motion to the visible surface at the current zoom.
@@ -1467,6 +1470,32 @@ export class GlobeViz implements GlobeVizAPI {
       );
     }
     this.controls.update();
+
+    // Keep controls and damping live every frame. Spare a stationary gallery
+    // card the label projection and WebGL pass while its neighbours move.
+    const now = performance.now();
+    const fps = this.config.idleFrameRate;
+    if (fps > 0) {
+      const opacity = this.material?.uniforms.uDataOpacity.value;
+      if (
+        now < this.nextIdleFrame &&
+        !this.config.autoRotate &&
+        !this.timelinePlaying &&
+        !this.markerLayer &&
+        this.morph === this.lastDrawnMorph &&
+        opacity === this.lastDrawnOpacity
+      )
+        return;
+      this.nextIdleFrame = now + 1000 / fps;
+      this.lastDrawnMorph = this.morph;
+      this.lastDrawnOpacity = opacity;
+    }
+
+    const time = now * 0.001;
+    if (this.material) this.material.uniforms.uTime.value = time;
+    if (this.stars) {
+      (this.stars.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
+    }
 
     // Auto rotation
     if (this.config.autoRotate && this.globe) {
@@ -3367,6 +3396,7 @@ export class GlobeViz implements GlobeVizAPI {
 
       // Update uniform
       this.material.uniforms.uTexture.value = newTex;
+      this.invalidateFrame();
       this.material.needsUpdate = true;
     } catch (err) {
       console.error(`Failed to set texture ${preset}:`, err);
@@ -3761,6 +3791,7 @@ export class GlobeViz implements GlobeVizAPI {
     this.chartPanel = null;
     this.countryLabels?.dispose();
     this.markerLayer?.dispose();
+    this.controls?.removeEventListener("change", this.invalidateFrame);
     this.controls?.dispose();
     this.toolbar?.dispose();
     this.dataGrid?.dispose();

@@ -1,0 +1,27 @@
+# Gralobe
+
+> Gralobe is a JavaScript library for interactive 3D globes and flat maps. Ask an AI assistant for a map in plain language, then adapt a working example or embed it directly.
+
+## Getting started
+
+- [20 animated scenes](https://gralobe.maptheory.org/): Choose a scene. Copy its prompt or open View code for JavaScript, an iframe or the scene link.
+- [Search the examples](https://gralobe.maptheory.org/examples/): Explore data, labels, timelines, markers, regions and routes.
+- [Library documentation](https://github.com/batikanor/gralobe#readme): Installation, API and code examples.
+
+## Interactive stories
+
+- [The next hub](https://gralobe.maptheory.org/examples/network/): Compare delivery coverage using sample orders.
+- [Race the ripples](https://gralobe.maptheory.org/examples/waves/): Compare two simulated wave speeds.
+- [The digital divide](https://gralobe.maptheory.org/examples/divide/): Compare gains in internet access by people or share.
+- [Carbon in context](https://gralobe.maptheory.org/examples/carbon/?country=356&year=2024&metric=total&view=flat): Explore India's emissions and switch to per-person values.
+- [The Suez shortcut](https://gralobe.maptheory.org/examples/shipping/): Race two shipping routes with an adjustable delay.
+- [Eyes in orbit](https://gralobe.maptheory.org/examples/constellation/): Simulate satellite coverage.
+- [Lisbon departures](https://gralobe.maptheory.org/examples/flight/): Animate a flight to a selected city.
+- [Chasing daylight](https://gralobe.maptheory.org/examples/daylight/): Compare local times at a simulated equinox.
+- [Capital challenge](https://gralobe.maptheory.org/examples/capitals/): Start a three-round quiz.
+
+## Integration
+
+For a standalone map, give the container a height, import GlobeViz from gralobe, instantiate it with the container selector and await globe.ready. Call globe.destroy() on cleanup. Keep showToolbar and enableShortcuts enabled for projection (G) and fullscreen (F) unless requested otherwise.
+
+For an iframe, open a story, choose the settings and use Copy embed. Preserve its query parameters and allowfullscreen. Use Copy link for the full interactive story. Keep simulations clearly distinguished from observed data and preserve source credits.

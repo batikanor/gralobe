@@ -1,6 +1,7 @@
 import { GlobeViz } from "../lib/GlobeViz";
 import type { DemoConfig, DemoSection } from "./demo-config";
 import { sections } from "./demo-config";
+import { mountFinder } from "./find";
 import { stories } from "./stories/catalog";
 import "./stories/gallery.css";
 
@@ -110,6 +111,7 @@ async function initGlobe(container: Element) {
     globe = new GlobeViz(container as HTMLElement, {
       ...demo.config,
       pauseOffscreen: true,
+      idleFrameRate: 6,
       onLoadProgress: (progress, status) => {
         const pct = `${Math.round(progress * 100)}%`;
         progressBar.style.width = pct;
@@ -231,6 +233,7 @@ for (const link of links) {
 }
 picker.addEventListener("change", () => jump(picker.value));
 window.addEventListener("hashchange", navigate);
+mountFinder(sections, stories, jump);
 navigate();
 // On a cold deep link the gallery above the map can change height when Geist
 // replaces the fallback font. Re-align the original link once, unless the

@@ -84,6 +84,36 @@ export default defineConfig(({ mode }) => {
         ? []
         : [
             {
+              name: "link-previews",
+              transformIndexHtml(html: string) {
+                // Serve metadata in the initial response, even for crawlers without WebGL or JS.
+                const url = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+                if (!url) return;
+                const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+                const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+                const card = new URL(url).pathname.split("/").filter(Boolean).pop() || "home";
+                const image = new URL(`/share/${card}.jpg`, url).href;
+                if (!title || !description) throw Error(`Incomplete link preview for ${url}`);
+                const tags = {
+                  "og:type": "website",
+                  "og:site_name": "Gralobe",
+                  "og:url": url,
+                  "og:title": title,
+                  "og:description": description,
+                  "og:image": image,
+                  "og:image:alt": title,
+                  "og:image:width": "1200",
+                  "og:image:height": "630",
+                  "twitter:card": "summary_large_image",
+                  "twitter:image": image,
+                };
+                return Object.entries(tags).map(([key, content]) => ({
+                  tag: "meta",
+                  attrs: { [key.startsWith("og:") ? "property" : "name"]: key, content },
+                }));
+              },
+            },
+            {
               name: "self-hosted-demo-assets",
               enforce: "pre" as const,
               transform(source: string, id: string) {

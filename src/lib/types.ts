@@ -353,6 +353,9 @@ export interface GlobeVizConfig {
   /** Suspend drawing while the container is off screen. Defaults to false. */
   pauseOffscreen?: boolean;
 
+  /** Limit background effects while the camera and data are still. 0 leaves rendering uncapped. */
+  idleFrameRate?: number;
+
   /**
    * Initial view: 'globe' or 'flat'
    * @default 'globe'

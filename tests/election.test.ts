@@ -47,28 +47,39 @@ test("the election canvas stops drawing offscreen and resumes on return", async 
   const map = page.locator("#globe-us-election");
   await expect(map.locator(".globe-loader")).toHaveClass(/hidden/, { timeout: 15_000 });
   const canvas = map.locator("canvas").first();
-  // Count actual WebGL draws on this canvas through four animation frames.
+  // Count frames with WebGL work rather than draw calls per mesh.
   const draws = () =>
     canvas.evaluate(async (el: HTMLCanvasElement) => {
       const gl = el.getContext("webgl2")!;
       const draw = gl.drawElements;
-      let count = 0;
+      const painted = new Set<number>();
+      let frame = 0;
       gl.drawElements = (...args) => {
-        count++;
+        painted.add(frame);
         draw.apply(gl, args);
       };
-      for (let frame = 0; frame < 4; frame++) {
-        await new Promise(requestAnimationFrame);
+      const start = performance.now();
+      try {
+        do {
+          await new Promise(requestAnimationFrame);
+          frame++;
+        } while (performance.now() - start < 550);
+        return { count: painted.size, duration: performance.now() - start };
+      } finally {
+        gl.drawElements = draw;
       }
-      gl.drawElements = draw;
-      return count;
     });
-  await expect.poll(draws).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const { count, duration } = await draws();
+      return count > 0 && count <= Math.ceil((duration * 6) / 1000);
+    })
+    .toBe(true);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(canvas).not.toBeInViewport();
-  await expect.poll(draws).toBe(0);
+  await expect.poll(async () => (await draws()).count).toBe(0);
   await canvas.scrollIntoViewIfNeeded();
-  await expect.poll(draws).toBeGreaterThan(0);
+  await expect.poll(async () => (await draws()).count).toBeGreaterThan(0);
   await expect(map.locator(".custom-label:visible").first()).toBeVisible();
 });
 

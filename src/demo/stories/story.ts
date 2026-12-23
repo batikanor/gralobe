@@ -8,44 +8,53 @@ const index = stories.findIndex((s) => s.id === document.body.dataset.story);
 const story = stories[index];
 const next = stories[(index + 1) % stories.length];
 const embedded = new URLSearchParams(location.search).get("embed") === "1";
-const url = new URL(`/examples/${story.id}/`, location.origin);
-function brief() {
-  const link = new URL(url);
-  link.search = settings.toString();
+// Share only the choices validated by the active story. The address bar can
+// contain tracking parameters and can be a frame behind a slider change.
+function storyLink(embed = false) {
+  const link = new URL(`/examples/${story.id}/`, location.origin);
+  if (embed) link.searchParams.set("embed", "1");
+  for (const [key, value] of settings) link.searchParams.set(key, value);
   if (!toolbarEnabled) link.searchParams.set("toolbar", "0");
+  return link.href;
+}
+
+function brief() {
   return [
     document.querySelector("blockquote")!.textContent,
     scenario,
     controlPrompt,
     "Use Gralobe and JavaScript. Match the Ember theme, fit the controls on a phone and respect reduced motion. Provide a complete runnable page, including any custom camera or overlay code.",
-    `Use this working reference to match the behaviour and starting view. ${link.href}`,
+    `Use this working reference to match the behaviour and starting view. ${storyLink()}`,
   ]
     .filter(Boolean)
     .join("\n\n");
 }
 
+let manualCopy: HTMLTextAreaElement | undefined;
 function copy(button: HTMLButtonElement, getValue: () => string) {
-  const name = button.textContent;
-  let retry: HTMLTextAreaElement | undefined;
+  const name = button.textContent!;
+  button.setAttribute("aria-live", "polite");
   let timer: number;
   button.onclick = async () => {
     const value = getValue();
     try {
       await navigator.clipboard.writeText(value);
+      manualCopy?.remove();
+      manualCopy = undefined;
       clearTimeout(timer);
       button.textContent = "Copied ✓";
       timer = window.setTimeout(() => {
         button.textContent = name;
       }, 1600);
     } catch {
-      if (!retry) {
-        retry = document.createElement("textarea");
-        retry.readOnly = true;
-        retry.setAttribute("aria-label", name ?? "Copy");
-        button.parentElement!.after(retry);
+      if (!manualCopy) {
+        manualCopy = document.createElement("textarea");
+        manualCopy.readOnly = true;
+        button.parentElement!.after(manualCopy);
       }
-      retry.value = value;
-      retry.select();
+      manualCopy.setAttribute("aria-label", name);
+      manualCopy.value = value;
+      manualCopy.select();
     }
   };
 }
@@ -81,18 +90,18 @@ if (!embedded) {
     <a href="/examples/${next.id}/">Next example →</a>
   </header>`,
   );
-  document
-    .querySelector("article")!
-    .insertAdjacentHTML(
-      "beforeend",
-      `<div class="actions"><button id="prompt" class="primary">Copy prompt</button><button id="embed">Copy embed</button></div>`,
-    );
+  document.querySelector("article")!.insertAdjacentHTML(
+    "beforeend",
+    `<div class="actions">
+        <button id="prompt" class="primary" disabled>Copy prompt</button>
+        <button id="embed" disabled>Copy embed</button>
+        <button id="link" disabled>Copy link</button>
+      </div>`,
+  );
   copy(document.querySelector("#prompt")!, brief);
+  copy(document.querySelector("#link")!, () => storyLink());
   copy(document.querySelector("#embed")!, () => {
-    const params = new URLSearchParams({ embed: "1" });
-    for (const [key, value] of settings) params.set(key, value);
-    if (!toolbarEnabled) params.set("toolbar", "0");
-    return `<iframe title="${story.title}" src="${url.href}?${params.toString().replaceAll("&", "&amp;")}" width="100%" height="${story.height}" loading="lazy" allowfullscreen style="border:0"></iframe>`;
+    return `<iframe title="${story.title}" src="${storyLink(true).replaceAll("&", "&amp;")}" width="100%" height="${story.height}" loading="lazy" allowfullscreen style="border:0"></iframe>`;
   });
 }
 
@@ -127,6 +136,11 @@ async function start() {
   } catch (error) {
     console.error(error);
     fail();
+  } finally {
+    // The base prompt and story URL remain useful even without WebGL.
+    for (const action of document.querySelectorAll<HTMLButtonElement>(".actions button")) {
+      action.disabled = false;
+    }
   }
 }
 void start();
