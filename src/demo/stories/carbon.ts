@@ -148,14 +148,17 @@ export function carbon(map: MapView) {
   }
   function draw() {
     const h = stage.clientHeight;
+    if (!h || !stage.clientWidth) return;
+    // During a resize the stage may momentarily be smaller than its labels.
+    const inset = Math.min(1, h / 180);
     // Let the edges curl before turning toward countries near the date line.
     const turn = smooth((morph - 0.42) / 0.58);
     map.render({
       x: x * turn,
       y: y * turn,
       morph,
-      radius: Math.min(radius(), (h - 86) * 0.5),
-      flatWidth: Math.min(stage.clientWidth * 0.97, (h - 90) * 2),
+      radius: Math.min(radius(), (h - 86 * inset) * 0.5),
+      flatWidth: Math.min(stage.clientWidth * 0.97, (h - 90 * inset) * 2),
       centerY: h * 0.5,
     });
     pin(map, country.center, country.name);

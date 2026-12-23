@@ -52,11 +52,22 @@ test("the carbon map ranks, picks countries on both projections and shares a vie
 test("mobile timeline follows the chosen country through playback and unfolding", async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/examples/carbon/?embed=1&country=xxx&year=2100");
   await expect(page.locator("#viewer")).toHaveAttribute("data-ready", "true", { timeout: 15000 });
   const year = page.getByLabel("Emissions year");
   const country = page.getByLabel("Follow country");
+  // A collapsing parent can briefly leave less height than the map labels.
+  const stage = page.locator("#stage");
+  const tiny = await page.addStyleTag({
+    content: "#stage{min-height:0!important;flex:0 0 60px!important}",
+  });
+  await expect(stage).toHaveCSS("height", "60px");
+  await expect(page.locator("#overlay")).toHaveAttribute("height", "60");
+  await tiny.evaluate((el) => el.remove());
+  await expect(page.locator("#overlay")).not.toHaveAttribute("height", "60");
   await expect(year).toHaveValue("2024");
   await expect(country).toHaveValue("356");
   await page.getByRole("button", { name: "Play years" }).click();
@@ -75,4 +86,5 @@ test("mobile timeline follows the chosen country through playback and unfolding"
   await expect(page.getByRole("button", { name: "Play years" })).toBeVisible();
   await expect(page.locator("#note")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(errors).toEqual([]);
 });
