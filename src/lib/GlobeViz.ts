@@ -161,6 +161,7 @@ const DEFAULT_CONFIG: Required<
   autoRotate: false,
   pauseOffscreen: false,
   initialView: "globe",
+  initialGlobeZoom: 1,
   showControls: false,
   showDebug: false,
   showToolbar: true,
@@ -453,7 +454,12 @@ export class GlobeViz implements GlobeVizAPI {
       }
 
       // Initialize country labels
-      this.countryLabels = new CountryLabels(this.container, SPHERE_RADIUS);
+      this.countryLabels = new CountryLabels(
+        this.container,
+        SPHERE_RADIUS,
+        !this.config.topology?.disableNormalization,
+        this.config.showToolbar,
+      );
       this.scene.add(this.countryLabels.getGroup());
       if (this.globe) {
         this.countryLabels.setGlobe(this.globe);
@@ -667,7 +673,9 @@ export class GlobeViz implements GlobeVizAPI {
         uDataTexture: { value: this.dataTexture },
         uCloudTexture: { value: null },
         uNightTexture: { value: null },
-        uDataOpacity: { value: 0 },
+        uDataOpacity: {
+          value: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.7 : 0,
+        },
         uDataOverlay: { value: 0 },
         uExtrudeHeight: { value: this.config.extrudeHeight ? 1 : 0 },
         uSunDir: { value: new THREE.Vector3(1, 0.5, 1).normalize() },
@@ -2307,7 +2315,8 @@ export class GlobeViz implements GlobeVizAPI {
   private focusRegion(duration: number): void {
     if (!this.config.initialGlobeFocus) return;
     // Back up on narrow cards so the opening view still shows the region.
-    const distance = SPHERE_RADIUS * (1 + 0.5 * Math.max(1, 1.55 / this.camera.aspect));
+    const zoom = THREE.MathUtils.clamp(this.config.initialGlobeZoom || 1, 0.25, 10);
+    const distance = SPHERE_RADIUS * (1 + (0.5 / zoom) * Math.max(1, 1.55 / this.camera.aspect));
     this.fitCameraToPointGlobe(this.config.initialGlobeFocus, duration, distance);
   }
 
@@ -2987,18 +2996,19 @@ export class GlobeViz implements GlobeVizAPI {
       // 1. Try to map standard numeric/alpha codes to standard Alpha-2
       const matchedIds = new Set<string>();
 
-      WORLD_STATISTICS.forEach((c) => {
-        // Check if data is using numeric ID ("840")
-        if (activeIds.has(c.id)) {
-          activeCodes.add(c.code);
-          matchedIds.add(c.id);
-        }
-        // Check if data is already using Alpha-2 ("US") or Alpha-3 ("USA") - (c.code is Alpha-2)
-        else if (activeIds.has(c.code)) {
-          activeCodes.add(c.code);
-          matchedIds.add(c.code);
-        }
-      });
+      if (!this.config.topology?.disableNormalization)
+        WORLD_STATISTICS.forEach((c) => {
+          // Check if data is using numeric ID ("840")
+          if (activeIds.has(c.id)) {
+            activeCodes.add(c.code);
+            matchedIds.add(c.id);
+          }
+          // Check if data is already using Alpha-2 ("US") or Alpha-3 ("USA") - (c.code is Alpha-2)
+          else if (activeIds.has(c.code)) {
+            activeCodes.add(c.code);
+            matchedIds.add(c.code);
+          }
+        });
 
       // 2. Include any IDs that were NOT matched (Custom IDs: FIPS, City Names, etc.)
       activeIds.forEach((id) => {

@@ -4,7 +4,9 @@ import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
+import { regionalData } from "./scripts/regions";
 import { carbonSeries } from "./src/demo/stories/carbon-data";
+import { divideSeries } from "./src/demo/stories/divide-model";
 
 export default defineConfig(({ mode }) => {
   // Library build configuration
@@ -71,6 +73,8 @@ export default defineConfig(({ mode }) => {
   ]);
   return {
     define: {
+      ...regionalData,
+      __DIVIDE__: JSON.stringify(divideSeries(history, atlas.features)),
       __CARBON__: JSON.stringify(carbonSeries(atlas.features, history)),
       __FOREST_COVER__: JSON.stringify(history.forestArea[2020]),
       __INDIA_INTERNET__: JSON.stringify(series),
@@ -102,6 +106,9 @@ export default defineConfig(({ mode }) => {
           flight: resolve(__dirname, "examples/flight/index.html"),
           daylight: resolve(__dirname, "examples/daylight/index.html"),
           capitals: resolve(__dirname, "examples/capitals/index.html"),
+          network: resolve(__dirname, "examples/network/index.html"),
+          waves: resolve(__dirname, "examples/waves/index.html"),
+          divide: resolve(__dirname, "examples/divide/index.html"),
           carbon: resolve(__dirname, "examples/carbon/index.html"),
           shipping: resolve(__dirname, "examples/shipping/index.html"),
           constellation: resolve(__dirname, "examples/constellation/index.html"),

@@ -1,5 +1,33 @@
 import { expect, test } from "@playwright/test";
 
+test("the CO₂ legend and controls fit side by side on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/examples/#globe-labels-data");
+  const card = page.locator("#globe-labels-data");
+  await expect(card.locator(".globe-loader")).toHaveClass(/hidden/, { timeout: 15000 });
+  await expect(card.locator(".gralobe-legend-title")).toHaveText("CO₂ per person");
+  const legend = (await card.locator(".gralobe-legend.visible").boundingBox())!;
+  const toolbar = (await card.locator(".gralobe-toolbar").boundingBox())!;
+  expect(legend.x + legend.width).toBeLessThan(toolbar.x);
+});
+
+test("all seven visible feature cards finish loading even at the gallery cache limit", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1366, height: 1450 });
+  await page.goto("/examples/#globe-tex-satellite");
+  const cards = page.locator("#features .globe-container");
+  await expect(cards.last()).toBeInViewport();
+  await expect(cards.locator(".globe-loader.hidden")).toHaveCount(7, { timeout: 35000 });
+  await expect(cards.locator(".globe-error.visible")).toHaveCount(0);
+  await expect(cards.locator('[data-shortcut="G"]')).toHaveCount(7);
+  await page.goto("/examples/#globe-tour");
+  await expect(page.locator("#globe-tour .globe-loader")).toHaveClass(/hidden/, { timeout: 15000 });
+  await page.goto("/examples/#globe-tex-satellite");
+  await expect(cards.locator(".globe-loader.hidden")).toHaveCount(7, { timeout: 25000 });
+});
+
 test("the new gallery uses the real map and its controls", async ({ page }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];

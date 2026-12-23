@@ -362,6 +362,9 @@ export interface GlobeVizConfig {
   /** Start the globe close to [longitude, latitude], without a fly-in animation. */
   initialGlobeFocus?: [number, number];
 
+  /** Magnification of the regional view set by initialGlobeFocus. Defaults to 1. */
+  initialGlobeZoom?: number;
+
   /**
    * Show debug control panel (lil-gui)
    * @default false

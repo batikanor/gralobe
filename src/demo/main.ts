@@ -62,19 +62,21 @@ function createDemoHTML(demo: DemoConfig): string {
   `;
 }
 
-function enforceLimit() {
-  if (globes.size < MAX_ACTIVE_GLOBES) return;
-  let furthestId = "";
-  let furthestDistance = -Infinity;
-  for (const [id] of globes) {
+// A row can enter the viewport all at once. Never evict a visible card to
+// load its neighbour: it won't receive another intersection event until the
+// reader scrolls away. Keep extra maps only while they are actually visible.
+function trimInactiveGlobes() {
+  if (globes.size <= MAX_ACTIVE_GLOBES) return;
+  const offscreen = [];
+  for (const id of globes.keys()) {
     const rect = document.getElementById(id)!.getBoundingClientRect();
-    const distance = Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
-    if (distance > furthestDistance) {
-      furthestDistance = distance;
-      furthestId = id;
-    }
+    const distance = Math.max(-rect.bottom, rect.top - window.innerHeight);
+    if (distance >= 0) offscreen.push({ id, distance });
   }
-  destroyGlobe(furthestId);
+  for (const { id } of offscreen.sort((a, b) => b.distance - a.distance)) {
+    if (globes.size <= MAX_ACTIVE_GLOBES) break;
+    destroyGlobe(id);
+  }
 }
 
 function destroyGlobe(id: string) {
@@ -105,7 +107,6 @@ async function initGlobe(container: Element) {
   loader.classList.remove("hidden");
   let globe: GlobeViz | undefined;
   try {
-    enforceLimit();
     globe = new GlobeViz(container as HTMLElement, {
       ...demo.config,
       pauseOffscreen: true,
@@ -135,14 +136,12 @@ async function initGlobe(container: Element) {
   }
 }
 
-const observer = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) initGlobe(entry.target);
-    }
-  },
-  { rootMargin: "200px", threshold: 0.1 },
-);
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) initGlobe(entry.target);
+  }
+  trimInactiveGlobes();
+});
 
 const picker = document.querySelector<HTMLSelectElement>("#category-picker")!;
 const links = document.querySelectorAll<HTMLAnchorElement>(".categories a");
@@ -233,6 +232,26 @@ for (const link of links) {
 picker.addEventListener("change", () => jump(picker.value));
 window.addEventListener("hashchange", navigate);
 navigate();
+// On a cold deep link the gallery above the map can change height when Geist
+// replaces the fallback font. Re-align the original link once, unless the
+// reader has already scrolled or chosen another map.
+const linkedCard = document.getElementById(location.hash.slice(1))?.closest(".variant");
+if (linkedCard) {
+  const hash = location.hash;
+  const cancel = new AbortController();
+  for (const event of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+    window.addEventListener(event, () => cancel.abort(), { signal: cancel.signal, passive: true });
+  }
+  window.addEventListener(
+    "load",
+    async () => {
+      await document.fonts.ready;
+      if (!cancel.signal.aborted && location.hash === hash) linkedCard.scrollIntoView();
+      cancel.abort();
+    },
+    { once: true },
+  );
+}
 for (const el of document.querySelectorAll(".globe-container")) {
   el.querySelector(".globe-error button")!.addEventListener("click", () => initGlobe(el));
   observer.observe(el);

@@ -387,8 +387,9 @@ void main() {
     vec4 baseColor = texture2D(uTexture, vUv);
     vec4 dataColor = texture2D(uDataTexture, vUv);
 
-    vec3 color = mix(baseColor.rgb, dataColor.rgb, uDataOpacity * dataColor.a);
-    color *= (0.4 + 0.6 * dayFactor);
+    // Shade the terrain, keeping statistic colors comparable across the terminator.
+    vec3 terrain = baseColor.rgb * (0.4 + 0.6 * dayFactor);
+    vec3 color = mix(terrain, dataColor.rgb, uDataOpacity * dataColor.a);
 
     float viewDot = max(dot(normal, vec3(0.0, 0.0, 1.0)), 0.0);
     float rim = 1.0 - viewDot;

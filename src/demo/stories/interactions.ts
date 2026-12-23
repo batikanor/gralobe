@@ -368,6 +368,9 @@ function capitals(map: MapView) {
 export { type MapView, type Point, reading, actions, stage, reduced, animate, radius, pin, button };
 
 const advanced = import.meta.glob<Record<string, (map: MapView) => () => void>>([
+  "./network.ts",
+  "./waves.ts",
+  "./divide.ts",
   "./carbon.ts",
   "./shipping.ts",
   "./constellation.ts",

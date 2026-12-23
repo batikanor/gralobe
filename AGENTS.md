@@ -25,3 +25,20 @@ Run application package installation, builds, tests and development servers in
 Docker containers. Do not require a host Node.js runtime or package manager.
 See README.md for Docker Compose commands. Preserve existing application layout.
 Read `.github/AI_GUIDELINES.md` for contribution and test requirements.
+
+## Visual review of maps and examples
+
+For changes to the site, examples, map renderer or controls, run the Docker
+browser suite and the full example review in README.md. Exercise all gallery
+maps, story pages and homepage scenes on desktop, touch tablet and narrow
+phone layouts. Include new examples in the gallery so discovery covers them.
+Check both projections, playback, fullscreen, deep links, and embeds where
+supported. Review the rendered contact sheets and inspect full-size images
+directly for missing geography, wrong camera framing, illegible labels,
+clipping and overlaps. Passing DOM assertions alone cannot verify the map.
+
+Keep the cross-device Playwright goldens under version control. Inspect the
+actual image and diff before accepting an intentional visual change. Never
+update snapshots just to get a green run. Fix findings, repeat affected
+checks and verify the built staging site before reporting success. Report
+test coverage and distinguish browser emulation from physical devices.

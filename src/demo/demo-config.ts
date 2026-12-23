@@ -26,27 +26,23 @@ export interface DemoSection {
   demos: DemoConfig[];
 }
 
-// Helper to generate US election data
-const getUsElectionData = () => {
-  if (customStats.us_2020_election) return customStats.us_2020_election;
+declare const __COUNTY_IDS__: string[];
 
+const getUsElectionData = () => {
   const values: Record<string, number> = {};
-  for (let fips = 1000; fips < 56046; fips++) {
-    const val = (Math.sin(fips * 0.1) + Math.cos(fips * 0.05)) * 0.5 + 0.5;
-    const sFips = fips.toString().padStart(5, "0");
-    if (fips % 7 !== 0) {
-      values[sFips] = val;
-      values[fips.toString()] = val;
-    }
+  for (const id of __COUNTY_IDS__) {
+    const fips = Number(id);
+    values[id] = 0.5 + 0.25 * (Math.sin(fips * 0.1) + Math.cos(fips * 0.05));
   }
 
   customStats.us_2020_election = {
     definition: {
       id: "us_election",
-      name: "Vote Share (Sim)",
-      unit: "share",
+      name: "Vote share (simulated)",
+      unit: "%",
+      format: (share) => `${+(100 * share).toFixed(1)}%`,
       description: "Simulated 2020 Election Data",
-      colorScale: ["#ff0000", "#ffffff", "#0000ff"],
+      colorScale: ["#db4553", "#fff3de", "#3267c7"],
       domain: [0, 1],
     },
     values: values,
@@ -80,8 +76,8 @@ const HISTORICAL_SERIES_META: Record<string, HistoricalSeriesMeta> = {
     format: (v) => `$${Math.round(v).toLocaleString()}`,
   },
   co2Emissions: {
-    name: "CO2 Emissions",
-    unit: "t CO2e/capita",
+    name: "CO₂ per person",
+    unit: "t CO₂e",
     colorScale: ["#e5f5e0", "#a1d99b", "#31a354"],
     domain: [0, 20],
   },
@@ -254,7 +250,7 @@ export const sections: DemoSection[] = [
   // 2. STATE / PROVINCE LEVEL
   {
     id: "state-level",
-    title: "State & Province Level",
+    title: "Regional maps",
     description: "Using custom TopoJSON/GeoJSON for regional data",
     infoBox:
       "Render high-resolution state or province borders by providing a `topology.url`. Requires `disableNormalization: true` if IDs don't match ISO standards.",
@@ -263,7 +259,7 @@ export const sections: DemoSection[] = [
       {
         id: "globe-us-unemployment",
         title: "US Unemployment",
-        subtitle: "US Counties (TopoJSON)",
+        subtitle: "11 sample counties · TopoJSON",
         config: {
           topology: {
             url: "https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json",
@@ -271,16 +267,20 @@ export const sections: DemoSection[] = [
             disableNormalization: true,
           },
           statistic: customStats.us_unemployment,
+          initialGlobeFocus: [-98, 37],
+          initialGlobeZoom: 0.9,
           autoRotate: false,
-          labels: "none",
+          labels: "data",
           effects: { atmosphere: false },
           showControls: true,
         },
       },
       {
         id: "globe-germany",
-        title: "Germany Population",
-        subtitle: "Districts (GeoJSON)",
+        title: "How far from Berlin?",
+        subtitle: "German districts · GeoJSON",
+        description:
+          "Approximate straight-line distances between map label points in each district and Berlin, using the bundled historical boundaries.",
         config: {
           topology: {
             url: "https://raw.githubusercontent.com/isellsoap/deutschlandGeoJSON/main/4_kreise/2_hoch.geo.json",
@@ -288,7 +288,9 @@ export const sections: DemoSection[] = [
             disableNormalization: true,
             labelProperty: "NAME_3",
           },
-          statistic: customStats.germany_population,
+          statistic: customStats.germany_distance,
+          initialGlobeFocus: [10.45, 51.25],
+          initialGlobeZoom: 2.45,
           autoRotate: false,
           effects: { atmosphere: false },
           showControls: true,
@@ -297,19 +299,19 @@ export const sections: DemoSection[] = [
     ],
   },
 
-  // 3. CITY / URBAN LEVEL
+  // Keep the original fragment so bookmarks still work.
   {
     id: "city-level",
-    title: "City Level (Polygons)",
-    description: "Detailed urban area boundaries",
+    title: "County-level election",
+    description: "Simulated vote shares across US counties",
     infoBox:
-      "Display actual city footprints using urban area polygons. Useful for dense, localized data visualization.",
+      "Drag to pan and zoom in to see more county names. These values are simulated and do not represent election results.",
     gridClass: "grid-1", // Full width for detail
     demos: [
       {
-        id: "globe-us-election", // Reusing the election demo here as it's dense
+        id: "globe-us-election",
         title: "US 2020 Election (Simulated)",
-        subtitle: "~3000 Data Points (Counties)",
+        subtitle: `${__COUNTY_IDS__.length.toLocaleString("en-US")} counties and equivalents`,
         description: "Simulates a dense dataset mapped to thousands of county polygons.",
         config: {
           topology: {
@@ -317,7 +319,7 @@ export const sections: DemoSection[] = [
             objectName: "counties",
             disableNormalization: true,
           },
-          statistic: getUsElectionData(), // Use helper
+          statistic: getUsElectionData(),
           initialGlobeFocus: [-98, 39],
           autoRotate: false,
           effects: { atmosphere: false },
@@ -339,7 +341,7 @@ export const sections: DemoSection[] = [
       {
         id: "globe-cities",
         title: "World Cities",
-        subtitle: "Population / Density",
+        subtitle: "Metro population",
         description: "Generates synthetic circles around city centers using `pointRadius`.",
         config: {
           texture: "dark",
@@ -395,21 +397,21 @@ export const sections: DemoSection[] = [
         title: "Satellite Texture",
         subtitle: "texture: 'satellite'",
         heightClass: "height-280",
-        config: { texture: "satellite", labels: "none", showControls: true },
+        config: { texture: "satellite", statistic: "", labels: "none", showControls: true },
       },
       {
         id: "globe-tex-natural",
         title: "Natural Texture",
         subtitle: "texture: 'natural'",
         heightClass: "height-280",
-        config: { texture: "natural", labels: "none", showControls: true },
+        config: { texture: "natural", statistic: "", labels: "none", showControls: true },
       },
       {
         id: "globe-tex-night",
         title: "Night Texture",
         subtitle: "texture: 'night'",
         heightClass: "height-280",
-        config: { texture: "night", labels: "none", showControls: true },
+        config: { texture: "night", statistic: "", labels: "none", showControls: true },
       },
       {
         id: "globe-fx-full",

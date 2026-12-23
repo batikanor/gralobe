@@ -1,0 +1,108 @@
+#wave-clock {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: #100e0cd9;
+  border-radius: 6px;
+  color: #ffcf70;
+  padding: 3px 6px;
+  font:
+    500 13px Mono,
+    monospace;
+}
+#wave-panel {
+  container-type: inline-size;
+  width: min(100%, 510px);
+  margin: 10px auto 0;
+}
+#wave-stations {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#wave-stations > * {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  align-items: center;
+  gap: 3px;
+  padding: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.4;
+  border-radius: 10px;
+}
+#wave-stations div {
+  text-align: left;
+  color: var(--muted);
+  font-size: 13px;
+  padding-inline: 0 6px;
+}
+#wave-stations b,
+#wave-stations em {
+  font:
+    500 13px Mono,
+    monospace;
+  color: #ffcf70;
+}
+#wave-stations em {
+  color: #59f7df;
+}
+#wave-stations button:not(.first) b,
+#wave-stations button:not(.second) em {
+  opacity: 0.65;
+}
+#wave-stations [aria-pressed="true"] {
+  background: #ff945713;
+  border-color: var(--accent);
+}
+#wave-panel input[type="range"] {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+}
+[data-story="waves"] #actions {
+  margin-top: 5px;
+}
+[data-story="waves"] #actions .primary {
+  min-width: 100px;
+}
+[data-story="waves"] select {
+  color: var(--text);
+  background: #261e18;
+  border: 1px solid #645041;
+  border-radius: 22px;
+  padding-inline: 12px;
+  min-height: 44px;
+  font:
+    500 14px Geist,
+    sans-serif;
+  cursor: pointer;
+}
+[data-story="waves"] #note {
+  margin-top: 10px;
+}
+@container (max-width: 365px) {
+  #wave-stations {
+    gap: 3px;
+  }
+  #wave-stations > * {
+    font-size: 11px;
+    padding: 5px 1px;
+  }
+  #wave-stations div {
+    font-size: 11px;
+    padding-right: 2px;
+  }
+  #wave-stations b,
+  #wave-stations em {
+    font-size: 11px;
+  }
+}
+@container (max-width: 410px) {
+  #wave-clock {
+    font-size: 11px;
+    left: 8px;
+    top: 8px;
+  }
+}

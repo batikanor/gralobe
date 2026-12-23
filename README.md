@@ -41,6 +41,40 @@ reports to `playwright-report/` and `test-results/`. Unit tests keep external
 texture availability checks skipped unless explicitly enabled; browser integration
 fixtures replace external textures while running the real globe and components.
 
+### Visual review
+
+The browser suite compares Carbon, The next hub, Race the ripples and the
+simulated election against 12 reviewed screenshots. Chromium uses desktop
+(1366×850), touch tablet (820×1180) and narrow touch phone (320×680) layouts.
+Run a full visual sweep against the current checkout or the staging release.
+
+```bash
+docker compose --profile test run --build --rm e2e sh -ec '
+  npm run dev -- --host 127.0.0.1 --strictPort &
+  for i in $(seq 1 60); do curl -fs http://127.0.0.1:5173/ >/dev/null && break; sleep .25; done
+  node scripts/review-examples.mjs'
+docker compose --profile test run --build --rm e2e \
+  node scripts/review-examples.mjs https://gralobe.hetzner.maptheory.org/
+```
+
+The review discovers cards and scenes from the site, checks loads, browser
+errors, layout and toolbar interactions, and writes full-size PNGs, contact
+sheets and `review.json` to `test-results/review/`. Inspect the images on all
+three layouts, including the second projection of each story. Use
+`PROFILES=phone,tablet` inside the container to narrow a rerun. Append
+`gallery`, `stories` or `scenes` after the URL to select a group.
+
+For an intentional change, inspect the failing diff in the Playwright report
+first. Generate candidates in the container and inspect the resulting PNGs.
+Copy only approved images to `tests/golden.test.ts-snapshots/` and rerun the
+browser suite without the update flag.
+
+```bash
+docker compose --profile test run --build --rm e2e sh -ec '
+  npm run test:e2e -- tests/golden.test.ts --update-snapshots
+  cp -R tests/golden.test.ts-snapshots test-results/'
+```
+
 ## Homepage and examples
 
 The homepage plays 20 scenes using Gralobe's projection shader, starting with
@@ -51,11 +85,20 @@ starter and the embeddable scene. Each prompt carries the selected example.
 The film uses additional camera, lighting and drawing code in `src/home`.
 The code panel identifies which effects are specific to the website.
 
-Six interactive examples open the gallery at `/examples/`. Each pairs a
+Nine interactive examples open the gallery at `/examples/`. Each pairs a
 sample request with a working map. **Copy prompt** gives a coding agent the
 brief and a reference URL. **Copy embed** provides a self-contained iframe.
 Each story runs in the browser without an AI service.
 
+- [The next hub](examples/network/) finds the best second hub alongside New
+  York for 664 sample orders in 14 markets. Change the delivery radius to
+  see when the answer changes. Distances are great-circle distances.
+- [Race the ripples](examples/waves/) compares two illustrative waves at
+  8 and 5 km/s. Swap the origin or tap a city to jump to the first arrival.
+- [The digital divide](examples/divide/) compares five starting years with
+  2023 for 145 economies from the bundled World Bank series. Compare the
+  rise in internet access in percentage points with the estimated increase
+  in users, calculated from population and access in each year.
 - [Carbon in context](examples/carbon/) follows 165 economies with complete
   1990–2024 observations on the bundled map. The Vite build pairs World Bank
   [CO₂ per person](https://data.worldbank.org/indicator/EN.GHG.CO2.PC.CE.AR5)
@@ -69,7 +112,7 @@ Each story runs in the browser without an AI service.
   orbits. A city has coverage when a satellite reaches at least 10° elevation.
   **Best pass** samples the next two hours at one-minute intervals.
 
-These three stories preserve scenario settings in the URL and the iframe.
+These six stories preserve scenario settings in the URL and the iframe.
 Playback time for ships and satellites starts afresh. The original
 [flight map](examples/flight/), [daylight planner](examples/daylight/) and
 [capitals quiz](examples/capitals/) follow them.

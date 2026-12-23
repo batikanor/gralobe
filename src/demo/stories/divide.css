@@ -1,0 +1,133 @@
+[data-story="divide"] {
+  & #tools {
+    padding: 12px clamp(8px, 2.1vw, 28px);
+  }
+  & #reading {
+    font-size: clamp(16px, 1.42vw, 22px);
+  }
+  & #actions {
+    margin-top: 6px;
+  }
+  & #actions button:last-child {
+    min-width: 76px;
+    color: var(--accent);
+  }
+  & #note {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  & details {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 14px;
+  }
+  & details a,
+  & summary {
+    color: var(--accent);
+    cursor: pointer;
+  }
+  & details a {
+    text-decoration: underline;
+  }
+}
+.divide-years {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: var(--text);
+  font:
+    500 clamp(13px, 1.25vw, 19px) Mono,
+    monospace;
+  text-shadow: 0 1px 5px var(--sky);
+}
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px auto;
+  max-width: 540px;
+}
+.podium button {
+  position: relative;
+  border-radius: 10px;
+  padding: 7px 3px 11px;
+  font-size: 14px;
+  color: var(--muted);
+  border-color: var(--line);
+  overflow: hidden;
+}
+.podium button::after {
+  content: "";
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: currentColor;
+  width: var(--amount);
+}
+.podium b {
+  display: block;
+  font:
+    500 14px Mono,
+    monospace;
+  margin-top: 3px;
+}
+.podium button[aria-pressed="true"] {
+  border-color: #ff945773;
+  color: var(--accent);
+  background: #ff945710;
+}
+.divide-slider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  max-width: 520px;
+  margin: auto;
+  color: var(--muted);
+}
+.divide-slider input {
+  min-width: 0;
+  flex: 1;
+}
+.divide-slider output {
+  color: var(--text);
+  font:
+    500 14px Mono,
+    monospace;
+}
+@media (max-width: 520px), (min-width: 901px) and (max-width: 1020px) {
+  .podium {
+    gap: 4px;
+  }
+  .podium button,
+  .podium b {
+    font-size: 12px;
+  }
+  [data-story="divide"] #actions button {
+    padding-inline: 10px;
+  }
+  [data-story="divide"] #actions button:last-child {
+    min-width: 64px;
+  }
+}
+@media (max-width: 365px) {
+  .podium button {
+    padding-inline: 1px;
+    letter-spacing: -0.02em;
+  }
+  .podium button,
+  .podium b {
+    font-size: 11px;
+  }
+  [data-story="divide"] #reading {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .podium button::after {
+    transition: width 0.6s ease;
+  }
+}

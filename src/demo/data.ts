@@ -1,5 +1,7 @@
 import type { StatisticData } from "../lib/types";
 
+declare const __DISTANCE_TO_BERLIN__: Record<string, number>;
+
 export const customStats: Record<string, StatisticData> = {
   coffee: {
     definition: {
@@ -65,8 +67,8 @@ export const customStats: Record<string, StatisticData> = {
       id: "us_unemployment",
       name: "US Unemployment",
       unit: "%",
-      description: "BLS 2023 (Sample)",
-      colorScale: ["#f7fbff", "#6baed6", "#08306b"],
+      description: "Sample county rates",
+      colorScale: ["#fff7b2", "#ffae50", "#ff5648"],
       domain: [2, 10],
     },
     values: {
@@ -83,36 +85,16 @@ export const customStats: Record<string, StatisticData> = {
       11001: 5.1, // District of Columbia
     },
   },
-  germany_population: {
+  germany_distance: {
     definition: {
-      id: "germany_pop",
-      name: "Population (Mock)",
-      unit: "people",
-      description: "Mock Population Data for German Districts",
-      colorScale: ["#f7fbff", "#6baed6", "#08306b"], // Blues
-      domain: [0, 100],
+      id: "germany_distance",
+      name: "To Berlin",
+      unit: "km",
+      description: "Approximate great-circle distance",
+      colorScale: ["#ff8136", "#ffe4a3", "#1a9c92"],
+      domain: [0, 800],
     },
-    values: {
-      100: 95, // Munich (Munich Städte)
-      287: 90, // Cologne (Cologne Städte)
-      157: 95, // Berlin
-      177: 85, // Hamburg (Hamburg Städte)
-      8: 80, // Dortmund (Dortmund Städte)
-      181: 88, // Frankfurt am Main (Städte)
-      20: 87, // Stuttgart (Stuttgart Städte)
-      176: 82, // Bremen (Bremen Städte)
-      271: 85, // Düsseldorf (Düsseldorf Städte)
-      272: 78, // Essen (Essen Städte)
-      393: 84, // Leipzig (Leipzig Städte)
-      382: 83, // Dresden (Dresden Städte)
-      163: 75, // Frankfurt am Oder (Städte)
-      7: 76, // Bochum (Städte)
-      270: 75, // Duisburg (Städte)
-      283: 74, // Wuppertal (Städte)
-      262: 72, // Bielefeld (Städte)
-      286: 85, // Bonn (Städte)
-      300: 82, // Münster (Städte)
-    },
+    values: __DISTANCE_TO_BERLIN__,
   },
   world_cities_pop: {
     definition: {

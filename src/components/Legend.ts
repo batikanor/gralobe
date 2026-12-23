@@ -136,9 +136,18 @@ function injectGlobalStyles(): void {
 
     .gralobe-legend-labels {
       display: flex;
+      gap: 6px;
+      overflow-wrap: anywhere;
       justify-content: space-between;
       color: ${ember.muted};
     }
+    .gralobe-legend-max { text-align: right; }
+    :has(> .gralobe-toolbar) > .gralobe-legend.compact-controls {
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: calc(100% - 180px);
+    }
+    :has(> .gralobe-toolbar) > .gralobe-legend.stacked-controls { bottom: 52px; }
 
     .gralobe-legend-description {
       color: ${ember.muted};
@@ -210,6 +219,8 @@ export class Legend {
     // Remove old size classes and add new one
     this.element.classList.remove("size-xs", "size-sm", "size-md", "size-lg");
     this.element.classList.add(`size-${sizeClass}`);
+    this.element.classList.toggle("compact-controls", width >= 280 && width < 410);
+    this.element.classList.toggle("stacked-controls", width < 280);
   }
 
   show(stat: StatisticDefinition): void {

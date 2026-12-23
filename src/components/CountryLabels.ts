@@ -237,7 +237,6 @@ export class CountryLabels {
   private labelRenderer: CSS2DRenderer;
   private labels: CountryLabel[] = [];
   private labelGroup: THREE.Group;
-  private dense = false;
   private currentStyle: LabelStyle = "none";
   private sphereRadius: number;
   private currentMorph: number = 0;
@@ -245,7 +244,15 @@ export class CountryLabels {
   private camera: THREE.Camera | null = null;
   private dataIds: Set<string> = new Set();
 
-  constructor(container: HTMLElement, sphereRadius: number) {
+  private readonly reserveToolbar: boolean;
+
+  constructor(
+    container: HTMLElement,
+    sphereRadius: number,
+    useCountryLabels = true,
+    reserveToolbar = false,
+  ) {
+    this.reserveToolbar = reserveToolbar;
     this.sphereRadius = sphereRadius;
 
     // Ensure container has positioning context for absolute children
@@ -273,7 +280,8 @@ export class CountryLabels {
     this.injectStyles();
 
     // Create all labels (hidden initially)
-    this.createLabels();
+    // Regional IDs can coincide with ISO country codes (e.g. district 100).
+    if (useCountryLabels) this.createLabels();
   }
 
   private injectStyles(): void {
@@ -305,21 +313,21 @@ export class CountryLabels {
       }
 
       .country-label.size-medium {
-        font-size: 7px;
+        font-size: 8px;
         font-weight: 500;
         letter-spacing: 1px;
         color: rgba(255, 255, 255, 0.9);
       }
 
       .country-label.size-small {
-        font-size: 6px;
+        font-size: 8px;
         font-weight: 500;
         letter-spacing: 0.5px;
         color: rgba(255, 255, 255, 0.8);
       }
 
       .country-label.size-tiny {
-        font-size: 5px;
+        font-size: 8px;
         letter-spacing: 0.2px;
         color: rgba(255, 255, 255, 0.7);
       }
@@ -329,7 +337,7 @@ export class CountryLabels {
         visibility: hidden;
       }
 
-      .country-label.dense-label {
+      .country-label.custom-label {
         font-size: 10px;
         line-height: 1.2;
       }
@@ -476,13 +484,6 @@ export class CountryLabels {
       this.updateLabelPosition(labelObject, labelData, this.currentMorph);
     });
 
-    this.dense = this.labels.length > 1500;
-    if (this.dense) {
-      for (const { element } of this.labels) {
-        if (element.classList.contains("custom-label")) element.classList.add("dense-label");
-      }
-    }
-
     // Reapply current style to update visibility
     this.setStyle(this.currentStyle);
   }
@@ -498,7 +499,6 @@ export class CountryLabels {
       this.dataIds.delete(label.country.code);
     });
     this.labels = this.labels.filter((l) => !l.element.classList.contains("custom-label"));
-    this.dense = false;
     for (const label of this.labels) {
       label.object.visible = true;
       if (!label.object.parent) this.labelGroup.add(label.object);
@@ -739,17 +739,28 @@ export class CountryLabels {
   // Stable feature order prevents labels swapping places during a pan.
   private declutter(camera: THREE.Camera): void {
     const { width, height } = this.labelRenderer.getSize();
+    const spotlight = this.currentStyle === "data" && this.dataIds.size === 1;
     const occupied: { x: number; y: number; halfWidth: number }[] = [];
     for (const { object, element, country } of this.labels) {
       object.visible = false;
-      if (element.classList.contains("hidden") || element.style.opacity === "0") continue;
+      if (element.classList.contains("hidden")) continue;
+      // One selected label has no competitors. Keep it attached so a tour can
+      // override zoom fading while the camera moves between countries.
+      if (spotlight) {
+        object.visible = true;
+        continue;
+      }
+      if (element.style.opacity === "0") continue;
       const p = this.worldPos.copy(object.position).project(camera);
       if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1) continue;
       const x = p.x * width * 0.5;
       const y = p.y * height * 0.5;
-      // Estimate uppercase text at 10 px, avoiding reads that force layout.
-      const halfWidth = 6 + 4 * country.name.length;
+      // Estimate uppercase text at 8–10 px, avoiding reads that force layout.
+      const halfWidth = 5 + 4 * country.name.length;
       if (Math.abs(x) + halfWidth > width / 2 || Math.abs(y) + 10 > height / 2) continue;
+      // Leave space for up to four toolbar buttons without forcing layout
+      // reads in the render loop (x and y are relative to the map centre).
+      if (this.reserveToolbar && y < -height / 2 + 54 && x + halfWidth > width / 2 - 168) continue;
       if (
         occupied.some(
           (box) => Math.abs(box.y - y) < 21 && Math.abs(box.x - x) < box.halfWidth + halfWidth,
@@ -769,7 +780,7 @@ export class CountryLabels {
 
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     if (this.currentStyle === "none") return;
-    if (this.dense) this.declutter(camera);
+    this.declutter(camera);
     this.labelRenderer.render(scene, camera);
   }
 

@@ -14,7 +14,7 @@ export interface Economy {
 
 // Build-time label placement. Select an interior point along a wide horizontal
 // slice. A bounding box can put the pin in the sea for islands and crescents.
-function labelPoint(f: Feature): [number, number] {
+export function labelPoint(f: Feature): [number, number] {
   const geo = f.geometry;
   if (geo.type !== "MultiPolygon" && geo.type !== "Polygon")
     throw Error("Missing country geometry");

@@ -1,5 +1,29 @@
 export const stories = [
   {
+    id: "network",
+    height: 680,
+    category: "Logistics",
+    title: "The next hub",
+    teaser: "Which hub reaches the most new orders?",
+    note: "664 sample orders · Great-circle distances",
+  },
+  {
+    id: "waves",
+    height: 680,
+    category: "Science",
+    title: "Race the ripples",
+    teaser: "How far apart do two signals arrive?",
+    note: "Illustrative surface waves · Constant speeds",
+  },
+  {
+    id: "divide",
+    height: 680,
+    category: "Connectivity",
+    title: "The digital divide",
+    teaser: "Who brought the most people online?",
+    note: "World Bank · Circles show the ten largest gains",
+  },
+  {
     id: "carbon",
     height: 680,
     category: "Climate",

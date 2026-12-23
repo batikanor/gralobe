@@ -8,7 +8,7 @@ test("the carbon map ranks, picks countries on both projections and shares a vie
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/examples/");
   const links = page.locator(".story-link");
-  await expect(links).toHaveCount(6);
+  await expect(links).toHaveCount(9);
   await links.filter({ hasText: "Carbon in context" }).click();
   await expect(page.locator("#viewer")).toHaveAttribute("data-ready", "true", { timeout: 15000 });
   const amount = page.locator("#reading strong");
