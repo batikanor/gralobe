@@ -30,7 +30,7 @@ function injectGlobalStyles(): void {
       bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 850;
+      z-index: 55;
       display: flex;
       gap: 6px;
       max-width: calc(100% - 24px);

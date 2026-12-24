@@ -68,6 +68,7 @@ test("twenty independently addressable scenes, copyable source, quiz and gallery
 });
 
 test("autoplay can pause, replay a chapter, and resume the full sequence", async ({ page }) => {
+  test.setTimeout(120000);
   await page.goto("/");
   await expect(page.locator("#orb canvas")).toBeVisible({ timeout: 15000 });
   const play = page.locator("#play");
@@ -75,11 +76,13 @@ test("autoplay can pause, replay a chapter, and resume the full sequence", async
   await play.click();
   await expect(play).toHaveAccessibleName("Play all scenes");
   await page.locator("[data-scene=unfold]").click();
-  await expect(play).toHaveAccessibleName("Play all scenes", { timeout: 12000 });
+  // The player limits each frame's time step, so slow software rendering
+  // plays the same scene over a longer time.
+  await expect(play).toHaveAccessibleName("Play all scenes", { timeout: 45000 });
   await expect(page.locator("#line")).toHaveText("globe.toFlat()");
   await play.click();
   await expect(page.locator("[data-scene=spotlight]")).toHaveAttribute("aria-pressed", "true", {
-    timeout: 7000,
+    timeout: 30000,
   });
 });
 

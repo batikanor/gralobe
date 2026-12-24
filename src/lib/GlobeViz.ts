@@ -456,7 +456,7 @@ export class GlobeViz implements GlobeVizAPI {
 
       // Create globe with shaders
       await this.createGlobe();
-      if (this.isDestroyed) return;
+      if (this.isDestroyed || !this.scene) return;
       this.createStars();
       if (this.config.effects.atmosphere) {
         this.createAtmosphere();
@@ -727,6 +727,9 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   private createAtmosphere(): void {
+    // Guard against destroyed instance (race condition with React Strict Mode)
+    if (this.isDestroyed || !this.scene) return;
+
     const atmosGeometry = new THREE.PlaneGeometry(
       Math.PI * 2 * SPHERE_RADIUS * 1.15,
       Math.PI * SPHERE_RADIUS * 1.15,
@@ -752,6 +755,9 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   private createStars(): void {
+    // Guard against destroyed instance (race condition with React Strict Mode)
+    if (this.isDestroyed || !this.scene) return;
+
     const starCount = 3000;
     const starsGeo = new THREE.BufferGeometry();
     const positions = new Float32Array(starCount * 3);
@@ -830,7 +836,7 @@ export class GlobeViz implements GlobeVizAPI {
           align-items: center !important;
           justify-content: center !important;
           cursor: pointer !important;
-          z-index: 1002 !important;
+          z-index: 95 !important;
           backdrop-filter: blur(4px) !important;
           -webkit-backdrop-filter: blur(4px) !important;
           transition: all 0.2s ease !important;
@@ -864,7 +870,7 @@ export class GlobeViz implements GlobeVizAPI {
           display: flex !important;
           flex-direction: column !important;
           gap: 6px !important;
-          z-index: 1001 !important;
+          z-index: 90 !important;
           transition: opacity 0.2s ease, transform 0.2s ease !important;
           pointer-events: none !important;
           opacity: 0 !important;
@@ -913,7 +919,7 @@ export class GlobeViz implements GlobeVizAPI {
           top: 50px !important; /* Align with top of toolbar */
           right: 100px !important; /* To the left of the toolbar */
           width: 160px !important;
-          z-index: 1000 !important;
+          z-index: 70 !important;
           
           --background-color: ${ember.panel} !important;
           --text-color: ${ember.text} !important;
@@ -2402,7 +2408,7 @@ export class GlobeViz implements GlobeVizAPI {
       position: "absolute",
       display: "none",
       pointerEvents: "none",
-      zIndex: "1000",
+      zIndex: "60",
       padding: "8px 12px",
       borderRadius: "6px",
       fontSize: "12px",
@@ -3928,7 +3934,7 @@ export class GlobeViz implements GlobeVizAPI {
           fontSize: "12px",
           lineHeight: "1.5",
           maxWidth: "250px",
-          zIndex: "100000",
+          zIndex: "99",
           border: `1px solid ${ember.line}`,
           boxShadow: "0 8px 32px rgba(0,0,0,0.8)",
           pointerEvents: "none",

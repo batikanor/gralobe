@@ -41,7 +41,7 @@ function injectGlobalStyles(): void {
       color: ${ember.text};
       overflow-wrap: anywhere;
       font-family: ${uiFont};
-      z-index: 900;
+      z-index: 58;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;

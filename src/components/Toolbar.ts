@@ -32,7 +32,7 @@ function injectGlobalStyles(): void {
       right: 12px;
       display: flex;
       gap: 8px;
-      z-index: 100;
+      z-index: 50;
       pointer-events: auto;
     }
 

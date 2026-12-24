@@ -31,7 +31,7 @@ function injectGlobalStyles(): void {
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 1100;
+      z-index: 97;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;

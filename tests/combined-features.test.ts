@@ -188,3 +188,64 @@ test("double click opens and resets country profile; search works after flat pro
   await canvas.click({ position: { x: 360, y: 250 } });
   await expect(page.locator(".gralobe-trend-title")).toHaveText("Norway");
 });
+
+test("every control stays within the documented z-index range", async ({ page }) => {
+  // Collect the outermost layers only. A layer nested in another one cannot
+  // compete with the host page.
+  const layers = () =>
+    page.evaluate(() => {
+      const found: Record<string, number> = {};
+      const visit = (element: Element) => {
+        const { position, zIndex } = getComputedStyle(element);
+        if (position !== "static" && zIndex !== "auto") {
+          found[element.className || element.id || element.tagName] = Number(zIndex);
+          return;
+        }
+        for (const child of element.children) visit(child);
+      };
+      for (const child of document.querySelector("#globe")?.children ?? []) visit(child);
+      return found;
+    });
+
+  await page.locator("#globe > canvas").click({ position: { x: 360, y: 250 } });
+  await expect(page.locator(".gralobe-trend")).toHaveClass(/visible/);
+  const map = await layers();
+  // The chart is created the first time it opens.
+  await page.getByTestId("toolbar-chart").click();
+  await expect(page.locator(".gralobe-chart-panel")).toHaveClass(/visible/);
+  const all = { ...map, ...(await layers()) };
+
+  const names = Object.keys(all).join(" ");
+  for (const name of ["toolbar", "search", "watchlist", "trend", "help-overlay", "chart-panel"]) {
+    expect(names).toContain(`gralobe-${name}`);
+  }
+  for (const [name, layer] of Object.entries(all)) {
+    expect(layer, name).toBeGreaterThanOrEqual(5);
+    expect(layer, name).toBeLessThanOrEqual(99);
+  }
+});
+
+test("a map destroyed while it is still loading stops without errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  // React Strict Mode mounts, unmounts and mounts again before loading ends.
+  await page.evaluate(async () => {
+    const state = window as any;
+    const Globe = state.globe.constructor;
+    state.globe.destroy();
+    const options = { topology: { url: "/tests/fixtures/countries.json" } };
+    for (const delay of [0, 20, 100]) {
+      const discarded = new Globe("#globe", options);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      discarded.destroy();
+    }
+    state.globe = new Globe("#globe", options);
+    await state.globe.ready;
+  });
+  await expect(page.locator("#globe > canvas")).toHaveCount(1);
+  await expect(page.locator("#globe .gralobe-toolbar")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

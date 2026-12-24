@@ -49,7 +49,7 @@ function injectGlobalStyles(): void {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 60;
+      z-index: 45;
     }
     .gralobe-chart-panel.visible { opacity: 1; pointer-events: auto; }
 

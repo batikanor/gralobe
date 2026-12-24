@@ -28,7 +28,7 @@ function injectGlobalStyles(): void {
       position: absolute;
       top: 12px;
       left: 12px;
-      z-index: 850;
+      z-index: 55;
       font-family: ${uiFont};
       width: 190px;
       max-width: calc(100% - 24px);
