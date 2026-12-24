@@ -166,19 +166,56 @@ export declare class GlobeViz implements GlobeVizAPI {
     private markerLayer;
     private toolbar;
     private dataGrid;
+    private countryProfile;
+    private chartPanel;
+    /**
+     * Palette slot per country id. Colour follows the *entity*, so unchecking one
+     * country in the chart never repaints the others; a freed slot is reused by
+     * the next country selected.
+     */
+    private chartColorSlots;
+    private chartSelection;
+    private trendPanel;
+    private helpManual;
+    private searchBar;
+    private watchlistStrip;
+    private pinnedCountries;
     private textureLoader;
     private dataTexture;
     private morph;
     private currentStatistic;
+    /** Definition behind the values currently painted (built-in or custom). */
+    private currentDefinition;
     private currentValues;
+    private currentPreviousValues;
     private animationId;
+    private nextIdleFrame;
+    private lastDrawnMorph;
+    private lastDrawnOpacity;
+    private invalidateFrame;
     private isDestroyed;
     private urbanPoints;
     private resizeObserver;
+    private visibilityObserver;
+    private timelineData;
+    private timelineSeriesOptions;
+    private timelineSteps;
+    private timelineIndex;
+    private timelinePlaying;
+    private timelineConfig;
+    private timelineTween;
+    private timelineStepHandle;
+    private statsGUIFolder;
+    private metricState;
+    private metricCtrl;
+    private yearState;
+    private yearCtrl;
     private lastContainerWidth;
     private lastContainerHeight;
     private hoverTooltip;
     private currentHoveredFeature;
+    /** Feature id currently zoomed into via double-click, or null when at the default view. */
+    private zoomedFeatureId;
     private lastHoverTime;
     private readonly HOVER_THROTTLE_MS;
     /** Promise that resolves when fully initialized */
@@ -200,20 +237,109 @@ export declare class GlobeViz implements GlobeVizAPI {
     private handleResize;
     private handleFullscreenChange;
     private animate;
-    toGlobe(): void;
+    private cancelNavigation;
+    toGlobe(focus?: [number, number]): void;
     toFlat(): void;
     /**
      * Setup mouse interactions (Click to Zoom, Hover, etc.)
      */
     private setupInteraction;
     /**
+     * Zoom the camera in to fit a single country/region, in either flat or
+     * globe mode. Hover keeps working normally at any zoom level since
+     * `handleHover`/`latLonFromEvent` don't depend on camera distance.
+     */
+    private zoomToCountry;
+    /** Revert from a double-click country zoom back to the default full view. */
+    private resetCountryZoom;
+    /**
+     * Build and display the profile panel for one country: every loaded metric
+     * at the selected year, each with its trend sparkline and world rank.
+     */
+    private showCountryProfile;
+    /** Re-render the profile panel in place when the year or metric changes. */
+    private refreshCountryProfile;
+    /**
+     * For each loaded time series, pull this country's value at the selected
+     * year, rank it against every other country that reported that year, and
+     * collect its full trend for the sparkline.
+     *
+     * Falls back to the single active statistic when no time series is loaded,
+     * so the panel still says something useful in plain-statistic mode.
+     */
+    private buildProfileMetrics;
+    /** Open the chart overlay, creating it on first use. */
+    showChart(): void;
+    /** Close the chart overlay. */
+    hideChart(): void;
+    /**
+     * Show/hide the globe's own chrome (the settings chevron, its category bar,
+     * and the toolbar). The chart overlay covers the canvas, and these float
+     * above it, so they'd otherwise sit on top of the chart.
+     */
+    private setGlobeChromeVisible;
+    private setChartSelection;
+    private chartColorFor;
+    /** Countries that have data in the active series, sorted by name. */
+    private availableChartCountries;
+    /** Rebuild and push the current chart data into the panel. */
+    private renderChart;
+    /** Keep an open chart in sync when the metric or year changes. */
+    private refreshChart;
+    /** Format a value using a statistic definition's own formatter/unit. */
+    private formatWithDefinition;
+    /** Fit the flat-map camera to a lon/lat bounding box (same projection math as `toFlat()`). */
+    private fitCameraToBoundsFlat;
+    private focusRegion;
+    /**
+     * Move the globe-mode camera to look at a lon/lat point from close range.
+     * Computes the direction in the globe's local (unrotated) space -- matching
+     * the shader's lat/lon convention -- then applies the mesh's current
+     * rotation, so this works correctly regardless of any prior rotation.
+     */
+    private fitCameraToPointGlobe;
+    /**
      * Create the hover tooltip element
      */
     private createHoverTooltip;
     /**
+     * Convert a mouse event to a lat/lon on the globe/map, handling both flat
+     * (plane-intersection) and globe (sphere-intersection, rotation-aware)
+     * modes. Shared by hover detection and the double-click zoom handler.
+     */
+    private latLonFromEvent;
+    /**
      * Handle hover interactions with throttling for performance
      */
     private handleHover;
+    /**
+     * Identify the country/region clicked at the current mouse position (in
+     * either flat or globe projection) and notify onCountryClick plus the
+     * summary panel, if configured.
+     */
+    private handleFeatureClick;
+    /**
+     * Resolve a display name for a feature id, falling back to the
+     * WORLD_STATISTICS name when the country has no polygon in the loaded
+     * topology (e.g. small nations dropped at 110m border resolution) and
+     * finally to the raw id if truly unknown.
+     */
+    private resolveFeatureDisplayName;
+    /**
+     * Rotate the globe to bring a country's centroid to face the camera.
+     * Used by the search bar and the watchlist strip's "click to fly there".
+     */
+    private focusOnCountry;
+    /**
+     * Pin or unpin a country on the watchlist strip, and keep the trend
+     * panel's pin icon in sync if it's currently showing that same country.
+     */
+    private togglePin;
+    /**
+     * Refresh the watchlist strip with each pinned country's value for the
+     * currently active statistic.
+     */
+    private updateWatchlist;
     /**
      * Mathematical ray-sphere intersection
      * Returns the closest intersection point on the front face of the sphere,
@@ -252,6 +378,54 @@ export declare class GlobeViz implements GlobeVizAPI {
     setMorph(value: number): void;
     getMorph(): number;
     setStatistic(idOrData: string | StatisticData): void;
+    /**
+     * Repaint the choropleth (data texture, legend, active labels) for a given
+     * set of country values. Shared by `setStatistic` and timeline playback
+     * (which calls this repeatedly with blended values between two steps).
+     */
+    private normalizeValues;
+    private paintValues;
+    /**
+     * Load a single time series (one statistic sampled across steps). Frame
+     * labels (typically years) are sorted numerically when possible, otherwise
+     * alphabetically. Jumps to the first step and, if the GUI is enabled,
+     * reveals a Year dropdown in the "Data" panel next to Metric.
+     */
+    setTimeSeries(data: TimeSeriesData): void;
+    /**
+     * Load several alternative time series the user can switch between from
+     * the existing "Metric" dropdown (e.g. GDP / CO2 / life expectancy, each
+     * animated across the same years) -- any metric id that has a matching key
+     * here automatically gets a Year dropdown next to it. `initialKey` picks
+     * which one is shown first (defaults to the first key).
+     */
+    setTimeSeriesOptions(options: TimeSeriesOptions, initialKey?: string): void;
+    private normalizeTimeSeries;
+    /** Metric dropdown handler: route to time-series mode if this id has one, plain stat otherwise. */
+    private selectMetric;
+    private applyTimeSeries;
+    private getTimelineFrameValues;
+    private applyTimelineStep;
+    private advanceTimeline;
+    playTimeline(config?: TimelineConfig): void;
+    pauseTimeline(): void;
+    stopTimeline(): void;
+    setTimelineStep(index: number): void;
+    getTimelineState(): {
+        steps: string[];
+        currentIndex: number;
+        playing: boolean;
+    } | null;
+    /**
+     * Reflect the current statistic/timeline state onto the "Data" GUI panel:
+     * the Metric dropdown's displayed value, and whether/what the Year
+     * dropdown next to it shows. No-op if the GUI hasn't been built (only
+     * relevant when `showControls`/`showDebug` is on).
+     */
+    private syncStatsGUI;
+    /** lil-gui's `.options()` replaces the controller, so a changed year list is
+     * simplest handled by destroying and re-adding rather than mutating in place. */
+    private rebuildYearControl;
     setLabels(style: LabelStyle): void;
     /**
      * Add custom labels for cities, states, or any geographic points
@@ -319,6 +493,28 @@ export declare interface GlobeVizAPI {
     getMorph(): number;
     /** Change the displayed statistic */
     setStatistic(id: string | StatisticData): void;
+    /** Load a single time series (one statistic sampled across multiple steps/years) */
+    setTimeSeries(data: TimeSeriesData): void;
+    /** Load several time series the user can switch between via a data dropdown */
+    setTimeSeriesOptions(options: TimeSeriesOptions, initialKey?: string): void;
+    /** Start (or resume) timeline playback, optionally overriding fps/loop/interpolate */
+    playTimeline(config?: TimelineConfig): void;
+    /** Pause timeline playback, keeping the current step */
+    pauseTimeline(): void;
+    /** Pause and jump back to the first step */
+    stopTimeline(): void;
+    /** Jump to a specific step index, blending into it */
+    setTimelineStep(index: number): void;
+    /** Current timeline steps/index/playing state, or null if no time series is loaded */
+    getTimelineState(): {
+        steps: string[];
+        currentIndex: number;
+        playing: boolean;
+    } | null;
+    /** Open the line/bar chart overlay for comparing selected countries */
+    showChart(): void;
+    /** Close the chart overlay */
+    hideChart(): void;
     /** Change label style */
     setLabels(style: LabelStyle): void;
     /** Change texture */
@@ -426,11 +622,19 @@ export declare interface GlobeVizConfig {
      * @default false
      */
     autoRotate?: boolean;
+    /** Suspend drawing while the container is off screen. Defaults to false. */
+    pauseOffscreen?: boolean;
+    /** Limit background effects while the camera and data are still. 0 leaves rendering uncapped. */
+    idleFrameRate?: number;
     /**
      * Initial view: 'globe' or 'flat'
      * @default 'globe'
      */
     initialView?: "globe" | "flat";
+    /** Start the globe close to [longitude, latitude], without a fly-in animation. */
+    initialGlobeFocus?: [number, number];
+    /** Magnification of the regional view set by initialGlobeFocus. Defaults to 1. */
+    initialGlobeZoom?: number;
     /**
      * Show debug control panel (lil-gui)
      * @default false
@@ -442,8 +646,8 @@ export declare interface GlobeVizConfig {
      */
     enableShortcuts?: boolean;
     /**
-     * Show library toolbar (Fullscreen, Data Grid)
-     * @default false
+     * Show the bottom-right projection and fullscreen controls. Overrides showControls.
+     * @default true
      */
     showToolbar?: boolean;
     /**
@@ -455,6 +659,34 @@ export declare interface GlobeVizConfig {
      * @default true
      */
     showLegend?: boolean;
+    /**
+     * Show a year-over-year trend panel docked at the top of the map.
+     * Populated when a country/region is clicked: shows the current value
+     * and, if `previousValues` was supplied for the active statistic, whether
+     * it went up, down, or stayed flat since then.
+     * @default false
+     */
+    showTrend?: boolean;
+    /**
+     * Show a search box (top-left) to jump straight to a country by name
+     * instead of dragging to find it.
+     * @default false
+     */
+    showSearch?: boolean;
+    /**
+     * Show a pinned-countries strip docked to the bottom of the map. Pin a
+     * country from its trend panel to keep it visible there, showing its
+     * value for whichever statistic is currently active.
+     * @default false
+     */
+    showWatchlist?: boolean;
+    /**
+     * Show a "?" help button (in the toolbar) that opens an in-app manual
+     * explaining controls, data options, and tips for best results.
+     * Only rendered when `showToolbar` (or the deprecated `showControls`) is also enabled.
+     * @default true
+     */
+    showHelp?: boolean;
     /**
      * Visual effects configuration
      */
@@ -587,6 +819,13 @@ export declare interface StatisticData {
      * @example { "840": 85, "156": 68 } // USA: 85, China: 68
      */
     values: Map<string, number> | Record<string, number>;
+    /**
+     * Optional prior-period values (e.g. the same statistic one year earlier),
+     * keyed the same way as `values`. When provided, clicking a country shows
+     * whether its value increased, decreased, or stayed flat since then.
+     * Omit if you don't have a real baseline to compare against.
+     */
+    previousValues?: Map<string, number> | Record<string, number>;
 }
 
 /**
@@ -643,6 +882,57 @@ export declare interface StatisticDefinition {
  * Available texture presets for the globe
  */
 export declare type TexturePreset = "satellite" | "natural" | "dark" | "light" | "night" | "topographic" | "day" | "bathymetry" | "atlas";
+
+/**
+ * Playback configuration for `GlobeViz.playTimeline`.
+ */
+export declare interface TimelineConfig {
+    /** Steps advanced per second while playing. @default 1 */
+    fps?: number;
+    /** Loop back to the first step after the last. @default true */
+    loop?: boolean;
+    /** Smoothly blend country colors between steps instead of hard-cutting. @default true */
+    interpolate?: boolean;
+    /** Duration in ms of the blend between two steps, when `interpolate` is true. @default 850 */
+    transitionMs?: number;
+    /** Called each time the active step changes (including while scrubbing). */
+    onStep?: (step: string, index: number) => void;
+}
+
+/**
+ * A statistic sampled at multiple points in time (e.g. one frame per year),
+ * for time-lapse playback via `GlobeViz.setTimeSeries` / `playTimeline`.
+ *
+ * @example
+ * const co2ByDecade: TimeSeriesData = {
+ *   definition: { id: 'co2', name: 'CO2 Emissions', unit: 't/capita', ... },
+ *   frames: {
+ *     '1990': { '840': 19.3, '156': 2.1 },
+ *     '2000': { '840': 20.0, '156': 2.7 },
+ *     '2010': { '840': 17.6, '156': 6.2 },
+ *     '2020': { '840': 14.4, '156': 8.0 },
+ *   },
+ * };
+ */
+export declare interface TimeSeriesData {
+    /** The statistic definition shared across all frames (color scale, domain, unit, etc). */
+    definition: StatisticDefinition;
+    /**
+     * Country values for each step, keyed by step label (typically a year, but
+     * any string works — labels are sorted numerically when they parse as
+     * numbers, otherwise alphabetically). Each frame accepts a Map or plain object.
+     */
+    frames: Record<string, Map<string, number> | Record<string, number>>;
+}
+
+/**
+ * A set of alternative time series a user can switch between via a dropdown
+ * (e.g. GDP per capita / CO2 / life expectancy, each animated across the same
+ * years), for `GlobeViz.setTimeSeriesOptions`. Keyed by a stable id used only
+ * to identify the option; each value's own `definition.name` is what's shown
+ * in the dropdown.
+ */
+export declare type TimeSeriesOptions = Record<string, TimeSeriesData>;
 
 /**
  * ISO 3166-1 country code mappings
