@@ -13,8 +13,10 @@ An interactive globe for your website that colors countries by data and unfolds 
 ## Install
 
 ```bash
-npm install gralobe three
+npm install gralobe
 ```
+
+This also installs [three.js](https://threejs.org/), which draws the globe.
 
 ## Your first globe
 
@@ -52,6 +54,9 @@ npx vite
 This is the globe in the picture above. Drag to turn it, scroll to zoom, point
 at a country to see its value, and press **G** to unfold the map. In your own
 project, give the container a height and use the same `import`.
+
+The Earth image and the country borders load from other websites. You can also
+[serve them yourself](#files-from-other-websites).
 
 ## What else it can do
 
@@ -249,16 +254,49 @@ covers states, districts and other borders of your own.
 
 ## Good to know
 
-- **Files from other servers.** The Earth images, country borders and a small
-  helper for reading them load at runtime from GitHub, jsDelivr, unpkg and
-  Wikimedia. Your visitors' browsers contact those servers. `topology.url`
-  accepts your own border file.
 - **Browsers.** Gralobe needs WebGL 2, which current versions of Chrome, Edge,
   Firefox and Safari have. The automated tests run in Chromium.
 - **Fullscreen.** Where a browser blocks the Fullscreen API, the map fills the
   page instead. In an iframe, add `allowfullscreen`.
 - **Older options.** `showControls` is deprecated. Use `showToolbar`, or
   `showDebug` for the settings panel.
+
+### Files from other websites
+
+By default, your visitors' browsers load the Earth image from
+`raw.githubusercontent.com`, the country borders from `cdn.jsdelivr.net` and
+the topojson-client script from `unpkg.com`. The other Earth images come from
+GitHub, unpkg or Wikimedia.
+
+To serve everything yourself, save
+[the Earth image](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg)
+as `public/earth.jpg`. Then save this as `borders.mjs` and run `node borders.mjs`
+once to write the borders to `public/countries.json`:
+
+```js
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { feature } from "topojson-client";
+
+const world = JSON.parse(readFileSync("node_modules/world-atlas/countries-110m.json", "utf8"));
+mkdirSync("public", { recursive: true });
+writeFileSync("public/countries.json", JSON.stringify(feature(world, world.objects.countries)));
+```
+
+Point Gralobe to both files:
+
+```js
+import { DefaultLoadingManager } from "three";
+import { GlobeViz } from "gralobe";
+
+DefaultLoadingManager.setURLModifier((url) =>
+  url.endsWith("/earth_atmos_2048.jpg") ? "/earth.jpg" : url,
+);
+
+const globe = new GlobeViz("#globe", { topology: { url: "/countries.json" } });
+```
+
+This covers the default `satellite` image. For another `texture`, add its file
+the same way.
 
 ### Layers
 
