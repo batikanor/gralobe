@@ -144,7 +144,7 @@ describe.each(["110m", "50m"])("Data on the world map %s", (detail) => {
   });
 
   test("Kosovo is found by the codes that are in use for it", () => {
-    for (const key of ["XK", "XKX", "XKK", "983", "Kosovo"])
+    for (const key of ["XK", "XKX", "XKK", "383", "983", "Kosovo"])
       expect(renderer.resolveValues({ [key]: 1 }).values, key).toEqual({ Kosovo: 1 });
   });
 
