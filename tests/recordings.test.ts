@@ -49,8 +49,8 @@ test("a GIF shows the globe and the colors that appear later", async ({ page }) 
       file = blob as Blob;
       return createObjectURL(blob);
     };
-    const recording = globe.recordGif({ duration: 2, fps: 5, width: 600, height: 400 });
-    await new Promise((done) => setTimeout(done, 1000));
+    const recording = globe.recordGif({ duration: 3, fps: 5, width: 600, height: 400 });
+    await new Promise((done) => setTimeout(done, 300));
     globe.setStatistic({ definition, values: { FR: 1 } });
     await recording;
     const decoder = new (window as any).ImageDecoder({
@@ -75,8 +75,8 @@ test("a GIF shows the globe and the colors that appear later", async ({ page }) 
   expect(blue).toBeGreaterThan(red + 60);
   expect(result.last[0]).toBeGreaterThan(result.last[2] + 60);
   // As long as the recording, also when a slow computer captures fewer frames.
-  expect(result.milliseconds).toBeGreaterThan(1700);
-  expect(result.milliseconds).toBeLessThan(4000);
+  expect(result.milliseconds).toBeGreaterThan(2700);
+  expect(result.milliseconds).toBeLessThan(6000);
 });
 
 test("a video shows the globe and has more than one picture", async ({ page }) => {
