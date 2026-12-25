@@ -6,6 +6,7 @@
 node_modules
 dist
 dist-ssr
+dist-try
 *.tsbuildinfo
 playwright-report
 test-results

@@ -773,6 +773,15 @@ export class ChoroplethRenderer {
     return this.computeCentroid(feature);
   }
 
+  /** The borders of all countries as one path. */
+  getBorders(): Path2D {
+    const borders = new Path2D();
+    for (const country of this.countries) {
+      borders.addPath(((country as any).path as Path2D | undefined) ?? this.createPath(country));
+    }
+    return borders;
+  }
+
   /** Outline, name and main landmass of one region, looked up by id or name. */
   getRegion(idOrName: string): {
     id: string;

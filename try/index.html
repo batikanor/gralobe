@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Try the gralobe draft</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <div id="map" aria-label="Globe"></div>
+      <section aria-label="Controls">
+        <p id="code" aria-live="polite"><span>Runs now</span><code>Loading the globe…</code></p>
+        <div class="row" id="countries" role="group" aria-label="Countries"></div>
+        <div class="row">
+          <button id="tour" class="main" disabled>Start the tour</button>
+          <button id="clear" disabled>Clear</button>
+        </div>
+        <fieldset disabled>
+          <legend>Extras from the homepage</legend>
+          <label><input type="checkbox" name="borders" checked /> Thin borders</label>
+          <label><input type="checkbox" name="cityLights" checked /> City lights</label>
+          <label><input type="checkbox" name="halo" checked /> Soft glow</label>
+          <label><input type="checkbox" name="turning" checked /> Slow turning</label>
+        </fieldset>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

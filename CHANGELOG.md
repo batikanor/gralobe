@@ -6,6 +6,13 @@
   the map to it. `clearHighlight` removes it.
 - `tour` visits several countries in order. `stopTour` ends it.
 - `focusCountry` moves the camera to a country.
+- `effects.borders` draws thin borders around every country.
+- `effects.halo` surrounds the globe with a soft light, in `effects.haloColor`.
+- `effects.cityLights` now shows city lights. The option had no effect before.
+  The lights are an extra image, which loads only when they are switched on.
+- `autoRotateSpeed` sets the speed of the auto-rotation, also as the second
+  argument of `setAutoRotate`. The globe now turns equally fast on every screen
+  and holds still while the camera moves to a country.
 
 ## 1.1.0
 

@@ -304,6 +304,9 @@ uniform vec2 uHighlightWeights;
 uniform vec3 uHighlightColor;
 uniform float uHighlight;
 uniform float uHighlightDim;
+uniform float uBorders;
+uniform float uHalo;
+uniform vec3 uHaloColor;
 
 varying vec2 vUv;
 varying vec3 vNormal;
@@ -480,6 +483,21 @@ void main() {
         color += uGlowColor * edgePulse * 0.4 * uGlowPulse * uMorph;
     }
 
+    // Quiet the rest of the map around a highlight without hiding its geography.
+    if (uHighlight > 0.001) {
+        float level = dot(color, vec3(0.299, 0.587, 0.114));
+        vec3 quiet = mix(vec3(0.05, 0.045, 0.042), vec3(0.47, 0.38, 0.31), smoothstep(0.04, 0.85, level));
+        color = mix(color, quiet, uHighlightDim * uHighlight);
+    }
+
+    if (uBorders > 0.001) {
+        float border = texture2D(uHighlightTexture, vUv).b;
+        // Light lines on dark countries, dark lines on light ones.
+        float level = dot(color, vec3(0.299, 0.587, 0.114));
+        vec3 line = mix(vec3(1.0, 0.95, 0.89), vec3(0.13, 0.11, 0.1), smoothstep(0.42, 0.58, level));
+        color = mix(color, line, min(1.0, border * 1.25) * 0.62 * uBorders);
+    }
+
     // Country highlight
     if (uHighlight > 0.001) {
         vec2 mask = texture2D(uHighlightTexture, vUv).rg;
@@ -487,19 +505,26 @@ void main() {
         float inside = dot(smoothstep(0.595, 0.687, mask), uHighlightWeights);
         float outline = dot(smoothstep(0.69, 0.98, mask), uHighlightWeights);
 
-        // Quiet the rest of the map without hiding its geography.
-        float level = dot(color, vec3(0.299, 0.587, 0.114));
-        vec3 quiet = mix(vec3(0.05, 0.045, 0.042), vec3(0.47, 0.38, 0.31), smoothstep(0.04, 0.85, level));
-        color = mix(color, quiet, uHighlightDim * uHighlight);
-
         float terrain = dot(baseColor.rgb, vec3(0.299, 0.587, 0.114));
         color = mix(color, uHighlightColor * (0.8 + 0.4 * terrain), 0.82 * inside);
         color += uHighlightColor * glow * 0.3;
         color += vec3(0.62, 0.66, 0.5) * outline;
+    }
 
+    // City lights shine at night and through a map that a highlight has quieted.
+    if (uCityLights > 0.001) {
+        vec3 night = texture2D(uNightTexture, vUv).rgb;
+        float lit = max(0.0, dot(night, vec3(0.34, 0.58, 0.08)) - 0.072);
+        float dark = max(1.0 - dayFactor, uHighlightDim * uHighlight);
+        color += vec3(1.0, 0.775, 0.455) * lit * 1.15 * dark * uCityLights * uCityLightsIntensity;
+    }
+
+    // Light along the edge of the globe
+    float edge = max(uHighlight, uHalo);
+    if (edge > 0.001) {
         float limb = 1.0 - clamp(vFacing, 0.0, 1.0);
-        vec3 halo = uHighlightColor * (0.4 * pow(limb, 2.25) + 0.6 * pow(limb, 8.0));
-        color += halo * uMorph * uHighlight;
+        vec3 tone = mix(uHaloColor, uHighlightColor, uHighlight * (1.0 - 0.5 * uHalo));
+        color += tone * (0.4 * pow(limb, 2.25) + 0.6 * pow(limb, 8.0)) * uMorph * edge;
     }
 
     gl_FragColor = vec4(color, 1.0);
@@ -560,6 +585,42 @@ void main() {
     vec3 color = mix(innerColor, outerColor, intensity);
 
     gl_FragColor = vec4(color, intensity * 0.6 * uOpacity);
+}
+`;
+
+// Soft light around the globe: a disc that faces the camera from behind the
+// globe and reaches 1.34 times as far as the globe's visible edge.
+export const haloVertexShader = `
+varying vec2 vOffset;
+const float RADIUS = ${SPHERE_RADIUS.toFixed(1)};
+
+void main() {
+    vec3 center = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float dist = max(length(center), RADIUS * 1.01);
+    vec3 toCamera = -center / dist;
+    vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCamera));
+    vec3 up = cross(toCamera, right);
+    // The visible edge of a sphere lies in front of its center.
+    float visible = RADIUS * dist / sqrt(dist * dist - RADIUS * RADIUS);
+    vOffset = position.xy * 1.34;
+    gl_Position = projectionMatrix * vec4(center + (right * vOffset.x + up * vOffset.y) * visible, 1.0);
+}
+`;
+
+export const haloFragmentShader = `
+varying vec2 vOffset;
+uniform vec3 uHaloColor;
+uniform float uMorph;
+
+void main() {
+    float t = (length(vOffset) - 0.98) / 0.36;
+    if (t < 0.0 || t > 1.0) discard;
+    float alpha = t < 0.048 ? mix(0.0, 0.37, t / 0.048)
+        : t < 0.076 ? mix(0.37, 0.22, (t - 0.048) / 0.028)
+        : t < 0.2 ? mix(0.22, 0.114, (t - 0.076) / 0.124)
+        : t < 0.6 ? mix(0.114, 0.031, (t - 0.2) / 0.4)
+        : mix(0.031, 0.0, (t - 0.6) / 0.4);
+    gl_FragColor = vec4(uHaloColor, alpha * smoothstep(0.94, 1.0, uMorph));
 }
 `;
 

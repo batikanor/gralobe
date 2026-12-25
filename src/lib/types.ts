@@ -175,8 +175,14 @@ export interface EffectsConfig {
   atmosphereIntensity?: number;
   /** Show aurora effect */
   aurora?: boolean;
-  /** Show city lights on dark side */
+  /** Show city lights on the dark side, and all around while a highlight dims the map */
   cityLights?: boolean;
+  /** Draw thin borders around every country */
+  borders?: boolean;
+  /** Surround the globe with a soft light */
+  halo?: boolean;
+  /** Color of the soft light. Defaults to the Ember orange. */
+  haloColor?: string;
   /** Ocean specular reflection */
   oceanSpecular?: boolean;
   /** Show lat/lon grid lines */
@@ -349,6 +355,12 @@ export interface GlobeVizConfig {
    * @default false
    */
   autoRotate?: boolean;
+
+  /**
+   * Speed of the auto-rotation in degrees per second. Negative values turn the other way.
+   * @default 7
+   */
+  autoRotateSpeed?: number;
 
   /** Suspend drawing while the container is off screen. Defaults to false. */
   pauseOffscreen?: boolean;

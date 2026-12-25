@@ -268,8 +268,9 @@ const globe = new GlobeViz('#container', {
   // Suspend rendering outside the viewport. The gallery enables this.
   pauseOffscreen: false,
 
-  // Enable auto-rotation
+  // Enable auto-rotation, in degrees per second
   autoRotate: false,
+  autoRotateSpeed: 7,
 
   // Show control panel (lil-gui) - Now a modular Category Bar in top-right
   showControls: true,
@@ -288,6 +289,10 @@ const globe = new GlobeViz('#container', {
     cloudOpacity: 0.6,
     gridLines: false,
     starTwinkle: true,
+    borders: false,    // thin borders around every country
+    cityLights: false, // on the dark side, and all around a highlight
+    halo: false,       // soft light around the globe
+    haloColor: '#fa7431',
   },
 
   // Callbacks
@@ -403,6 +408,10 @@ globe.setEffects({
   atmosphereIntensity: 0.8,
   gridLines: true,
 });
+
+// The look of gralobe.maptheory.org
+globe.setEffects({ borders: true, cityLights: true, halo: true });
+globe.setAutoRotate(true, 2);
 ```
 
 ### Export
@@ -434,6 +443,9 @@ globe.setUrbanData([
 ```typescript
 // Enable/disable auto-rotation
 globe.setAutoRotate(true);
+
+// Turn slowly, at 2 degrees per second
+globe.setAutoRotate(true, 2);
 
 // Resize
 globe.resize(800, 600);

@@ -5,7 +5,10 @@ import { ember, uiFont } from "../lib/ember";
 const MASK_WIDTH = 4096;
 const MASK_HEIGHT = 2048;
 const FADE_SECONDS = 0.6;
-/** One color channel per country, so two can cross-fade within one texture. */
+/**
+ * One color channel per country, so two can cross-fade within one texture.
+ * The blue channel holds the borders of all countries.
+ */
 const CHANNELS = [
   { fill: "#b00000", line: "#ff0000", rest: "#00ffff" },
   { fill: "#00b000", line: "#00ff00", rest: "#ff00ff" },
@@ -43,8 +46,10 @@ export class CountryHighlight {
     uHighlightColor: { value: new THREE.Color() },
     uHighlight: { value: 0 },
     uHighlightDim: { value: 0 },
+    uBorders: { value: 0 },
   };
   private mask: CanvasRenderingContext2D | null = null;
+  private hasBorders = false;
   private overlay: HTMLDivElement | null = null;
   private pen: CanvasRenderingContext2D | null = null;
   private callouts: (Callout | null)[] = [null, null];
@@ -120,7 +125,25 @@ export class CountryHighlight {
     this.onChange();
   }
 
-  private paintMask(slot: number, path: Path2D): void {
+  /** Show or hide the borders. They are painted once, when first needed. */
+  setBorders(visible: boolean, getPath: () => Path2D): void {
+    if (visible && !this.hasBorders) {
+      const pen = this.openMask();
+      pen.save();
+      pen.globalCompositeOperation = "lighten";
+      pen.lineJoin = "round";
+      pen.lineWidth = 1.6;
+      pen.strokeStyle = "#0000ff";
+      pen.stroke(getPath());
+      pen.restore();
+      this.uniforms.uHighlightTexture.value!.needsUpdate = true;
+      this.hasBorders = true;
+    }
+    this.uniforms.uBorders.value = visible ? 1 : 0;
+    this.onChange();
+  }
+
+  private openMask(): CanvasRenderingContext2D {
     if (!this.mask) {
       const canvas = document.createElement("canvas");
       canvas.width = MASK_WIDTH;
@@ -129,7 +152,11 @@ export class CountryHighlight {
       this.mask.fillRect(0, 0, MASK_WIDTH, MASK_HEIGHT);
       this.uniforms.uHighlightTexture.value = new THREE.CanvasTexture(canvas);
     }
-    const pen = this.mask;
+    return this.mask;
+  }
+
+  private paintMask(slot: number, path: Path2D): void {
+    const pen = this.openMask();
     const { fill, line, rest } = CHANNELS[slot];
     pen.save();
     pen.globalCompositeOperation = "multiply";
@@ -278,7 +305,7 @@ export class CountryHighlight {
     if (this.still.matches) return;
     const phase = ((performance.now() / 1000) % 1.5) / 1.5;
     pen.globalAlpha *= 1 - phase;
-    pen.lineWidth = 1.3;
+    pen.lineWidth = 1.6;
     pen.strokeStyle = this.color;
     pen.beginPath();
     pen.arc(x, y, scale * (6 + phase * 14), 0, Math.PI * 2);

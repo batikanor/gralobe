@@ -34,6 +34,8 @@ import {
   atmosphereFragmentShader,
   atmosphereVertexShader,
   fragmentShader,
+  haloFragmentShader,
+  haloVertexShader,
   SPHERE_RADIUS,
   starFragmentShader,
   starVertexShader,
@@ -116,7 +118,7 @@ export interface GlobeVizAPI {
   /** Change texture */
   setTexture(preset: TexturePreset): void;
   /** Enable/disable auto-rotation */
-  setAutoRotate(enabled: boolean): void;
+  setAutoRotate(enabled: boolean, degreesPerSecond?: number): void;
   /** Take a screenshot */
   screenshot(options?: ExportOptions): void;
   /** Record a GIF animation */
@@ -175,6 +177,7 @@ const DEFAULT_CONFIG: Required<
   labels: "data",
   statistic: "lifeExpectancy",
   autoRotate: false,
+  autoRotateSpeed: 7,
   pauseOffscreen: false,
   idleFrameRate: 0,
   initialView: "globe",
@@ -196,6 +199,9 @@ const DEFAULT_CONFIG: Required<
     starTwinkle: true,
     aurora: false,
     cityLights: false,
+    borders: false,
+    halo: false,
+    haloColor: ember.halo,
     oceanSpecular: false,
     gridLines: false,
     gridOpacity: 0.5,
@@ -273,6 +279,8 @@ export class GlobeViz implements GlobeVizAPI {
   private globe: THREE.Mesh | null = null;
   private material: THREE.ShaderMaterial | null = null;
   private atmosphere: THREE.Mesh | null = null;
+  private halo: THREE.Mesh | null = null;
+  private lastTurn = 0;
   private stars: THREE.Points | null = null;
 
   // Helper components
@@ -527,6 +535,9 @@ export class GlobeViz implements GlobeVizAPI {
       await this.choropleth.waitForLoad();
       if (this.isDestroyed) return;
 
+      const { borders, cityLights, halo, haloColor } = this.config.effects;
+      this.setEffects({ borders, cityLights, halo, haloColor });
+
       // Auto-label custom topology (e.g. for districts, counties)
       const featureLabels = this.choropleth.getFeatureLabels();
       if (featureLabels.length > 0) {
@@ -753,6 +764,8 @@ export class GlobeViz implements GlobeVizAPI {
         uBlueprint: { value: this.config.effects.blueprintMode ? 1 : 0 },
         uGlowPulse: { value: this.config.effects.glowPulse ? 1 : 0 },
         uGlowColor: { value: new THREE.Color(0x4488ff) },
+        uHalo: { value: 0 },
+        uHaloColor: { value: new THREE.Color() },
         ...this.countryHighlight.uniforms,
       },
       side: THREE.DoubleSide,
@@ -789,6 +802,48 @@ export class GlobeViz implements GlobeVizAPI {
 
     this.atmosphere = new THREE.Mesh(atmosGeometry, atmosMaterial);
     this.scene.add(this.atmosphere);
+  }
+
+  private setHalo(visible: boolean, color: string): void {
+    if (!this.material || !this.scene) return;
+    const uniforms = this.material.uniforms;
+    // The globe's shaders write display values, not linear ones.
+    uniforms.uHaloColor.value.set(color).convertLinearToSRGB();
+    uniforms.uHalo.value = visible ? 1 : 0;
+    if (visible && !this.halo) {
+      this.halo = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          vertexShader: haloVertexShader,
+          fragmentShader: haloFragmentShader,
+          uniforms: { uMorph: uniforms.uMorph, uHaloColor: uniforms.uHaloColor },
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
+      this.halo.frustumCulled = false;
+      this.scene.add(this.halo);
+    }
+    if (this.halo) this.halo.visible = visible;
+  }
+
+  /** The lights are an extra image, so load it only when someone wants them. */
+  private async setCityLights(visible: boolean): Promise<void> {
+    if (!this.material) return;
+    const { uNightTexture, uCityLights } = this.material.uniforms;
+    uCityLights.value = visible ? 1 : 0;
+    if (!visible || uNightTexture.value) return;
+    try {
+      const lights = await this.loadTextureSource(TEXTURE_SOURCES.night);
+      if (this.isDestroyed || uNightTexture.value) {
+        lights.dispose();
+        return;
+      }
+      uNightTexture.value = lights;
+      this.invalidateFrame();
+    } catch (error) {
+      console.warn("Gralobe could not load the city lights:", error);
+    }
   }
 
   private createStars(): void {
@@ -1319,7 +1374,7 @@ export class GlobeViz implements GlobeVizAPI {
       .add(fx, "cityLights")
       .name("City Lights")
       .onChange((v: boolean) => {
-        if (this.material) this.material.uniforms.uCityLights.value = v ? 1 : 0;
+        void this.setCityLights(v);
       });
     lightFolder
       .add(fx, "oceanSpecular")
@@ -1541,8 +1596,12 @@ export class GlobeViz implements GlobeVizAPI {
     }
 
     // Auto rotation
-    if (this.config.autoRotate && this.globe) {
-      this.globe.rotation.y += 0.002 * this.morph;
+    // Hold still during a camera move, which aims at where a country is now.
+    const elapsed = Math.min(0.1, time - this.lastTurn);
+    this.lastTurn = time;
+    if (this.config.autoRotate && this.globe && !this.cameraFlight) {
+      const turn = THREE.MathUtils.degToRad(this.config.autoRotateSpeed ?? 7);
+      this.globe.rotation.y += turn * elapsed * this.morph;
     }
 
     // Update labels
@@ -3670,8 +3729,10 @@ export class GlobeViz implements GlobeVizAPI {
     return updatedSvg;
   }
 
-  setAutoRotate(enabled: boolean): void {
+  setAutoRotate(enabled: boolean, degreesPerSecond?: number): void {
     this.config.autoRotate = enabled;
+    if (degreesPerSecond !== undefined) this.config.autoRotateSpeed = degreesPerSecond;
+    this.invalidateFrame();
   }
 
   screenshot(options?: ExportOptions): void {
@@ -3743,6 +3804,16 @@ export class GlobeViz implements GlobeVizAPI {
     if (effects.gridOpacity !== undefined) {
       this.material.uniforms.uGridOpacity.value = effects.gridOpacity;
     }
+    if (effects.cityLights !== undefined) void this.setCityLights(effects.cityLights);
+    if (effects.borders !== undefined && this.choropleth) {
+      const map = this.choropleth;
+      this.countryHighlight?.setBorders(effects.borders, () => map.getBorders());
+    }
+    if (effects.halo !== undefined || effects.haloColor !== undefined) {
+      const { halo = false, haloColor = ember.halo } = this.config.effects;
+      this.setHalo(halo, haloColor);
+    }
+    this.invalidateFrame();
     if (effects.glowPulse !== undefined) {
       this.material.uniforms.uGlowPulse.value = effects.glowPulse ? 1 : 0;
     }
@@ -4036,6 +4107,9 @@ export class GlobeViz implements GlobeVizAPI {
     // Dispose Three.js objects
     this.globe?.geometry.dispose();
     (this.globe?.material as THREE.Material)?.dispose();
+    this.halo?.geometry.dispose();
+    (this.halo?.material as THREE.Material)?.dispose();
+    (this.material?.uniforms.uNightTexture.value as THREE.Texture | null)?.dispose();
     this.atmosphere?.geometry.dispose();
     (this.atmosphere?.material as THREE.Material)?.dispose();
     this.stars?.geometry.dispose();
