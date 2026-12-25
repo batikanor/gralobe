@@ -3212,7 +3212,10 @@ export class GlobeViz implements GlobeVizAPI {
     this.timelineTween?.kill();
     this.timelineTween = null;
 
-    if (!animate || !this.timelineConfig.interpolate) {
+    // A blend draws every frame anew. A map that needs several frames for one
+    // drawing would never be complete.
+    const canBlend = this.choropleth?.drawsAtOnce() ?? false;
+    if (!animate || !this.timelineConfig.interpolate || !canBlend) {
       this.paintValues(toValues, definition);
       return;
     }
@@ -3221,7 +3224,8 @@ export class GlobeViz implements GlobeVizAPI {
     const proxy = { t: 0 };
     this.timelineTween = gsap.to(proxy, {
       t: 1,
-      duration: this.timelineConfig.transitionMs / 1000,
+      // Finish before the next step begins.
+      duration: Math.min(this.timelineConfig.transitionMs / 1000, 1 / this.timelineConfig.fps),
       ease: "none",
       onUpdate: () => {
         const blended: Record<string, number> = {};
