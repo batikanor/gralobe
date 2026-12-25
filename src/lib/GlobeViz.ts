@@ -3050,7 +3050,9 @@ export class GlobeViz implements GlobeVizAPI {
     if (unknown.length > 0) message += ` Not found: ${list(unknown)}.`;
     if (missing.length > 0) message += ` Not on this map: ${list(missing)}.`;
     // Data that is updated often would repeat the same line.
-    if (message && message !== this.lastUnmatchedMessage) console.warn(message);
+    // Known countries that are too small for a map are nothing to repair.
+    if (message && message !== this.lastUnmatchedMessage)
+      console[unknown.length > 0 ? "warn" : "info"](message);
     this.lastUnmatchedMessage = message;
   }
 

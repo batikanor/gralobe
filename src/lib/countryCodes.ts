@@ -89,7 +89,7 @@ const otherNames: Record<string, string> = {
   VI: "Virgin Islands (U.S.)",
   VN: "Viet Nam",
   WF: "Wallis and Futuna Is",
-  XK: "Republic of Kosovo, XKK, 983",
+  XK: "Republic of Kosovo, XKK, 383, 983",
   YE: "Yemen Rep",
 };
 
