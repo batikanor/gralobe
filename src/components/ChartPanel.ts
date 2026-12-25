@@ -120,6 +120,7 @@ function injectGlobalStyles(): void {
       border: 1px solid rgba(255,255,255,0.15);
       border-radius: 5px; color: ${ember.text}; font: inherit; font-size: 11px;
       padding: 4px 6px; cursor: pointer; outline: none; max-width: 12em;
+      color-scheme: dark; /* Safari puts the light text on white without it. */
     }
     .gralobe-chart-sel:hover, .gralobe-chart-sel:focus { border-color: ${ember.accent}; color: ${ember.text}; }
     .gralobe-chart-sel option { background: ${ember.surface}; color: ${ember.text}; }
