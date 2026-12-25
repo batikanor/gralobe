@@ -20,7 +20,10 @@ async function expectMapChange(page: Page, action: () => Promise<void>) {
   const map = page.locator("#overlay");
   const before = await map.screenshot();
   await action();
-  await expect.poll(async () => !(await map.screenshot()).equals(before)).toBe(true);
+  // One full-size capture can take several seconds with software WebGL.
+  await expect
+    .poll(async () => !(await map.screenshot()).equals(before), { timeout: 45_000 })
+    .toBe(true);
 }
 
 test("gallery links open a flight map with new routes, a prompt and an embed", async ({
