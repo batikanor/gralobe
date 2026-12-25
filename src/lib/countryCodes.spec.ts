@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizeCountryValues, toNumericCode } from "./countryCodes";
+import { countries, findCountry, normalizeCountryValues, toNumericCode } from "./countryCodes";
 
 describe("Unit: Country Codes", () => {
   describe("toNumericCode", () => {
@@ -41,6 +41,52 @@ describe("Unit: Country Codes", () => {
       expect(toNumericCode("us")).toBe("840");
       expect(toNumericCode("china")).toBe("156");
     });
+  });
+
+  test("no spelling belongs to two countries", () => {
+    for (const country of countries)
+      for (const name of [
+        country.id,
+        country.alpha2,
+        country.alpha3,
+        country.english,
+        country.german,
+        country.alpha2.toLowerCase(),
+      ])
+        expect(findCountry(name), name).toBe(country);
+  });
+
+  test("finds the names in common tables", () => {
+    for (const [name, alpha2] of Object.entries({
+      "Bosnia and Herzegovina": "BA",
+      Macedonia: "MK",
+      "Slovak Republic": "SK",
+      "Korea, Rep.": "KR",
+      "Korea, Democratic People's Republic of": "KP",
+      "Congo, Dem. Rep.": "CD",
+      "Congo, Republic of the": "CG",
+      "Tanzania, United Republic of": "TZ",
+      "Virgin Islands, British": "VG",
+      "Iran (Islamic Republic of)": "IR",
+      "Gambia, The": "GM",
+      "Cote d'Ivoire": "CI",
+      "Ivory Coast": "CI",
+      "Viet Nam": "VN",
+      "Hong Kong SAR, China": "HK",
+      "St. Vincent and the Grenadines": "VC",
+      Swaziland: "SZ",
+      Burma: "MM",
+      Turkey: "TR",
+      Türkiye: "TR",
+      Palestine: "PS",
+      UK: "GB",
+    }))
+      expect(findCountry(name)?.alpha2, name).toBe(alpha2);
+  });
+
+  test("does not guess when a name fits several countries or none", () => {
+    for (const name of ["Congo", "World", "Euro area", "Islands", "und", ""])
+      expect(toNumericCode(name)).toBe(name);
   });
 
   describe("normalizeCountryValues", () => {
