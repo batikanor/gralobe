@@ -51,9 +51,10 @@ Then start it and open the address it prints:
 npx vite
 ```
 
-This is the globe in the picture above. Drag to turn it, scroll to zoom, point
-at a country to see its value, and press **G** to unfold the map. In your own
-project, give the container a height and use the same `import`.
+This is the globe in the picture above. Drag to turn it, scroll to zoom, and
+point at a country to see its value. Click the globe and press **G** to unfold
+the map. In your own project, give the container a height and use the same
+`import`.
 
 The Earth image and the country borders load from other websites. You can also
 [serve them yourself](#files-from-other-websites).
