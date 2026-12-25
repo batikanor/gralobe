@@ -28,6 +28,8 @@ interface ExportOptions {
 }
 
 interface FrameData {
+  /** When the frame was captured, in milliseconds. */
+  time: number;
   data: Uint8ClampedArray;
   width: number;
   height: number;
@@ -330,10 +332,12 @@ export class Exporter {
 
       // Set up composite canvas at renderer size for video with legend
       const rendererCanvas = this.renderer.domElement;
-      this.compositeCanvas.width = rendererCanvas.width;
-      this.compositeCanvas.height = rendererCanvas.height;
+      // Some video formats need an even width and height.
+      this.compositeCanvas.width = rendererCanvas.width & ~1;
+      this.compositeCanvas.height = rendererCanvas.height & ~1;
 
       // Draw initial frame to composite canvas before starting stream
+      this.renderer.render(this.scene, this.camera);
       this.compositeCtx.drawImage(rendererCanvas, 0, 0);
       this.drawOverlaysOnCanvas(
         this.compositeCtx,
@@ -387,7 +391,7 @@ export class Exporter {
         const blob = new Blob(this.recordedChunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
         this.downloadFile(url, this.outputName(options.filename, fileExtension));
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
 
       this.mediaRecorder.onstart = () => {
@@ -401,7 +405,7 @@ export class Exporter {
   }
 
   /**
-   * Update video frame - call this in animation loop while recording video
+   * Update video frame - called in the animation loop, right after rendering
    * Composites the renderer output with the legend overlay
    */
   updateVideoFrame(): void {
@@ -445,7 +449,7 @@ export class Exporter {
   }
 
   /**
-   * Capture a single GIF frame (call this in animation loop)
+   * Capture a single GIF frame
    * Captures RGBA data directly from canvas, includes legend if visible
    */
   captureGifFrame(): void {
@@ -455,17 +459,25 @@ export class Exporter {
     const width = this.gifWidth;
     const height = this.gifHeight;
 
-    // Draw the renderer canvas to our capture canvas (scaled down)
+    // Draw the renderer canvas to our capture canvas (scaled down). It is only
+    // filled right after rendering. The camera gets the shape of the GIF, so
+    // that the scaled globe stays round.
+    const camera = (this.camera as THREE.PerspectiveCamera).clone();
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, camera);
     this.captureCtx.drawImage(canvas, 0, 0, width, height);
+    this.renderer.render(this.scene, this.camera);
 
     // Draw all overlays (country labels + legend)
-    this.drawOverlaysOnCanvas(this.captureCtx, width, height);
+    this.drawOverlaysOnCanvas(this.captureCtx, width, height, camera);
 
     // Get the raw RGBA image data
     const imageData = this.captureCtx.getImageData(0, 0, width, height);
 
     // Store a copy of the RGBA data
     this.frames.push({
+      time: performance.now(),
       data: new Uint8ClampedArray(imageData.data),
       width: width,
       height: height,
@@ -487,7 +499,7 @@ export class Exporter {
     }
 
     const { fps = 20, filename } = options;
-    const delay = Math.round(1000 / fps); // milliseconds per frame
+    const captureEnd = performance.now();
 
     console.log(`Generating GIF with ${this.frames.length} frames at ${fps} fps...`);
 
@@ -496,9 +508,16 @@ export class Exporter {
       const width = firstFrame.width;
       const height = firstFrame.height;
 
-      // Create a single global palette from the first frame
-      // This prevents color flickering between frames
-      const globalPalette = quantize(firstFrame.data, 256);
+      // Create a single global palette from frames across the whole recording.
+      // This prevents color flickering between frames, and still has the colors
+      // that appear later, such as those of a timeline.
+      const samples = Math.min(8, this.frames.length);
+      const pixels = new Uint8ClampedArray(samples * firstFrame.data.length);
+      for (let i = 0; i < samples; i++) {
+        const frame = this.frames[Math.floor((i * (this.frames.length - 1)) / (samples - 1 || 1))];
+        pixels.set(frame.data, i * firstFrame.data.length);
+      }
+      const globalPalette = quantize(pixels, 256);
 
       // Create GIF encoder
       const gif = GIFEncoder();
@@ -509,6 +528,10 @@ export class Exporter {
 
         // Apply the global palette to this frame
         const index = applyPalette(frame.data, globalPalette);
+
+        // Keep the real speed, also when capturing was slower than requested
+        const next = this.frames[i + 1]?.time ?? captureEnd;
+        const delay = Math.max(20, next - frame.time);
 
         // Write frame
         gif.writeFrame(index, width, height, {
