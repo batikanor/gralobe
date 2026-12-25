@@ -651,7 +651,18 @@ export class GlobeViz implements GlobeVizAPI {
       setTimeout(() => reject(new Error("Texture load timed out after 10s")), 10000),
     );
 
-    const baseTex = await Promise.race([loadTexture, timeout]);
+    const baseTex = await Promise.race([loadTexture, timeout]).catch((error) => {
+      console.warn(
+        "Gralobe can't load the image of the Earth. The map is drawn without it.",
+        error,
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d")!;
+      context.fillStyle = ember.land;
+      context.fillRect(0, 0, 1, 1);
+      return new THREE.CanvasTexture(canvas);
+    });
 
     // Safety check: if destroyed before load finished
     if (this.isDestroyed || !this.renderer) return;

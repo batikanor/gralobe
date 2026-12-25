@@ -265,9 +265,9 @@ covers states, districts and other borders of your own.
 ### Files from other websites
 
 By default, your visitors' browsers load the Earth image from
-`raw.githubusercontent.com`, the country borders from `cdn.jsdelivr.net` and
-the topojson-client script from `unpkg.com`. The other Earth images come from
-GitHub, unpkg or Wikimedia.
+`raw.githubusercontent.com` and the country borders from `cdn.jsdelivr.net`.
+The other Earth images come from GitHub, unpkg or Wikimedia. If the image can't
+be loaded, the countries are drawn on a plain dark globe.
 
 To serve everything yourself, save
 [the Earth image](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg)

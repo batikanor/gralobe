@@ -38,6 +38,8 @@ function, option or type from 1.0.73 was removed.
   there, which also blocked later recordings.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
+- A map appears even when the image of the Earth can't be loaded. Nothing is
+  loaded from `unpkg.com` anymore, except for two of the other Earth images.
 - Interrupted projection changes and country searches leave the map usable.
 - Data finds every country on the default and the detailed map by code, number
   or name. Before, codes and names worked for only 61 countries. Entries without

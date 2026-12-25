@@ -1,3 +1,4 @@
+import topojsonSource from "topojson-client/dist/topojson-client.min.js?raw";
 import type { CountryStatistics, InternalStatisticDef } from "../data/worldStatistics";
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { findCountry, spell, toNumericCode } from "../lib/countryCodes";
@@ -19,10 +20,11 @@ interface CountryFeature {
 /**
  * Worker script for fetching and parsing TopoJSON off the main thread.
  * We use a Blob URL to avoid needing a separate worker file build step.
+ * The topojson-client source goes in front of it, so that nothing is loaded for it.
  */
 const WORKER_CODE = `
   self.onmessage = async (e) => {
-    const { url, objectName, idProperty, topojsonUrl } = e.data;
+    const { url, objectName, idProperty } = e.data;
     
     try {
       self.postMessage({ status: "Fetching data...", progress: 0.1 });
@@ -36,10 +38,6 @@ const WORKER_CODE = `
       if (data.type === 'FeatureCollection') {
         features = data.features;
       } else {
-      if (!self.topojson) {
-        self.postMessage({ status: "Loading dependencies..." });
-        importScripts(topojsonUrl);
-      }
       // Assume TopoJSON
       self.postMessage({ status: "Processing TopoJSON...", progress: 0.4 });
       const topology = data;
@@ -57,7 +55,7 @@ const WORKER_CODE = `
         }
 
         // Convert to GeoJSON features
-        // @ts-ignore - topojson is loaded via importScripts
+        // @ts-ignore - topojson comes from topojsonSource
         const geojson = topojson.feature(topology, objects);
         features = geojson.features;
       }
@@ -251,7 +249,9 @@ export class ChoroplethRenderer {
     idProperty?: string,
   ): Promise<CountryFeature[]> {
     return new Promise((resolve, reject) => {
-      const blob = new Blob([WORKER_CODE], { type: "application/javascript" });
+      const blob = new Blob([topojsonSource, "\n", WORKER_CODE], {
+        type: "application/javascript",
+      });
       const workerUrl = URL.createObjectURL(blob);
       const worker = new Worker(workerUrl);
 
@@ -289,19 +289,11 @@ export class ChoroplethRenderer {
 
       // Resolve URL to absolute to ensure worker can fetch it (needed for relative public/ paths)
       const absoluteUrl = new URL(url, window.location.href).href;
-      // Also resolve the topojson client library relative to the window
-      // Blob workers need an absolute URL, including when the demo build
-      // rewrites this dependency to a same-origin vendor path.
-      const topojsonLibUrl = new URL(
-        "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js",
-        window.location.href,
-      ).href;
 
       worker.postMessage({
         url: absoluteUrl,
         objectName,
         idProperty,
-        topojsonUrl: topojsonLibUrl,
       });
     });
   }
