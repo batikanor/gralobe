@@ -10,7 +10,8 @@ function, option or type from 1.0.73 was removed.
 - Historical data: `setTimeSeries`, `setTimeSeriesOptions`, `playTimeline`,
   `pauseTimeline`, `stopTimeline`, `setTimelineStep` and `getTimelineState`,
   with the `TimeSeriesData`, `TimeSeriesOptions` and `TimelineConfig` types.
-- Country comparison charts through the toolbar, `showChart` and `hideChart`.
+- Country comparison charts through the toolbar, `showChart` and `hideChart`. A
+  table in the chart lists all countries with their values.
 - Country profiles. Double-click a country to open one, double-click again to
   return.
 - Optional panels: `showTrend`, `showSearch` and `showWatchlist`. All three are
