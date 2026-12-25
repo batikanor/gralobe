@@ -2,34 +2,17 @@ import type { Feature } from "geojson";
 import * as THREE from "three";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
+import { mapPaths } from "../lib/mapPolygons";
 import { SPHERE_RADIUS, starFragmentShader, starVertexShader, vertexShader } from "../lib/shaders";
 import { regionAtlas } from "./regions";
 import { ids } from "./scenes";
 
 declare const __FOREST_COVER__: Record<string, number>;
-function pathFor(f: Feature) {
+function pathsFor(f: Feature) {
   const geo = f.geometry;
   if (geo.type !== "MultiPolygon" && geo.type !== "Polygon") throw Error("Missing polygon");
-  const out = new Path2D();
-  for (const polygon of geo.type === "MultiPolygon" ? geo.coordinates : [geo.coordinates]) {
-    for (const ring of polygon) {
-      let last = ring[0][0];
-      const coords = ring.map(([a, b]) => {
-        if (f.id !== "010") a += Math.round((last - a) / 360) * 360;
-        last = a;
-        return [((180 + a) / 360) * 4096, ((90 - b) / 180) * 2048];
-      });
-      for (const dx of [-4096, 0, 4096]) {
-        if (dx && coords.every(([x]) => x + dx < 0 || x + dx > 4096)) continue;
-        coords.forEach(([x, y], i) => {
-          if (i) out.lineTo(x + dx, y);
-          else out.moveTo(x + dx, y);
-        });
-        out.closePath();
-      }
-    }
-  }
-  return out;
+  const { area, border } = mapPaths(geo, 4096, 2048);
+  return { path: area, border };
 }
 
 // Two atlases share the equirectangular UVs of the library's morph shader.
@@ -49,7 +32,7 @@ async function countryMasks(thematic: boolean) {
   const c = world.getContext("2d")!;
   c.fillStyle = "#000";
   c.fillRect(0, 0, 4096, 2048);
-  const shapes = collection.features.map((f) => ({ id: String(f.id), path: pathFor(f) }));
+  const shapes = collection.features.map((f) => ({ id: String(f.id), ...pathsFor(f) }));
   if (shapes.length < 160) throw Error("Missing world topology");
   for (const f of shapes) {
     const n = forest[f.id];
@@ -60,7 +43,7 @@ async function countryMasks(thematic: boolean) {
   c.lineWidth = 1.22;
   c.lineJoin = "round";
   c.strokeStyle = "rgb(0,144,0)";
-  for (const f of shapes) c.stroke(f.path);
+  for (const f of shapes) c.stroke(f.border);
 
   const spots = document.createElement("canvas");
   spots.width = 4096;
@@ -84,7 +67,7 @@ async function countryMasks(thematic: boolean) {
     o.lineJoin = "round";
     o.lineWidth = 3.1;
     o.strokeStyle = ["#ff0000", "#00ff00", "#0000ff"][j];
-    o.stroke(f.path);
+    o.stroke(f.border);
   }
 
   return { map: new THREE.CanvasTexture(world), spots: new THREE.CanvasTexture(spots) };

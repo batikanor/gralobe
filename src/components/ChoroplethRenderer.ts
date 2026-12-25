@@ -2,6 +2,7 @@ import type { CountryStatistics, InternalStatisticDef } from "../data/worldStati
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
+import { averagePlace, mapBounds, mapPaths } from "../lib/mapPolygons";
 
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 2048;
@@ -14,6 +15,10 @@ interface CountryFeature {
     type: "Polygon" | "MultiPolygon" | "Point";
     coordinates: number[][][] | number[][][][] | number[];
   };
+  /** The area to fill. */
+  path?: Path2D;
+  /** The line to draw around it. */
+  border?: Path2D;
 }
 
 /**
@@ -196,8 +201,8 @@ export class ChoroplethRenderer {
           for (let i = 0; i < totalFeatures; i += BATCH_SIZE) {
             const batch = features.slice(i, i + BATCH_SIZE);
             batch.forEach((feature) => {
-              // Store the Path2D object on the feature itself
-              (feature as any).path = this.createPath(feature);
+              // Store the Path2D objects on the feature itself
+              this.createPaths(feature);
             });
 
             // Calculate progress for path generation (0.4 to 1.0)
@@ -325,9 +330,7 @@ export class ChoroplethRenderer {
   setFeatures(features: any[]): void {
     // Process features to ensure they have paths
     features.forEach((feature) => {
-      if (!(feature as any).path) {
-        (feature as any).path = this.createPath(feature as CountryFeature);
-      }
+      if (!feature.path) this.createPaths(feature as CountryFeature);
     });
     this.countries = features as CountryFeature[];
     this.loaded = true;
@@ -349,9 +352,7 @@ export class ChoroplethRenderer {
   addFeatures(features: any[]): void {
     // Process new features
     features.forEach((feature) => {
-      if (!(feature as any).path) {
-        (feature as any).path = this.createPath(feature as CountryFeature);
-      }
+      if (!feature.path) this.createPaths(feature as CountryFeature);
     });
 
     // Append to existing countries
@@ -434,37 +435,12 @@ export class ChoroplethRenderer {
     return this.featureLabels;
   }
 
-  /**
-   * Compute centroid of a GeoJSON feature (simple average for polygons)
-   */
-  private computeCentroid(feature: any): [number, number] | null {
-    const geometry = feature.geometry;
+  /** Average place of a feature, for its label and the camera. */
+  private computeCentroid(feature: CountryFeature): [number, number] | null {
+    const { geometry } = feature;
     if (!geometry) return null;
-
-    let coords: number[][] = [];
-
-    if (geometry.type === "Point") {
-      return geometry.coordinates as [number, number];
-    } else if (geometry.type === "Polygon") {
-      // Flatten all rings
-      coords = geometry.coordinates.flat();
-    } else if (geometry.type === "MultiPolygon") {
-      // Flatten all polygons and rings
-      coords = geometry.coordinates.flat(2);
-    } else {
-      return null;
-    }
-
-    if (coords.length === 0) return null;
-
-    // Compute average of all coordinates
-    let sumLon = 0,
-      sumLat = 0;
-    for (const coord of coords) {
-      sumLon += coord[0];
-      sumLat += coord[1];
-    }
-    return [sumLon / coords.length, sumLat / coords.length];
+    if (geometry.type === "Point") return geometry.coordinates as [number, number];
+    return averagePlace(geometry);
   }
 
   /**
@@ -537,59 +513,30 @@ export class ChoroplethRenderer {
 
   // Optimized draw using cached Path2D
   private drawFeature(country: CountryFeature, color: string, stroke: boolean): void {
-    const path = (country as any).path as Path2D;
+    const { path, border } = country;
     if (path) {
       this.ctx.fillStyle = color;
       this.ctx.fill(path);
       if (stroke) {
-        this.ctx.stroke(path);
+        this.ctx.stroke(border ?? path);
       }
     }
   }
 
-  // Pre-calculate path for a feature
-  private createPath(country: CountryFeature): Path2D {
-    const path = new Path2D();
-    const { geometry } = country;
-
-    if (geometry.type === "Polygon") {
-      this.addPolygonToPath(path, geometry.coordinates as number[][][]);
-    } else if (geometry.type === "MultiPolygon") {
-      (geometry.coordinates as number[][][][]).forEach((polygon) => {
-        this.addPolygonToPath(path, polygon);
-      });
-    } else if (geometry.type === "Point") {
-      // For Points, we don't create a Path2D in the same way (it's not a fillable shape).
-      // We'll handle drawing directly in drawFeature or create a small circle path.
-      const [lon, lat] = geometry.coordinates as unknown as number[];
+  // Pre-calculate the paths for a feature
+  private createPaths(feature: CountryFeature): void {
+    const { geometry } = feature;
+    if (geometry?.type === "Point") {
+      // A Point has no area, so draw a dot.
+      const [lon, lat] = geometry.coordinates as number[];
       const [x, y] = this.projectPoint(lon, lat);
-      path.arc(x, y, 4, 0, Math.PI * 2); // 4px radius dot
+      feature.path = new Path2D();
+      feature.path.arc(x, y, 4, 0, Math.PI * 2); // 4px radius dot
+    } else if (geometry) {
+      const { area, border } = mapPaths(geometry, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+      feature.path = area;
+      feature.border = border;
     }
-    return path;
-  }
-
-  private addPolygonToPath(path: Path2D, rings: number[][][]): void {
-    rings.forEach((ring) => {
-      let prevLon: number | null = null;
-      ring.forEach((point, i) => {
-        const lon = point[0];
-        const lat = point[1];
-        const [x, y] = this.projectPoint(lon, lat);
-
-        // Detect antimeridian crossing (large longitude jump)
-        const crossesAntimeridian = prevLon !== null && Math.abs(lon - prevLon) > 180;
-
-        if (i === 0) {
-          path.moveTo(x, y);
-        } else if (crossesAntimeridian) {
-          path.moveTo(x, y);
-        } else {
-          path.lineTo(x, y);
-        }
-        prevLon = lon;
-      });
-      path.closePath();
-    });
   }
 
   private projectPoint(lon: number, lat: number): [number, number] {
@@ -775,77 +722,6 @@ export class ChoroplethRenderer {
   private computeBoundsForFeatures(
     features: CountryFeature[],
   ): [number, number, number, number] | null {
-    if (features.length === 0) return null;
-
-    // Track bounds for Western (< 0) and Eastern (>= 0) hemispheres separately
-    let wMinLon = Infinity,
-      wMaxLon = -Infinity,
-      wMinLat = Infinity,
-      wMaxLat = -Infinity,
-      wCount = 0;
-    let eMinLon = Infinity,
-      eMaxLon = -Infinity,
-      eMinLat = Infinity,
-      eMaxLat = -Infinity,
-      eCount = 0;
-
-    // Helper to process coords
-    const processCoords = (coords: any[]) => {
-      // Basic check if it's a [lon, lat] pair or array of them
-      if (typeof coords[0] === "number") {
-        const lon = coords[0];
-        const lat = coords[1];
-
-        if (lon < 0) {
-          if (lon < wMinLon) wMinLon = lon;
-          if (lon > wMaxLon) wMaxLon = lon;
-          if (lat < wMinLat) wMinLat = lat;
-          if (lat > wMaxLat) wMaxLat = lat;
-          wCount++;
-        } else {
-          if (lon < eMinLon) eMinLon = lon;
-          if (lon > eMaxLon) eMaxLon = lon;
-          if (lat < eMinLat) eMinLat = lat;
-          if (lat > eMaxLat) eMaxLat = lat;
-          eCount++;
-        }
-      } else {
-        coords.forEach(processCoords);
-      }
-    };
-
-    // Iterate all features
-    features.forEach((feature) => {
-      if (feature.geometry) {
-        processCoords(feature.geometry.coordinates);
-      }
-    });
-
-    // If one side is empty, return the other
-    if (wCount === 0 && eCount === 0) return null;
-    if (wCount === 0) return [eMinLon, eMinLat, eMaxLon, eMaxLat];
-    if (eCount === 0) return [wMinLon, wMinLat, wMaxLon, wMaxLat];
-
-    // Both have points. Check total width.
-    const fullMinLon = Math.min(wMinLon, eMinLon);
-    const fullMaxLon = Math.max(wMaxLon, eMaxLon);
-    const width = fullMaxLon - fullMinLon;
-
-    // If width is huge (> 180), we likely have a dateline crossing (e.g. US with Aleutian islands).
-    // In this case, we pick the "dominant" side to prevent zooming out to the whole world.
-    if (width > 180) {
-      if (wCount > eCount * 2) {
-        // Western is dominant (e.g. US Mainland)
-        return [wMinLon, wMinLat, wMaxLon, wMaxLat];
-      } else if (eCount > wCount * 2) {
-        // Eastern is dominant
-        return [eMinLon, eMinLat, eMaxLon, eMaxLat];
-      }
-    }
-
-    // Otherwise, return combined bounds
-    const minLat = Math.min(wMinLat, eMinLat);
-    const maxLat = Math.max(wMaxLat, eMaxLat);
-    return [fullMinLon, minLat, fullMaxLon, maxLat];
+    return mapBounds(features.flatMap(({ geometry }) => geometry ?? []));
   }
 }
