@@ -56,6 +56,8 @@ function, option or type from 1.0.73 was removed.
 - Hover, click, zoom and labels find countries on both sides of the date line,
   such as Russia and Fiji. They also tell Lesotho from South Africa around it.
 - Unmounting a map while it loads no longer causes errors in React Strict Mode.
+- Color scales accept short codes and names, such as `#f80` and `orange`.
+  Before, countries stayed without color.
 - `recordGif` now saves the file. Before, it captured the frames and stopped
   there, which also blocked later recordings.
 - Export filenames work with or without an extension, and `recordVideo` uses the

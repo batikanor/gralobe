@@ -1,5 +1,6 @@
 import type { CountryStatistics, InternalStatisticDef } from "../data/worldStatistics";
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
+import { readColor } from "../lib/colors";
 import { findCountry, spell, toNumericCode } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
 import { averagePlace, mapBounds, mapPaths } from "../lib/mapPolygons";
@@ -552,13 +553,7 @@ export class ChoroplethRenderer {
   }
 
   private interpolateColor(scale: [string, string, string], t: number): string {
-    const parseHex = (hex: string) => ({
-      r: parseInt(hex.slice(1, 3), 16),
-      g: parseInt(hex.slice(3, 5), 16),
-      b: parseInt(hex.slice(5, 7), 16),
-    });
-
-    const [low, mid, high] = scale.map(parseHex);
+    const [low, mid, high] = scale.map(readColor);
     let r: number, g: number, b: number;
 
     if (t < 0.5) {
