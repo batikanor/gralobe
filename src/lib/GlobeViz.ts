@@ -1487,6 +1487,7 @@ export class GlobeViz implements GlobeVizAPI {
         now < this.nextIdleFrame &&
         !this.config.autoRotate &&
         !this.timelinePlaying &&
+        !this.exporter?.getIsRecording() &&
         !this.markerLayer &&
         this.morph === this.lastDrawnMorph &&
         opacity === this.lastDrawnOpacity
@@ -1515,6 +1516,8 @@ export class GlobeViz implements GlobeVizAPI {
     this.markerLayer?.update(time);
 
     this.renderer.render(this.scene, this.camera);
+    // The browser empties the canvas after this frame, so copy it now.
+    this.exporter?.updateVideoFrame();
     this.countryLabels?.render(this.scene, this.camera);
   };
 
@@ -3475,15 +3478,18 @@ export class GlobeViz implements GlobeVizAPI {
 
     const duration = options?.duration || 5;
     const fps = options?.fps || 20;
-    const totalFrames = duration * fps;
 
     this.exporter.startGifCapture(options);
 
-    // Capture frames over duration
-    for (let i = 0; i < totalFrames; i++) {
+    // The first capture can take long, so the time counts from there.
+    let end = Number.POSITIVE_INFINITY;
+    while (performance.now() < end) {
       if (this.isDestroyed) return;
+      const started = performance.now();
       this.exporter.captureGifFrame();
-      await new Promise((r) => setTimeout(r, 1000 / fps));
+      const captured = performance.now();
+      end = Math.min(end, captured + duration * 1000);
+      await new Promise((r) => setTimeout(r, Math.max(0, 1000 / fps - (captured - started))));
     }
     await this.exporter.stopGifCapture({ ...options, fps });
   }
