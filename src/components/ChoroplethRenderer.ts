@@ -699,17 +699,17 @@ export class ChoroplethRenderer {
     return this.canvas;
   }
 
-  /** Whether one frame is enough to draw all regions. */
-  drawsAtOnce(): boolean {
-    return this.countries.length <= REGIONS_PER_FRAME;
-  }
-
   getCanvas(): HTMLCanvasElement {
     return this.canvas;
   }
 
   getDataURL(): string {
     return this.canvas.toDataURL("image/png");
+  }
+
+  /** Whether one frame is enough to draw all regions. */
+  drawsAtOnce(): boolean {
+    return this.countries.length <= REGIONS_PER_FRAME;
   }
 
   /**
