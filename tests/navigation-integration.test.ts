@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.route("https://raw.githubusercontent.com/**/earth_atmos_2048.jpg", (route) => route.fulfill({
+  await page.route("**/vendor/textures/earth_atmos_2048.jpg", (route) => route.fulfill({
     contentType: "image/png",
     headers: { "access-control-allow-origin": "*" },
     body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0ioAAAAASUVORK5CYII=", "base64"),

@@ -3410,20 +3410,14 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   private async loadTextureSource(source: TextureSource): Promise<THREE.Texture> {
-    if (source.type === "svg") {
-      return this.loadSvgTexture(source.url, source.width, source.height);
-    }
+    const { default: url } = await source.load();
+    if (source.svgSize) return this.loadSvgTexture(url, ...source.svgSize);
 
-    return this.textureLoader.loadAsync(source.url);
+    return this.textureLoader.loadAsync(url);
   }
 
   private async loadSvgTexture(url: string, width: number, height: number): Promise<THREE.Texture> {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch SVG texture (${response.status})`);
-    }
-
-    const svgText = await response.text();
+    const svgText = await this.loadSvgText(url);
     const sizedSvg = this.resizeSvgTexture(svgText, width, height);
     const svgBlob = new Blob([sizedSvg], { type: "image/svg+xml" });
     const objectUrl = URL.createObjectURL(svgBlob);
@@ -3433,6 +3427,17 @@ export class GlobeViz implements GlobeVizAPI {
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
+  }
+
+  private async loadSvgText(url: string): Promise<string> {
+    // Decode it here: strict pages don't allow fetching a data address
+    if (url.startsWith("data:")) return decodeURIComponent(url.slice(url.indexOf(",") + 1));
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch SVG texture (${response.status})`);
+    }
+    return response.text();
   }
 
   private resizeSvgTexture(svgText: string, width: number, height: number): string {
@@ -3594,8 +3599,7 @@ export class GlobeViz implements GlobeVizAPI {
     // 1. Map points to urban topology
     const radius = this.config.pointRadius || 140;
 
-    // We force synthetic boundaries to allow user control over radius/visibility
-    const urbanData = await UrbanMapper.mapPointsToTopology(points, radius, true);
+    const urbanData = await UrbanMapper.mapPointsToTopology(points, radius);
 
     // 2. Inject features into ChoroplethRenderer
     // 2. Inject features into ChoroplethRenderer

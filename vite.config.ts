@@ -4,6 +4,7 @@ import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
+import { mapFiles } from "./scripts/map-files";
 import { regionalData } from "./scripts/regions";
 import { carbonSeries } from "./src/demo/stories/carbon-data";
 import { divideSeries } from "./src/demo/stories/divide-model";
@@ -13,6 +14,7 @@ export default defineConfig(({ mode }) => {
   if (mode === "lib") {
     return {
       plugins: [
+        mapFiles({ inPackage: true }),
         dts({
           include: [
             "src/index.ts",
@@ -48,8 +50,7 @@ export default defineConfig(({ mode }) => {
   }
 
   // Development configuration
-  // Only the hosted demo rewrites its assets. Published library builds above
-  // retain portable upstream defaults for applications that consume Gralobe.
+  // The website serves the files its examples name by their source address itself.
   const manifest = JSON.parse(
     readFileSync(resolve(__dirname, "public/vendor/manifest.json"), "utf8"),
   ) as { files: { replacementUrl?: string; publicUrl?: string }[] };
@@ -81,8 +82,9 @@ export default defineConfig(({ mode }) => {
     },
     plugins:
       mode === "test"
-        ? []
+        ? [mapFiles()]
         : [
+            mapFiles(),
             {
               name: "link-previews",
               transformIndexHtml(html: string) {

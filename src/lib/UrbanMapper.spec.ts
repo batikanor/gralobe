@@ -25,14 +25,6 @@ describe("UrbanMapper Unit Tests", () => {
   });
 
   test("mapPointsToTopology preserves names and creates ids", async () => {
-    // Mock the loadBaseTopology to return empty so we rely on synthetic
-    // We can't easily mock static method without a library, but we know loadBaseTopology fetches URL
-    // We can just rely on the fallback logic since network might fail or we accept synthetic generation
-    // Actually, mapPointsToTopology calls loadBaseTopology. In node env, fetch might fail or be mocked.
-    // For unit testing here, we primarily care about the logic flow.
-    // If urbanFeatures is null, it tries to load. If fetch fails (likely in test env without setup), it catches and returns [].
-    // This is perfect for testing synthetic generation logic.
-
     const points = [
       {
         lat: 35.6762,
@@ -42,9 +34,6 @@ describe("UrbanMapper Unit Tests", () => {
         name: "Tokyo City",
       },
     ];
-
-    // Mock loadBaseTopology to ensure synthetic path
-    (UrbanMapper as any).loadBaseTopology = async () => [];
 
     const result = await UrbanMapper.mapPointsToTopology(points);
 

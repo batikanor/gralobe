@@ -1,10 +1,11 @@
-# Gralobe demonstration: asset sources and credits
+# Gralobe: asset sources and credits
 
 These exact source images, geographic datasets and worker dependency are served
-from the same Hetzner origin as this demonstration. `manifest.json` records each
-upstream URL, byte count and SHA-256 checksum. Files are mirrored unchanged;
-rendering textures onto the interactive globe does not change their source files.
-The npm library's defaults are independent of this demonstration packaging.
+from the same origin as the Gralobe website. The npm package contains the Earth
+images and the World Atlas country boundaries, but not the US and German districts.
+`manifest.json` on the website records each upstream URL, byte count and SHA-256
+checksum. Files are mirrored unchanged; rendering textures onto the interactive
+globe does not change their source files.
 
 ## Earth imagery
 

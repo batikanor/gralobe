@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  // Replace only the external texture dependency; the real globe, worker,
+  // Replace only the large Earth image; the real globe, worker,
   // topology parsing, interaction handlers and UI components run unchanged.
-  await page.route("https://raw.githubusercontent.com/**/earth_atmos_2048.jpg", (route) =>
+  await page.route("**/vendor/textures/earth_atmos_2048.jpg", (route) =>
     route.fulfill({
       contentType: "image/png",
       headers: { "access-control-allow-origin": "*" },

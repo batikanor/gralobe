@@ -1,7 +1,9 @@
+import type { Topology } from "topojson-specification";
 import type { CountryStatistics, InternalStatisticDef } from "../data/worldStatistics";
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
+import TopologyWorker from "../lib/topology.worker?worker&inline";
 
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 2048;
@@ -15,75 +17,6 @@ interface CountryFeature {
     coordinates: number[][][] | number[][][][] | number[];
   };
 }
-
-/**
- * Worker script for fetching and parsing TopoJSON off the main thread.
- * We use a Blob URL to avoid needing a separate worker file build step.
- */
-const WORKER_CODE = `
-  self.onmessage = async (e) => {
-    const { url, objectName, idProperty, topojsonUrl } = e.data;
-    
-    try {
-      self.postMessage({ status: "Fetching data...", progress: 0.1 });
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Fetch failed: ' + response.statusText);
-      
-      const data = await response.json();
-      let features;
-
-      // Check if it's already GeoJSON
-      if (data.type === 'FeatureCollection') {
-        features = data.features;
-      } else {
-      if (!self.topojson) {
-        self.postMessage({ status: "Loading dependencies..." });
-        importScripts(topojsonUrl);
-      }
-      // Assume TopoJSON
-      self.postMessage({ status: "Processing TopoJSON...", progress: 0.4 });
-      const topology = data;
-        let objects = topology.objects[objectName];
-        
-        if (!objects) {
-          // Fallback to first object if specific name not found
-          const firstKey = Object.keys(topology.objects)[0];
-          if (firstKey) {
-            console.warn('Object "' + objectName + '" not found, falling back to "' + firstKey + '"');
-            objects = topology.objects[firstKey];
-          } else {
-            throw new Error('Object "' + objectName + '" not found and no objects available');
-          }
-        }
-
-        // Convert to GeoJSON features
-        // @ts-ignore - topojson is loaded via importScripts
-        const geojson = topojson.feature(topology, objects);
-        features = geojson.features;
-      }
-
-      // Map custom ID property if specified
-      if (idProperty && features) {
-        features.forEach(f => {
-          if (f.properties && f.properties[idProperty]) {
-            f.id = f.properties[idProperty];
-          }
-        });
-      }
-      
-      self.postMessage({ status: "Complete", progress: 1.0 });
-      self.postMessage({ 
-        success: true, 
-        features: features 
-      });
-    } catch (error) {
-      self.postMessage({ 
-        success: false, 
-        error: error.message 
-      });
-    }
-  };
-`;
 
 /**
  * Renders choropleth map textures by coloring countries based on statistics
@@ -104,7 +37,8 @@ export class ChoroplethRenderer {
   private statsMap: Map<string, CountryStatistics>;
   private featureLabels: FeatureLabel[] = [];
   private topologyConfig?: {
-    url: string;
+    /** Without an address, the borders that come with the package are used. */
+    url?: string;
     objectName: string;
     disableNormalization: boolean;
     idProperty?: string;
@@ -142,7 +76,7 @@ export class ChoroplethRenderer {
 
     // Set topology config with defaults
     this.topologyConfig = {
-      url: topologyConfig?.url ?? "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json",
+      url: topologyConfig?.url,
       objectName: topologyConfig?.objectName || "countries",
       disableNormalization: topologyConfig?.disableNormalization || false,
       idProperty: topologyConfig?.idProperty,
@@ -159,12 +93,12 @@ export class ChoroplethRenderer {
   }
 
   private async loadCountries(): Promise<void> {
-    const cacheKey = `${this.topologyConfig!.url}|${
+    const cacheKey = `${this.topologyConfig!.url ?? "package"}|${
       this.topologyConfig!.objectName
     }|${this.topologyConfig!.idProperty || ""}`;
 
     // If URL is empty, we skip loading (manual feature injection mode)
-    if (!this.topologyConfig!.url) {
+    if (this.topologyConfig!.url === "") {
       this.loaded = true;
       this.onProgress?.(1.0);
       return;
@@ -180,7 +114,7 @@ export class ChoroplethRenderer {
 
           // Use Worker for fetching and parsing to keep main thread responsive
           features = await this.loadInWorker(
-            this.topologyConfig!.url,
+            this.topologyConfig!.url ?? (await import("map-files/borders")).default,
             this.topologyConfig!.objectName,
             this.topologyConfig!.idProperty,
           );
@@ -243,19 +177,18 @@ export class ChoroplethRenderer {
    * Run fetch and topojson conversion in a Web Worker
    */
   private loadInWorker(
-    url: string,
+    file: string | Topology,
     objectName: string,
     idProperty?: string,
   ): Promise<CountryFeature[]> {
+    // The worker has no page address to resolve a relative one against
+    const source = typeof file === "string" ? new URL(file, window.location.href).href : file;
     return new Promise((resolve, reject) => {
-      const blob = new Blob([WORKER_CODE], { type: "application/javascript" });
-      const workerUrl = URL.createObjectURL(blob);
-      const worker = new Worker(workerUrl);
+      const worker = new TopologyWorker();
 
       // Timeout to prevent infinite hanging
       const timeoutId = setTimeout(() => {
         worker.terminate();
-        URL.revokeObjectURL(workerUrl);
         reject(new Error(`Worker timed out after 15s loading ${objectName}`));
       }, 15000);
 
@@ -267,7 +200,6 @@ export class ChoroplethRenderer {
         }
 
         clearTimeout(timeoutId);
-        URL.revokeObjectURL(workerUrl);
         worker.terminate();
 
         if (e.data.success) {
@@ -279,27 +211,11 @@ export class ChoroplethRenderer {
 
       worker.onerror = (e) => {
         clearTimeout(timeoutId);
-        URL.revokeObjectURL(workerUrl);
         worker.terminate();
         reject(new Error("Worker error: " + e.message));
       };
 
-      // Resolve URL to absolute to ensure worker can fetch it (needed for relative public/ paths)
-      const absoluteUrl = new URL(url, window.location.href).href;
-      // Also resolve the topojson client library relative to the window
-      // Blob workers need an absolute URL, including when the demo build
-      // rewrites this dependency to a same-origin vendor path.
-      const topojsonLibUrl = new URL(
-        "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js",
-        window.location.href,
-      ).href;
-
-      worker.postMessage({
-        url: absoluteUrl,
-        objectName,
-        idProperty,
-        topojsonUrl: topojsonLibUrl,
-      });
+      worker.postMessage({ source, objectName, idProperty });
     });
   }
 

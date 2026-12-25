@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Earth images and the country borders come with the package. Nothing is
+  loaded from other websites unless you pass your own `topology.url`.
+- Visitors load only the image and borders their globe shows. Tools that put
+  everything into one file make it about 8 MB larger, unless code splitting is on.
+
 ## 1.1.0
 
 This release brings the npm package in line with the documentation. No

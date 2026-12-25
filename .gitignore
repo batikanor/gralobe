@@ -15,6 +15,7 @@ dist-ssr
 !.env.example
 
 # Keep dist for npm package, but ignore build artifacts
+dist/files/
 *.tsbuildinfo
 
 # Editor directories and files

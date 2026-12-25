@@ -55,8 +55,8 @@ This is the globe in the picture above. Drag to turn it, scroll to zoom, point
 at a country to see its value, and press **G** to unfold the map. In your own
 project, give the container a height and use the same `import`.
 
-The Earth image and the country borders load from other websites. You can also
-[serve them yourself](#files-from-other-websites).
+The Earth images and the country borders come with the package. Gralobe loads
+nothing from other websites. [More about these files](#files-in-the-package).
 
 ## What else it can do
 
@@ -261,42 +261,19 @@ covers states, districts and other borders of your own.
 - **Older options.** `showControls` is deprecated. Use `showToolbar`, or
   `showDebug` for the settings panel.
 
-### Files from other websites
+### Files in the package
 
-By default, your visitors' browsers load the Earth image from
-`raw.githubusercontent.com`, the country borders from `cdn.jsdelivr.net` and
-the topojson-client script from `unpkg.com`. The other Earth images come from
-GitHub, unpkg or Wikimedia.
+The Earth images and the country borders are separate files, and visitors only
+load the ones your globe shows. By default that is the `satellite` image
+(0.5 MB) and the borders (0.04 MB, compressed). Vite, webpack and other tools
+that split code handle this on their own.
 
-To serve everything yourself, save
-[the Earth image](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg)
-as `public/earth.jpg`. Then save this as `borders.mjs` and run `node borders.mjs`
-once to write the borders to `public/countries.json`:
+If your tool puts everything into one file, that file grows by about 8 MB. Turn
+on code splitting to avoid it, for example `--splitting --format=esm` in esbuild.
 
-```js
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { feature } from "topojson-client";
-
-const world = JSON.parse(readFileSync("node_modules/world-atlas/countries-110m.json", "utf8"));
-mkdirSync("public", { recursive: true });
-writeFileSync("public/countries.json", JSON.stringify(feature(world, world.objects.countries)));
-```
-
-Point Gralobe to both files:
-
-```js
-import { DefaultLoadingManager } from "three";
-import { GlobeViz } from "gralobe";
-
-DefaultLoadingManager.setURLModifier((url) =>
-  url.endsWith("/earth_atmos_2048.jpg") ? "/earth.jpg" : url,
-);
-
-const globe = new GlobeViz("#globe", { topology: { url: "/countries.json" } });
-```
-
-This covers the default `satellite` image. For another `texture`, add its file
-the same way.
+To use other borders, pass their address: `topology: { url: "/regions.json" }`.
+The sources and licenses of all files are in `dist/files/NOTICE.md`. The `day` and
+`atlas` images ask for credit when you show them.
 
 ### Layers
 

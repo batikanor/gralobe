@@ -204,6 +204,13 @@ npm run build:lib
 npm run build
 ```
 
+### Images and borders in the package
+
+`scripts/map-files.ts` lists every file the globe can load on its own. For the
+package, `npm run build:lib` writes each one unchanged into `dist/files` as a
+JavaScript module, because all bundlers can load those. The website serves the same
+files from `public/vendor`. `dist/files` is not committed; the build creates it.
+
 ## The website: homepage and examples
 
 The homepage plays 20 scenes using Gralobe's projection shader, starting with
