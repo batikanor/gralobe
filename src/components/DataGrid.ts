@@ -4,7 +4,7 @@
  * Displays raw statistical data in a modal table overlay.
  */
 
-import { ember } from "../lib/ember";
+import { ember, uiFont } from "../lib/ember";
 
 // Inject global styles once
 let stylesInjected = false;
@@ -33,6 +33,7 @@ function injectGlobalStyles(): void {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.3s ease;
+      font-family: ${uiFont};
     }
 
     .gralobe-datagrid-overlay.visible {
