@@ -16,11 +16,16 @@ async function expectMap(page: Page) {
 }
 
 async function expectMapChange(page: Page, action: () => Promise<void>) {
+  // One full-size capture can take over five seconds with software WebGL on a
+  // CI runner. Allow for several, then still require a visible change.
+  test.setTimeout(120_000);
   // Capture the composited map and its route overlay, excluding the readout and controls.
   const map = page.locator("#overlay");
   const before = await map.screenshot();
   await action();
-  await expect.poll(async () => !(await map.screenshot()).equals(before)).toBe(true);
+  await expect
+    .poll(async () => !(await map.screenshot()).equals(before), { timeout: 45_000 })
+    .toBe(true);
 }
 
 test("gallery links open a flight map with new routes, a prompt and an embed", async ({
@@ -106,7 +111,7 @@ test("viewers can redirect a flight midair and pause a day before unfolding", as
   await expectMap(page);
   const reading = page.locator("#reading");
   await button(page, "São Paulo").click();
-  await expect(reading).toHaveText(/São Paulo · [1-9][\d,]* km/);
+  await expect(reading).toHaveText(/São Paulo · [1-9][\d,]* km/, { timeout: 15_000 });
   await button(page, "New York").click();
   await page.keyboard.press("g");
   await expect(button(page, "View as Globe (G)")).toBeVisible();
