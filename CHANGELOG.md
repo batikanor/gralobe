@@ -39,3 +39,6 @@ function, option or type from 1.0.73 was removed.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
 - Interrupted projection changes and country searches leave the map usable.
+- Data finds every country on the default and the detailed map by code, number
+  or name. Before, codes and names worked for only 61 countries. Entries without
+  a place on the map are listed in the console and by `getUnmatchedKeys`.

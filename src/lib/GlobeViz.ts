@@ -26,7 +26,7 @@ import { SearchBar } from "../components/SearchBar";
 import { isMapFullscreen, Toolbar, toggleMapFullscreen } from "../components/Toolbar";
 import { WatchlistStrip } from "../components/WatchlistStrip";
 import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/worldStatistics";
-import { normalizeCountryValues } from "./countryCodes";
+import { findCountry, normalizeCountryValues } from "./countryCodes";
 import { ember, uiFont } from "./ember";
 import { createFormatter } from "./formatters";
 import {
@@ -136,6 +136,8 @@ export interface GlobeVizAPI {
   toggleProjection(): void;
   /** Get current statistical data for grid */
   getCurrentData(): Record<string, number>;
+  /** List the codes and names in your data that have no place on this map */
+  getUnmatchedKeys(): string[];
   /** Destroy the instance and clean up */
   destroy(): void;
 }
@@ -291,6 +293,8 @@ export class GlobeViz implements GlobeVizAPI {
   /** Definition behind the values currently painted (built-in or custom). */
   private currentDefinition: StatisticDefinition | null = null;
   private currentValues: Record<string, number> | null = null;
+  private unmatchedKeys: string[] = [];
+  private lastUnmatchedMessage = "";
   private currentPreviousValues: Record<string, number> | null = null;
   private animationId: number | null = null;
   private nextIdleFrame = 0;
@@ -2989,7 +2993,12 @@ export class GlobeViz implements GlobeVizAPI {
     }
 
     if (customStat) {
-      const values = this.normalizeValues(customStat.values);
+      // The built-in data has a few countries that are too small for the default map.
+      const isBuiltIn = typeof idOrData === "string";
+      const [values] = isBuiltIn
+        ? [this.normalizeValues(customStat.values)]
+        : this.readValues([customStat.values], customStat.definition.name);
+      if (isBuiltIn) this.unmatchedKeys = [];
       this.currentPreviousValues = customStat.previousValues
         ? this.normalizeValues(customStat.previousValues)
         : null;
@@ -3010,11 +3019,45 @@ export class GlobeViz implements GlobeVizAPI {
   private normalizeValues(
     values: Record<string, number> | Map<string, number>,
   ): Record<string, number> {
-    return this.config.topology?.disableNormalization
-      ? values instanceof Map
-        ? Object.fromEntries(values)
-        : values
-      : normalizeCountryValues(values);
+    return this.choropleth?.resolveValues(values).values ?? normalizeCountryValues(values);
+  }
+
+  /** Normalize new data, and say in one line which entries have no place on this map. */
+  private readValues(
+    sets: (Record<string, number> | Map<string, number>)[],
+    name: string,
+  ): Record<string, number>[] {
+    const unmatched = new Set<string>();
+    const resolved = sets.map((values) => {
+      const result = this.choropleth?.resolveValues(values);
+      for (const key of result?.unmatched ?? []) unmatched.add(key);
+      return result?.values ?? normalizeCountryValues(values);
+    });
+    this.unmatchedKeys = [...unmatched];
+    this.warnAboutUnmatchedKeys(name);
+    return resolved;
+  }
+
+  private warnAboutUnmatchedKeys(name: string): void {
+    const keys = this.unmatchedKeys;
+    const list = (some: string[]) =>
+      some.slice(0, 20).join(", ") + (some.length > 20 ? ` and ${some.length - 20} more` : "");
+    const isWorldMap = !this.config.topology?.disableNormalization;
+    const missing = keys.filter((key) => isWorldMap && findCountry(key));
+    const unknown = keys.filter((key) => !missing.includes(key));
+    let message = "";
+    if (keys.length > 0) message = `Gralobe can't show ${keys.length} of the places in "${name}".`;
+    if (unknown.length > 0) message += ` Not found: ${list(unknown)}.`;
+    if (missing.length > 0) message += ` Not on this map: ${list(missing)}.`;
+    // Data that is updated often would repeat the same line.
+    // Known countries that are too small for a map are nothing to repair.
+    if (message && message !== this.lastUnmatchedMessage)
+      console[unknown.length > 0 ? "warn" : "info"](message);
+    this.lastUnmatchedMessage = message;
+  }
+
+  getUnmatchedKeys(): string[] {
+    return [...this.unmatchedKeys];
   }
 
   private paintValues(values: Record<string, number>, definition: StatisticDefinition): void {
@@ -3140,11 +3183,10 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   private normalizeTimeSeries(data: TimeSeriesData): TimeSeriesData {
+    const frames = this.readValues(Object.values(data.frames), data.definition.name);
     return {
       definition: data.definition,
-      frames: Object.fromEntries(
-        Object.entries(data.frames).map(([year, values]) => [year, this.normalizeValues(values)]),
-      ),
+      frames: Object.fromEntries(Object.keys(data.frames).map((year, i) => [year, frames[i]])),
     };
   }
 
