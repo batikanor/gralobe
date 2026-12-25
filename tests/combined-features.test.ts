@@ -249,3 +249,31 @@ test("a map destroyed while it is still loading stops without errors", async ({ 
   await expect(page.locator("#globe .gralobe-toolbar")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("exports save files under the requested names and can follow one another", async ({
+  page,
+}) => {
+  const save = async (call: string) => {
+    const download = page.waitForEvent("download");
+    await page.evaluate(
+      (code) => new Function("globe", `return ${code}`)((window as any).globe),
+      call,
+    );
+    const file = await download;
+    const chunks: Buffer[] = [];
+    for await (const chunk of await file.createReadStream()) chunks.push(chunk as Buffer);
+    return { name: file.suggestedFilename(), bytes: Buffer.concat(chunks) };
+  };
+
+  const gif = await save('globe.recordGif({ duration: 1, fps: 3, filename: "map.gif" })');
+  expect(gif.name).toBe("map.gif");
+  expect(gif.bytes.subarray(0, 6).toString("latin1")).toBe("GIF89a");
+
+  const image = await save('globe.screenshot({ width: 320, height: 180, filename: "map.png" })');
+  expect(image.name).toBe("map.png");
+  expect(image.bytes.subarray(1, 4).toString("latin1")).toBe("PNG");
+
+  const video = await save('globe.recordVideo({ duration: 1, filename: "map" })');
+  expect(video.name).toMatch(/^map\.(mp4|webm)$/);
+  expect(video.bytes.length).toBeGreaterThan(0);
+});

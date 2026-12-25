@@ -7758,9 +7758,7 @@ class ga {
     const o = this.camera.clone();
     o.aspect = t / i, o.updateProjectionMatrix(), n.render(this.scene, o), this.compositeCanvas.width = t, this.compositeCanvas.height = i, this.compositeCtx.drawImage(n.domElement, 0, 0), this.drawOverlaysOnCanvas(this.compositeCtx, t, i, o);
     const s = this.compositeCanvas.toDataURL("image/png");
-    n.dispose();
-    const l = r ? `${r}.png` : `globe-${Date.now()}.png`;
-    this.downloadFile(s, l);
+    n.dispose(), this.downloadFile(s, this.outputName(r, "png"));
   }
   /**
    * Start recording video using MediaRecorder
@@ -7803,7 +7801,7 @@ class ga {
         h.data.size > 0 && this.recordedChunks.push(h.data);
       }, this.mediaRecorder.onstop = () => {
         const h = o.split(";")[0], c = new Blob(this.recordedChunks, { type: h }), d = URL.createObjectURL(c);
-        this.downloadFile(d, `globe-${Date.now()}.${l}`), URL.revokeObjectURL(d);
+        this.downloadFile(d, this.outputName(e.filename, l)), URL.revokeObjectURL(d);
       }, this.mediaRecorder.onstart = () => {
         this.isRecording = !0, setTimeout(() => t(), 50);
       }, this.mediaRecorder.start(100);
@@ -7873,7 +7871,7 @@ class ga {
         }), m % 10 === 0 && await new Promise((y) => setTimeout(y, 0));
       }
       h.finish();
-      const c = h.bytes(), d = new Blob([c], { type: "image/gif" }), u = URL.createObjectURL(d), f = i || `globe-${Date.now()}.gif`;
+      const c = h.bytes(), d = new Blob([c], { type: "image/gif" }), u = URL.createObjectURL(d), f = this.outputName(i, "gif");
       this.downloadFile(u, f), setTimeout(() => URL.revokeObjectURL(u), 1e3), console.log(
         `GIF saved: ${f} (${this.frames.length} frames, ${(d.size / 1024).toFixed(1)}KB)`
       );
@@ -7893,6 +7891,11 @@ class ga {
    */
   getFrameCount() {
     return this.frames.length;
+  }
+  /** Accept names with or without the extension that matches the exported format. */
+  outputName(e, t) {
+    const i = e || `globe-${Date.now()}`;
+    return i.toLowerCase().endsWith(`.${t}`) ? i : `${i}.${t}`;
   }
   downloadFile(e, t) {
     const i = document.createElement("a");
@@ -11570,8 +11573,11 @@ class Xa {
     if (!this.exporter) return;
     const t = e?.duration || 5, i = e?.fps || 20, r = t * i;
     this.exporter.startGifCapture(e);
-    for (let n = 0; n < r; n++)
+    for (let n = 0; n < r; n++) {
+      if (this.isDestroyed) return;
       this.exporter.captureGifFrame(), await new Promise((o) => setTimeout(o, 1e3 / i));
+    }
+    await this.exporter.stopGifCapture({ ...e, fps: i });
   }
   async recordVideo(e) {
     if (!this.exporter) return;

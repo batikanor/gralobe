@@ -161,6 +161,7 @@ await globe.ready;
 globe.setTimeSeries({
   definition: {
     id: 'internetUsers', name: 'Internet use', unit: '%',
+    description: 'People using the internet',
     colorScale: ['#eff3ff', '#9ecae1', '#3182bd'], domain: [0, 100],
   },
   frames: {

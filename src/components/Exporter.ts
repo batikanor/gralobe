@@ -298,8 +298,7 @@ export class Exporter {
     offscreenRenderer.dispose();
 
     // Download
-    const outputFilename = filename ? `${filename}.png` : `globe-${Date.now()}.png`;
-    this.downloadFile(dataUrl, outputFilename);
+    this.downloadFile(dataUrl, this.outputName(filename, "png"));
   }
 
   /**
@@ -373,7 +372,7 @@ export class Exporter {
         const mimeType = selectedMime.split(";")[0]; // Get base mime type
         const blob = new Blob(this.recordedChunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
-        this.downloadFile(url, `globe-${Date.now()}.${fileExtension}`);
+        this.downloadFile(url, this.outputName(options.filename, fileExtension));
         URL.revokeObjectURL(url);
       };
 
@@ -517,7 +516,7 @@ export class Exporter {
       const bytes = gif.bytes();
       const blob = new Blob([bytes], { type: "image/gif" });
       const url = URL.createObjectURL(blob);
-      const outputFilename = filename || `globe-${Date.now()}.gif`;
+      const outputFilename = this.outputName(filename, "gif");
 
       this.downloadFile(url, outputFilename);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -545,6 +544,12 @@ export class Exporter {
    */
   getFrameCount(): number {
     return this.frames.length;
+  }
+
+  /** Accept names with or without the extension that matches the exported format. */
+  private outputName(filename: string | undefined, extension: string): string {
+    const name = filename || `globe-${Date.now()}`;
+    return name.toLowerCase().endsWith(`.${extension}`) ? name : `${name}.${extension}`;
   }
 
   private downloadFile(url: string, filename: string): void {

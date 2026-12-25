@@ -209,7 +209,7 @@ export interface ExportOptions {
   duration?: number;
   /** Frames per second (for GIF/video) */
   fps?: number;
-  /** Output filename */
+  /** Output filename. The extension is added when it is missing. */
   filename?: string;
 }
 

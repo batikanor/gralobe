@@ -3481,9 +3481,11 @@ export class GlobeViz implements GlobeVizAPI {
 
     // Capture frames over duration
     for (let i = 0; i < totalFrames; i++) {
+      if (this.isDestroyed) return;
       this.exporter.captureGifFrame();
       await new Promise((r) => setTimeout(r, 1000 / fps));
     }
+    await this.exporter.stopGifCapture({ ...options, fps });
   }
 
   async recordVideo(options?: ExportOptions): Promise<void> {
