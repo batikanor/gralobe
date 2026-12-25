@@ -299,6 +299,10 @@ const globe = new GlobeViz("#globe", { topology: { url: "/countries.json" } });
 This covers the default `satellite` image. For another `texture`, add its file
 the same way.
 
+If your project has its own three.js, it must be the version Gralobe uses:
+`npm install three@0.182`. With another version there are two copies, and the
+image still comes from GitHub.
+
 ### Layers
 
 Everything Gralobe draws stays between z-index **5 and 99**. Use 100 or more for
