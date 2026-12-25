@@ -39,3 +39,5 @@ function, option or type from 1.0.73 was removed.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
 - Interrupted projection changes and country searches leave the map usable.
+- Color scales accept short codes and names, such as `#f80` and `orange`.
+  Before, countries stayed without color.
