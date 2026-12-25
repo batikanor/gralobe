@@ -3220,7 +3220,6 @@ export class GlobeViz implements GlobeVizAPI {
       return;
     }
 
-    const keys = new Set([...Object.keys(fromValues), ...Object.keys(toValues)]);
     const proxy = { t: 0 };
     this.timelineTween = gsap.to(proxy, {
       t: 1,
@@ -3229,11 +3228,11 @@ export class GlobeViz implements GlobeVizAPI {
       ease: "none",
       onUpdate: () => {
         const blended: Record<string, number> = {};
-        keys.forEach((key) => {
-          const a = fromValues[key] ?? toValues[key] ?? 0;
-          const b = toValues[key] ?? fromValues[key] ?? 0;
-          blended[key] = a + (b - a) * proxy.t;
-        });
+        // A country without a value in the next step has no color right away.
+        for (const [key, value] of Object.entries(toValues)) {
+          const previous = fromValues[key] ?? value;
+          blended[key] = previous + (value - previous) * proxy.t;
+        }
         this.paintValues(blended, definition);
       },
       onComplete: () => this.paintValues(toValues, definition),

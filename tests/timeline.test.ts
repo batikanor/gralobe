@@ -51,3 +51,21 @@ test("countries keep their colors in every frame while the timeline plays", asyn
   expect(frames).toBeGreaterThan(3);
   expect(blank).toBe(0);
 });
+
+test("a country without a value in the next step loses its color at once", async ({ page }) => {
+  const [before, during] = await page.evaluate(async (definition) => {
+    const { globe } = window as any;
+    globe.setTimeSeries({ definition, frames: { "2000": { FR: 1, DE: 0 }, "2001": { DE: 1 } } });
+    const canvas = globe.choropleth.getCanvas();
+    const [west, south, east, north] = globe.choropleth.getFeatureBounds("250");
+    const x = (((west + east) / 2 + 180) / 360) * canvas.width;
+    const y = ((90 - (south + north) / 2) / 180) * canvas.height;
+    const red = () => canvas.getContext("2d").getImageData(x, y, 1, 1).data[0];
+    const before = red();
+    globe.playTimeline({ fps: 0.2, transitionMs: 4000, loop: false });
+    await new Promise((done) => setTimeout(done, 500));
+    return [before, red()];
+  }, definition);
+  expect(before).toBeGreaterThan(200);
+  expect(during).toBeLessThan(100);
+});
