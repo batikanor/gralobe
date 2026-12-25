@@ -10,7 +10,8 @@ function, option or type from 1.0.73 was removed.
 - Historical data: `setTimeSeries`, `setTimeSeriesOptions`, `playTimeline`,
   `pauseTimeline`, `stopTimeline`, `setTimelineStep` and `getTimelineState`,
   with the `TimeSeriesData`, `TimeSeriesOptions` and `TimelineConfig` types.
-- Country comparison charts through the toolbar, `showChart` and `hideChart`.
+- Country comparison charts through the toolbar, `showChart` and `hideChart`. A
+  table in the chart lists all countries with their values.
 - Country profiles. Double-click a country to open one, double-click again to
   return.
 - Optional panels: `showTrend`, `showSearch` and `showWatchlist`. All three are
@@ -39,3 +40,6 @@ function, option or type from 1.0.73 was removed.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
 - Interrupted projection changes and country searches leave the map usable.
+- Data finds every country on the default and the detailed map by code, number
+  or name. Before, codes and names worked for only 61 countries. Entries without
+  a place on the map are listed in the console and by `getUnmatchedKeys`.

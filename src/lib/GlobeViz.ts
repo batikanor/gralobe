@@ -26,7 +26,7 @@ import { SearchBar } from "../components/SearchBar";
 import { isMapFullscreen, Toolbar, toggleMapFullscreen } from "../components/Toolbar";
 import { WatchlistStrip } from "../components/WatchlistStrip";
 import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/worldStatistics";
-import { normalizeCountryValues } from "./countryCodes";
+import { findCountry, normalizeCountryValues } from "./countryCodes";
 import { ember, uiFont } from "./ember";
 import { createFormatter } from "./formatters";
 import {
@@ -136,6 +136,8 @@ export interface GlobeVizAPI {
   toggleProjection(): void;
   /** Get current statistical data for grid */
   getCurrentData(): Record<string, number>;
+  /** List the codes and names in your data that have no place on this map */
+  getUnmatchedKeys(): string[];
   /** Destroy the instance and clean up */
   destroy(): void;
 }
@@ -291,6 +293,8 @@ export class GlobeViz implements GlobeVizAPI {
   /** Definition behind the values currently painted (built-in or custom). */
   private currentDefinition: StatisticDefinition | null = null;
   private currentValues: Record<string, number> | null = null;
+  private unmatchedKeys: string[] = [];
+  private lastUnmatchedMessage = "";
   private currentPreviousValues: Record<string, number> | null = null;
   private animationId: number | null = null;
   private nextIdleFrame = 0;
@@ -571,19 +575,12 @@ export class GlobeViz implements GlobeVizAPI {
 
       if (this.config.showToolbar) {
         this.toolbar = new Toolbar(this.container, {
-          onShowData: () => {
-            const stats = this.currentStatistic
-              ? this.getStatisticMetadata(this.currentStatistic)
-              : null;
-            const title = stats?.definition.name || "Current Data";
-            this.dataGrid?.show(title, this.getCurrentData());
-          },
+          onShowData: () => this.showTable(),
           onToggleFullscreen: () => this.toggleFullscreen(),
           onToggleProjection: () => this.toggleProjection(),
           onShowChart: this.config.statistic ? () => this.showChart() : undefined,
           onShowHelp: this.config.showHelp ? () => this.helpManual?.show() : undefined,
         });
-        this.dataGrid = new DataGrid(this.container);
         if (this.config.showHelp) {
           this.helpManual = new HelpManual(this.container);
         }
@@ -2113,9 +2110,17 @@ export class GlobeViz implements GlobeVizAPI {
         onTypeChange: () => this.renderChart(),
         onMetricChange: (id) => this.selectMetric(id),
         onYearChange: (index) => this.setTimelineStep(index),
+        onShowTable: () => this.showTable(),
         onClose: () => this.setGlobeChromeVisible(true),
       });
     }
+
+    // Countries of an earlier statistic may have no value in this one.
+    const available = new Set(this.availableChartCountries().map(({ id }) => id));
+    this.setChartSelection(
+      this.chartSelection.filter((id) => available.has(id)),
+      /* skipRender */ true,
+    );
 
     // Seed with a few countries so the chart is never blank on first open --
     // the zoomed country if any, then the largest values at the current year
@@ -2226,13 +2231,37 @@ export class GlobeViz implements GlobeVizAPI {
       });
     }
 
-    // Only offer countries the loaded topology can actually name. The data
-    // deliberately keeps entries we can't draw (they still count toward
-    // rankings), but an unnamed "AD" row in a picker is useless.
+    // Countries that are too small for the map belong into a comparison too.
+    // Only entries without a name are of no use there.
     return [...ids]
-      .map((id) => ({ id, name: this.choropleth?.getFeatureName(id) }))
+      .map((id) => ({ id, name: this.placeName(id) }))
       .filter((c): c is { id: string; name: string } => typeof c.name === "string" && c.name !== "")
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The name on the map, or that of a country the map has no shape for. */
+  private placeName(id: string): string | undefined {
+    const name = this.choropleth?.getFeatureName(id);
+    if (name || this.config.topology?.disableNormalization) return name;
+    return findCountry(id)?.english;
+  }
+
+  /** Open a table with the values of all countries. */
+  private showTable(): void {
+    const definition = this.timelineData?.definition ?? this.currentDefinition;
+    const year = this.timelineSteps[this.timelineIndex];
+    const rows = Object.entries(this.currentValues ?? {})
+      .filter(([, value]) => Number.isFinite(value))
+      .sort(([, a], [, b]) => b - a)
+      .map(([id, value]) => ({
+        name: this.placeName(id) ?? id,
+        value: this.formatWithDefinition(value, definition),
+      }));
+    this.dataGrid ??= new DataGrid(this.container);
+    this.dataGrid.show(
+      [definition?.name ?? "Current data", year].filter(Boolean).join(" · "),
+      rows,
+    );
   }
 
   /** Rebuild and push the current chart data into the panel. */
@@ -2249,7 +2278,9 @@ export class GlobeViz implements GlobeVizAPI {
           id,
           name: d.definition.name,
         }))
-      : Object.keys(BUILT_IN_STATISTICS).map((id) => ({ id, name: id }));
+      : this.currentStatistic && this.currentStatistic in BUILT_IN_STATISTICS
+        ? Object.entries(BUILT_IN_STATISTICS).map(([id, { name }]) => ({ id, name }))
+        : [];
     this.chartPanel.setMetrics(metricList, this.currentStatistic ?? metricList[0]?.id ?? "");
     this.chartPanel.setYears([...this.timelineSteps], this.timelineIndex);
 
@@ -2257,7 +2288,7 @@ export class GlobeViz implements GlobeVizAPI {
     // (which `getStatisticMetadata` doesn't know) keep their name and unit.
     const definition = this.timelineData?.definition ?? this.currentDefinition;
     const years = [...this.timelineSteps];
-    const nameOf = (id: string) => this.choropleth?.getFeatureName(id) ?? id;
+    const nameOf = (id: string) => this.placeName(id) ?? id;
 
     const series: ChartSeries[] = this.chartSelection.map((id) => {
       const values: Array<number | null> = years.map((year) => {
@@ -2989,7 +3020,12 @@ export class GlobeViz implements GlobeVizAPI {
     }
 
     if (customStat) {
-      const values = this.normalizeValues(customStat.values);
+      // The built-in data has a few countries that are too small for the default map.
+      const isBuiltIn = typeof idOrData === "string";
+      const [values] = isBuiltIn
+        ? [this.normalizeValues(customStat.values)]
+        : this.readValues([customStat.values], customStat.definition.name);
+      if (isBuiltIn) this.unmatchedKeys = [];
       this.currentPreviousValues = customStat.previousValues
         ? this.normalizeValues(customStat.previousValues)
         : null;
@@ -3010,11 +3046,43 @@ export class GlobeViz implements GlobeVizAPI {
   private normalizeValues(
     values: Record<string, number> | Map<string, number>,
   ): Record<string, number> {
-    return this.config.topology?.disableNormalization
-      ? values instanceof Map
-        ? Object.fromEntries(values)
-        : values
-      : normalizeCountryValues(values);
+    return this.choropleth?.resolveValues(values).values ?? normalizeCountryValues(values);
+  }
+
+  /** Normalize new data, and say in one line which entries have no place on this map. */
+  private readValues(
+    sets: (Record<string, number> | Map<string, number>)[],
+    name: string,
+  ): Record<string, number>[] {
+    const unmatched = new Set<string>();
+    const resolved = sets.map((values) => {
+      const result = this.choropleth?.resolveValues(values);
+      for (const key of result?.unmatched ?? []) unmatched.add(key);
+      return result?.values ?? normalizeCountryValues(values);
+    });
+    this.unmatchedKeys = [...unmatched];
+    this.warnAboutUnmatchedKeys(name);
+    return resolved;
+  }
+
+  private warnAboutUnmatchedKeys(name: string): void {
+    const keys = this.unmatchedKeys;
+    const list = (some: string[]) =>
+      some.slice(0, 20).join(", ") + (some.length > 20 ? ` and ${some.length - 20} more` : "");
+    const isWorldMap = !this.config.topology?.disableNormalization;
+    const missing = keys.filter((key) => isWorldMap && findCountry(key));
+    const unknown = keys.filter((key) => !missing.includes(key));
+    let message = "";
+    if (keys.length > 0) message = `Gralobe can't show ${keys.length} of the places in "${name}".`;
+    if (unknown.length > 0) message += ` Not found: ${list(unknown)}.`;
+    if (missing.length > 0) message += ` Not on this map: ${list(missing)}.`;
+    // Data that is updated often would repeat the same line.
+    if (message && message !== this.lastUnmatchedMessage) console.warn(message);
+    this.lastUnmatchedMessage = message;
+  }
+
+  getUnmatchedKeys(): string[] {
+    return [...this.unmatchedKeys];
   }
 
   private paintValues(values: Record<string, number>, definition: StatisticDefinition): void {
@@ -3140,11 +3208,10 @@ export class GlobeViz implements GlobeVizAPI {
   }
 
   private normalizeTimeSeries(data: TimeSeriesData): TimeSeriesData {
+    const frames = this.readValues(Object.values(data.frames), data.definition.name);
     return {
       definition: data.definition,
-      frames: Object.fromEntries(
-        Object.entries(data.frames).map(([year, values]) => [year, this.normalizeValues(values)]),
-      ),
+      frames: Object.fromEntries(Object.keys(data.frames).map((year, i) => [year, frames[i]])),
     };
   }
 

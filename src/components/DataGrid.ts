@@ -4,7 +4,7 @@
  * Displays raw statistical data in a modal table overlay.
  */
 
-import { ember } from "../lib/ember";
+import { ember, uiFont } from "../lib/ember";
 
 // Inject global styles once
 let stylesInjected = false;
@@ -32,6 +32,7 @@ function injectGlobalStyles(): void {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.3s ease;
+      font-family: ${uiFont};
     }
 
     .gralobe-datagrid-overlay.visible {
@@ -147,11 +148,12 @@ export class DataGrid {
 
     this.element = document.createElement("div");
     this.element.className = "gralobe-datagrid-overlay";
+    this.element.inert = true;
     this.element.innerHTML = `
       <div class="gralobe-datagrid-modal">
         <div class="gralobe-datagrid-header">
           <h3 class="gralobe-datagrid-title">Data Explorer</h3>
-          <button class="gralobe-datagrid-close">&times;</button>
+          <button class="gralobe-datagrid-close" type="button" aria-label="Close">&times;</button>
         </div>
         <div class="gralobe-datagrid-body">
           <table class="gralobe-datagrid-table">
@@ -177,30 +179,32 @@ export class DataGrid {
     parentContainer.appendChild(this.element);
   }
 
-  show(title: string, data: Record<string, number>): void {
+  /** @param rows The places in the order they are shown, with their written values. */
+  show(title: string, rows: { name: string; value: string }[]): void {
     const titleEl = this.element.querySelector(".gralobe-datagrid-title");
-    if (titleEl) titleEl.textContent = `Data: ${title}`;
+    if (titleEl) titleEl.textContent = title;
 
     const tbody = this.element.querySelector("tbody");
-    if (tbody) {
-      const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-      tbody.innerHTML = entries
-        .map(
-          ([name, val]) => `
-          <tr>
-            <td class="gralobe-datagrid-name">${name}</td>
-            <td class="gralobe-datagrid-val">${val.toLocaleString()}</td>
-          </tr>
-        `,
-        )
-        .join("");
-    }
+    tbody?.replaceChildren(
+      ...rows.map(({ name, value }) => {
+        const row = document.createElement("tr");
+        const nameCell = row.insertCell();
+        nameCell.className = "gralobe-datagrid-name";
+        nameCell.textContent = name;
+        const valueCell = row.insertCell();
+        valueCell.className = "gralobe-datagrid-val";
+        valueCell.textContent = value;
+        return row;
+      }),
+    );
 
+    this.element.inert = false;
     this.element.classList.add("visible");
     this.visible = true;
   }
 
   hide(): void {
+    this.element.inert = true;
     this.element.classList.remove("visible");
     this.visible = false;
   }
