@@ -78,7 +78,7 @@ function injectGlobalStyles(): void {
       font: inherit; font-size: 11px;
       padding: 3px 10px; cursor: pointer;
     }
-    .gralobe-chart-type:first-child { border-radius: 5px 0 0 5px; }
+    .gralobe-chart-type:first-child, .gralobe-chart-type.hidden + .gralobe-chart-type { border-radius: 5px 0 0 5px; }
     .gralobe-chart-type:last-child { border-radius: 0 5px 5px 0; }
     .gralobe-chart-type:hover { background: rgba(255,255,255,0.1); color: ${ember.text}; }
     .gralobe-chart-type.active {
@@ -123,7 +123,7 @@ function injectGlobalStyles(): void {
     }
     .gralobe-chart-sel:hover, .gralobe-chart-sel:focus { border-color: ${ember.accent}; color: ${ember.text}; }
     .gralobe-chart-sel option { background: ${ember.surface}; color: ${ember.text}; }
-    .gralobe-chart-sel.hidden { display: none; }
+    .gralobe-chart-sel.hidden, .gralobe-chart-lbl.hidden, .gralobe-chart-type.hidden { display: none; }
     .gralobe-chart-lbl {
       font-size: 10px; color: ${ember.muted}; text-transform: uppercase; letter-spacing: 0.4px;
     }
@@ -305,6 +305,7 @@ export class ChartPanel {
       onTypeChange?: (t: ChartType) => void;
       onMetricChange?: (id: string) => void;
       onYearChange?: (index: number) => void;
+      onShowTable?: () => void;
       onClose?: () => void;
     } = {},
   ) {
@@ -326,6 +327,8 @@ export class ChartPanel {
         <div class="gralobe-chart-types">
           <button class="gralobe-chart-type active" data-type="line" type="button">Line</button>
           <button class="gralobe-chart-type" data-type="bar" type="button">Bar</button>
+          <button class="gralobe-chart-type" data-testid="chart-table" type="button"
+            title="All countries with their values">Table</button>
         </div>
         <button class="gralobe-chart-close" type="button" data-testid="chart-back"
           aria-label="Back to globe view" title="Back to globe view">
@@ -376,12 +379,11 @@ export class ChartPanel {
       callbacks.onClose?.();
     };
 
-    this.element.querySelectorAll<HTMLButtonElement>(".gralobe-chart-type").forEach((btn) => {
+    const tableBtn = this.element.querySelector('[data-testid="chart-table"]') as HTMLButtonElement;
+    tableBtn.onclick = () => callbacks.onShowTable?.();
+    this.element.querySelectorAll<HTMLButtonElement>("[data-type]").forEach((btn) => {
       btn.onclick = () => {
         this.chartType = btn.dataset.type as ChartType;
-        this.element.querySelectorAll(".gralobe-chart-type").forEach((b) => {
-          b.classList.toggle("active", b === btn);
-        });
         callbacks.onTypeChange?.(this.chartType);
         this.draw();
       };
@@ -433,7 +435,10 @@ export class ChartPanel {
       .map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`)
       .join("");
     this.metricSel.value = activeId;
-    this.metricSel.classList.toggle("hidden", metrics.length === 0);
+    // The title already names a single statistic.
+    const single = metrics.length < 2;
+    this.metricSel.classList.toggle("hidden", single);
+    this.element.querySelector(".gralobe-chart-lbl")?.classList.toggle("hidden", single);
   }
 
   /** Year picker contents; hidden when the active metric has no history. */
@@ -449,8 +454,9 @@ export class ChartPanel {
     return [...this.selected];
   }
 
+  /** A line needs several years, so a statistic without them shows bars. */
   getChartType(): ChartType {
-    return this.chartType;
+    return this.data?.years.length === 0 ? "bar" : this.chartType;
   }
 
   /**
@@ -518,12 +524,6 @@ export class ChartPanel {
 
   render(data: ChartRenderData): void {
     this.data = data;
-    this.titleEl.innerHTML =
-      `${esc(data.metricName)}` +
-      (this.chartType === "bar"
-        ? ` <span>· ${esc(data.year)}</span>`
-        : ` <span>· over time</span>`);
-
     // A legend is always present for >= 2 series; identity is never colour-alone.
     this.legendEl.innerHTML = data.series
       .map(
@@ -539,7 +539,14 @@ export class ChartPanel {
   private draw(): void {
     if (!this.data) return;
     this.tipEl.style.display = "none";
-    this.titleEl.innerHTML = `${esc(this.data.metricName)} <span>· ${this.chartType === "bar" ? esc(this.data.year) : "over time"}</span>`;
+    const type = this.getChartType();
+    const period = type === "bar" ? this.data.year : "over time";
+    this.titleEl.innerHTML =
+      esc(this.data.metricName) + (period ? ` <span>· ${esc(period)}</span>` : "");
+    this.element.querySelectorAll<HTMLElement>("[data-type]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.type === type);
+      btn.classList.toggle("hidden", btn.dataset.type === "line" && this.data?.years.length === 0);
+    });
     const w = this.plotEl.clientWidth;
     const h = this.plotEl.clientHeight;
     if (w < 40 || h < 40) return;
@@ -557,17 +564,7 @@ export class ChartPanel {
       return;
     }
 
-    // A metric with no history has nothing to plot over time -- say so rather
-    // than rendering an empty pane.
-    if (this.chartType === "line" && this.data.years.length === 0) {
-      const div = document.createElement("div");
-      div.className = "gralobe-chart-empty";
-      div.textContent = `${this.data.metricName} has no year-by-year data — switch to Bar to compare current values.`;
-      this.plotEl.appendChild(div);
-      return;
-    }
-
-    const svg = this.chartType === "line" ? this.lineChart(w, h) : this.barChart(w, h);
+    const svg = type === "line" ? this.lineChart(w, h) : this.barChart(w, h);
     this.plotEl.insertAdjacentHTML("afterbegin", svg);
     this.attachHover(w, h);
   }
@@ -717,7 +714,7 @@ export class ChartPanel {
     const svg = this.plotEl.querySelector("svg");
     if (!d || !svg || d.series.length === 0) return;
 
-    const isLine = this.chartType === "line";
+    const isLine = this.getChartType() === "line";
     const m = isLine ? { t: 14, r: 74, b: 30, l: 56 } : { t: 22, r: 14, b: 48, l: 56 };
     const pw = Math.max(10, w - m.l - m.r);
     const ph = Math.max(10, h - m.t - m.b);
