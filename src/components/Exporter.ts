@@ -11,6 +11,13 @@ import * as THREE from "three";
 import { ember, uiFont } from "../lib/ember";
 import type { CountryLabels } from "./CountryLabels";
 
+type OverlayPainter = (
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  camera: THREE.Camera,
+) => void;
+
 interface ExportOptions {
   width?: number;
   height?: number;
@@ -42,6 +49,7 @@ export class Exporter {
   private gifHeight: number = 270;
   private legendElement: HTMLElement | null = null;
   private countryLabels: CountryLabels | null = null;
+  private drawHighlight: OverlayPainter | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
     this.renderer = renderer;
@@ -69,6 +77,11 @@ export class Exporter {
    */
   setCountryLabels(labels: CountryLabels | null): void {
     this.countryLabels = labels;
+  }
+
+  /** Include the highlighted country's name in exports. */
+  setHighlightPainter(painter: OverlayPainter): void {
+    this.drawHighlight = painter;
   }
 
   /**
@@ -126,6 +139,7 @@ export class Exporter {
     camera?: THREE.Camera,
   ): void {
     this.drawCountryLabelsOnCanvas(ctx, canvasWidth, canvasHeight, camera);
+    this.drawHighlight?.(ctx, canvasWidth, canvasHeight, camera || this.camera);
     this.drawLegendOnCanvas(ctx, canvasWidth, canvasHeight);
   }
 

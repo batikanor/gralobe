@@ -38,7 +38,9 @@ export type {
   CountryData,
   EffectsConfig,
   ExportOptions,
+  FocusOptions,
   GlobeVizConfig,
+  HighlightOptions,
   HoverConfig,
   LabelStyle,
   MarkerConfig,
@@ -49,4 +51,5 @@ export type {
   TimelineConfig,
   TimeSeriesData,
   TimeSeriesOptions,
+  TourOptions,
 } from "./lib/types";

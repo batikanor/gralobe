@@ -2,6 +2,7 @@ import type { CountryStatistics, InternalStatisticDef } from "../data/worldStati
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
+import { mainland } from "../lib/regionGeometry";
 
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 2048;
@@ -770,6 +771,29 @@ export class ChoroplethRenderer {
     const feature = this.findFeatureById(id);
     if (!feature) return null;
     return this.computeCentroid(feature);
+  }
+
+  /** Outline, name and main landmass of one region, looked up by id or name. */
+  getRegion(idOrName: string): {
+    id: string;
+    name: string;
+    path: Path2D;
+    point: [number, number];
+    bounds: [number, number, number, number];
+  } | null {
+    const wanted = idOrName.trim().toLowerCase();
+    const feature =
+      this.findFeatureById(idOrName) ??
+      this.countries.find((c) => String(c.properties?.name ?? "").toLowerCase() === wanted);
+    const land = feature?.geometry && mainland(feature.geometry);
+    if (!feature || !land) return null;
+    const id = String(feature.id ?? feature.properties?.id);
+    return {
+      id,
+      name: this.getFeatureName(id) ?? feature.properties?.name ?? id,
+      path: ((feature as any).path as Path2D | undefined) ?? this.createPath(feature),
+      ...land,
+    };
   }
 
   private computeBoundsForFeatures(

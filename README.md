@@ -318,6 +318,39 @@ globe.setMorph(0.5);
 const morph = globe.getMorph();
 ```
 
+### Highlight a country, move the camera, run a tour
+
+```typescript
+await globe.ready;
+
+// Light up India, show its name and turn the map to it
+await globe.highlight('IN');
+
+// Visit three countries in order
+await globe.tour(['IN', 'TH', 'JP']);
+
+// Move the camera only
+await globe.focusCountry('Japan', { zoom: 2 });
+
+globe.stopTour();       // keep the current country highlighted
+globe.clearHighlight(); // back to the plain map
+```
+
+Countries can be ISO codes or names. Maps with their own topology use its region
+ids or names. All three calls work on the globe and the flat map, and the
+highlight appears in screenshots, GIFs and videos.
+
+| Option | Default | Used by |
+|--------|---------|---------|
+| `zoom` | `1` (whole globe) | all three |
+| `duration` | `1300` ms per camera move | all three |
+| `color`, `dim` | `'#ff9f2e'`, `0.8` | `highlight`, `tour` |
+| `label` (text or `false`), `focus` | country name, `true` | `highlight` |
+| `hold`, `loop`, `labels`, `onStop` | `1800` ms, `false`, `true` | `tour` |
+
+Dragging or zooming the map ends a tour. With reduced motion enabled, the camera
+moves without animation.
+
 ### Statistics
 
 ```typescript
@@ -480,6 +513,9 @@ import type {
   LabelStyle,
   EffectsConfig,
   ExportOptions,
+  FocusOptions,
+  HighlightOptions,
+  TourOptions,
 } from 'gralobe';
 ```
 
@@ -506,6 +542,7 @@ Gralobe constrains all UI elements to z-index range **5-99** for predictable lay
 | Z-Index | Element |
 |---------|---------|
 | 5 | Country labels |
+| 6 | Highlighted country name |
 | 10 | Legend |
 | 20 | Country profile |
 | 45 | Comparison chart |

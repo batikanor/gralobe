@@ -476,6 +476,37 @@ export interface GlobeVizConfig {
   hover?: HoverConfig;
 }
 
+/** How the camera approaches a country. */
+export interface FocusOptions {
+  /** 1 shows the whole globe, higher values move closer. @default 1 */
+  zoom?: number;
+  /** Length of the camera move in milliseconds. @default 1300 */
+  duration?: number;
+}
+
+/** Appearance of a highlighted country. */
+export interface HighlightOptions extends FocusOptions {
+  /** Any CSS color. @default "#ff9f2e" */
+  color?: string;
+  /** How far the rest of the map steps back, from 0 to 1. @default 0.8 */
+  dim?: number;
+  /** Text beside the country. Defaults to its name on the map, false hides it. */
+  label?: string | false;
+  /** Turn the map to the country. @default true */
+  focus?: boolean;
+}
+
+export interface TourOptions extends Omit<HighlightOptions, "label" | "focus"> {
+  /** Time at each country after the camera arrives, in milliseconds. @default 1800 */
+  hold?: number;
+  /** Start again after the last country. @default false */
+  loop?: boolean;
+  /** Show country names. @default true */
+  labels?: boolean;
+  /** Called as the camera sets off for each country. */
+  onStop?: (name: string, index: number) => void;
+}
+
 /**
  * Configuration for hover information display
  */

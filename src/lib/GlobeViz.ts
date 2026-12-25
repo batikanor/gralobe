@@ -14,6 +14,7 @@ import {
   MAX_CHART_SERIES,
 } from "../components/ChartPanel";
 import { ChoroplethRenderer } from "../components/ChoroplethRenderer";
+import { CountryHighlight } from "../components/CountryHighlight";
 import { CountryLabels } from "../components/CountryLabels";
 import { CountryProfile, type ProfileMetric } from "../components/CountryProfile";
 import { CountryTrendPanel } from "../components/CountryTrendPanel";
@@ -26,7 +27,7 @@ import { SearchBar } from "../components/SearchBar";
 import { isMapFullscreen, Toolbar, toggleMapFullscreen } from "../components/Toolbar";
 import { WatchlistStrip } from "../components/WatchlistStrip";
 import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/worldStatistics";
-import { normalizeCountryValues } from "./countryCodes";
+import { normalizeCountryValues, toNumericCode } from "./countryCodes";
 import { ember, uiFont } from "./ember";
 import { createFormatter } from "./formatters";
 import {
@@ -44,7 +45,9 @@ import type {
   CountryData,
   EffectsConfig,
   ExportOptions,
+  FocusOptions,
   GlobeVizConfig,
+  HighlightOptions,
   HoverConfig,
   LabelStyle,
   MarkerConfig,
@@ -56,6 +59,7 @@ import type {
   TimeSeriesData,
   TimeSeriesOptions,
   TopologyConfig,
+  TourOptions,
 } from "./types";
 import { UrbanMapper } from "./UrbanMapper";
 
@@ -97,6 +101,16 @@ export interface GlobeVizAPI {
   showChart(): void;
   /** Close the chart overlay */
   hideChart(): void;
+  /** Light up a country, name it and turn the map to it. Resolves on arrival. */
+  highlight(country: string, options?: HighlightOptions): Promise<void>;
+  /** Remove the highlight and end a running tour. */
+  clearHighlight(): void;
+  /** Turn the map to a country without highlighting it. Resolves on arrival. */
+  focusCountry(country: string, options?: FocusOptions): Promise<void>;
+  /** Highlight several countries in order. Resolves after the last one or when stopped. */
+  tour(countries: string[], options?: TourOptions): Promise<void>;
+  /** End a running tour and keep the current country highlighted. */
+  stopTour(): void;
   /** Change label style */
   setLabels(style: LabelStyle): void;
   /** Change texture */
@@ -139,6 +153,8 @@ export interface GlobeVizAPI {
   /** Destroy the instance and clean up */
   destroy(): void;
 }
+
+type Region = NonNullable<ReturnType<ChoroplethRenderer["getRegion"]>>;
 
 // Default configuration
 const DEFAULT_CONFIG: Required<
@@ -300,6 +316,15 @@ export class GlobeViz implements GlobeVizAPI {
     this.nextIdleFrame = 0;
   };
   private isDestroyed = false;
+
+  // Country highlight, camera flights and tours
+  private countryHighlight: CountryHighlight | null = null;
+  /** Counts camera requests, so that only the latest one moves the map. */
+  private flightRequest = 0;
+  /** Counts tours and stops, so that an ended tour cannot continue. */
+  private tourRequest = 0;
+  private endTourPause: (() => void) | null = null;
+  private cameraFlight: gsap.core.Tween | null = null;
   private urbanPoints: { lat: number; lon: number; value: number; id?: string }[] | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private visibilityObserver: IntersectionObserver | null = null;
@@ -399,6 +424,7 @@ export class GlobeViz implements GlobeVizAPI {
 
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
       this.controls.addEventListener("change", this.invalidateFrame);
+      this.controls.addEventListener("start", this.yieldToVisitor);
       this.controls.enableDamping = true;
       // Shorter inertia for close-up regional maps, especially on slower devices.
       if (this.config.initialGlobeFocus) this.controls.dampingFactor = 0.22;
@@ -484,6 +510,10 @@ export class GlobeViz implements GlobeVizAPI {
       if (this.countryLabels) {
         this.exporter.setCountryLabels(this.countryLabels);
       }
+      this.exporter.setHighlightPainter((ctx, width, height, camera) => {
+        if (this.globe)
+          this.countryHighlight?.draw(ctx, width, height, camera, this.globe, this.morph);
+      });
 
       // Setup controls GUI if enabled
       if (this.config.showControls || this.config.showDebug) {
@@ -670,6 +700,12 @@ export class GlobeViz implements GlobeVizAPI {
       128,
     );
 
+    this.countryHighlight = new CountryHighlight(
+      this.container,
+      SPHERE_RADIUS,
+      this.invalidateFrame,
+    );
+
     // Shader material
     this.material = new THREE.ShaderMaterial({
       vertexShader,
@@ -717,6 +753,7 @@ export class GlobeViz implements GlobeVizAPI {
         uBlueprint: { value: this.config.effects.blueprintMode ? 1 : 0 },
         uGlowPulse: { value: this.config.effects.glowPulse ? 1 : 0 },
         uGlowColor: { value: new THREE.Color(0x4488ff) },
+        ...this.countryHighlight.uniforms,
       },
       side: THREE.DoubleSide,
     });
@@ -1516,15 +1553,186 @@ export class GlobeViz implements GlobeVizAPI {
 
     this.renderer.render(this.scene, this.camera);
     this.countryLabels?.render(this.scene, this.camera);
+    if (this.globe) this.countryHighlight?.render(this.camera, this.globe, this.morph);
   };
 
   // Public API Implementation
 
   private cancelNavigation(): void {
+    this.cameraFlight?.kill();
+    this.cameraFlight = null;
     gsap.killTweensOf(this);
     gsap.killTweensOf([this.camera.position, this.camera.up, this.controls.target]);
     if (this.globe) gsap.killTweensOf([this.globe.rotation, this.globe.quaternion]);
     if (this.atmosphere) gsap.killTweensOf(this.atmosphere.rotation);
+  }
+
+  async highlight(country: string, options: HighlightOptions = {}): Promise<void> {
+    const region = this.findRegion(country);
+    this.stopTour();
+    await this.showHighlight(region, options);
+  }
+
+  clearHighlight(): void {
+    this.stopTour();
+    this.countryHighlight?.hide();
+  }
+
+  async focusCountry(country: string, options: FocusOptions = {}): Promise<void> {
+    const region = this.findRegion(country);
+    this.stopTour();
+    await this.flyTo(region, options);
+  }
+
+  async tour(countries: string[], options: TourOptions = {}): Promise<void> {
+    // Look up every stop first, so a typo fails before the tour sets off.
+    const stops = countries.map((country) => this.findRegion(country));
+    this.stopTour();
+    const request = this.tourRequest;
+    const { hold = 1800, loop = false, labels = true, onStop, ...style } = options;
+    do {
+      for (const [index, stop] of stops.entries()) {
+        onStop?.(stop.name, index);
+        await this.showHighlight(stop, { ...style, label: labels ? undefined : false });
+        if (request !== this.tourRequest) return;
+        await this.pauseTour(hold);
+        if (request !== this.tourRequest) return;
+      }
+    } while (loop && stops.length > 0);
+  }
+
+  stopTour(): void {
+    this.tourRequest++;
+    this.endTourPause?.();
+  }
+
+  private pauseTour(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.endTourPause?.(), milliseconds);
+      this.endTourPause = () => {
+        clearTimeout(timer);
+        this.endTourPause = null;
+        resolve();
+      };
+    });
+  }
+
+  /** Dragging or zooming takes over from a tour or camera move. */
+  private yieldToVisitor = (): void => {
+    this.stopTour();
+    this.flightRequest++;
+    if (!this.cameraFlight) return;
+    this.cameraFlight.kill();
+    this.cameraFlight = null;
+    gsap.killTweensOf([this.camera.position, this.controls.target]);
+  };
+
+  private findRegion(country: string): Region {
+    const id = this.config.topology?.disableNormalization ? country : toNumericCode(country);
+    const region = this.choropleth?.getRegion(id);
+    if (!region) {
+      throw new Error(
+        `Gralobe found no "${country}" on this map. Await globe.ready first, then use a country code or a name from the map.`,
+      );
+    }
+    return region;
+  }
+
+  private async showHighlight(region: Region, options: HighlightOptions): Promise<void> {
+    const { color = "#ff9f2e", dim = 0.8, label, focus = true } = options;
+    this.countryHighlight?.show(region, { color, dim, label: label ?? region.name });
+    if (focus) await this.flyTo(region, options);
+  }
+
+  private async flyTo(region: Region, { zoom = 1, duration = 1300 }: FocusOptions): Promise<void> {
+    const request = ++this.flightRequest;
+    // Let the map finish unfolding. Two moves at once would leave it halfway.
+    while (gsap.getTweensOf(this).length > 0) {
+      await new Promise(requestAnimationFrame);
+      if (this.isDestroyed || request !== this.flightRequest) return;
+    }
+    if (!this.globe) return;
+    this.zoomedFeatureId = null;
+    this.countryProfile?.hide();
+    const seconds = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : Math.max(0, duration) / 1000;
+    const closeness = THREE.MathUtils.clamp(zoom || 1, 0.25, 10);
+    const flight =
+      this.morph < 0.5
+        ? this.fitCameraToBoundsFlat(this.surroundings(region.bounds, closeness), seconds)
+        : this.orbitCameraTo(region.point, closeness, seconds);
+    if (seconds === 0) {
+      flight.progress(1);
+      return;
+    }
+    this.cameraFlight = flight;
+    await new Promise<void>((resolve) => {
+      flight.eventCallback("onComplete", resolve).eventCallback("onInterrupt", resolve);
+    });
+    if (this.cameraFlight === flight) this.cameraFlight = null;
+  }
+
+  /** Widen a country's bounds so the flat map keeps its neighbors in view. */
+  private surroundings([west, south, east, north]: Region["bounds"], zoom: number) {
+    const halfWidth = Math.max(((east - west) * 0.9) / zoom, 40 / zoom);
+    const halfHeight = Math.max(((north - south) * 0.9) / zoom, 20 / zoom);
+    const lon = (west + east) / 2;
+    const lat = (south + north) / 2;
+    return [
+      Math.max(-180, lon - halfWidth),
+      Math.max(-90, lat - halfHeight),
+      Math.min(180, lon + halfWidth),
+      Math.min(90, lat + halfHeight),
+    ] as Region["bounds"];
+  }
+
+  /**
+   * Move along the globe to look straight down at a point. A straight line
+   * between two camera positions would cut through the globe.
+   */
+  private orbitCameraTo([lon, lat]: [number, number], zoom: number, seconds: number) {
+    this.cancelNavigation();
+    const latRad = THREE.MathUtils.degToRad(lat);
+    const lonRad = THREE.MathUtils.degToRad(lon);
+    const direction = new THREE.Vector3(
+      Math.cos(latRad) * Math.sin(lonRad),
+      Math.sin(latRad),
+      Math.cos(latRad) * Math.cos(lonRad),
+    ).applyQuaternion(this.globe!.quaternion);
+
+    // At zoom 1 the globe fills 72% of the shorter side.
+    const halfView = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const apparent = Math.atan(0.72 * halfView * Math.min(1, this.camera.aspect));
+    const wholeGlobe = SPHERE_RADIUS / Math.sin(apparent);
+    const distance = Math.min(
+      this.controls.maxDistance,
+      SPHERE_RADIUS + (wholeGlobe - SPHERE_RADIUS) / zoom,
+    );
+
+    const from = new THREE.Spherical().setFromVector3(this.camera.position);
+    const to = new THREE.Spherical().setFromVector3(direction);
+    const turn = THREE.MathUtils.euclideanModulo(to.theta - from.theta + Math.PI, 2 * Math.PI);
+    const eastward = turn - Math.PI;
+    const target = this.controls.target.clone();
+    const position = new THREE.Spherical();
+    const progress = { value: 0 };
+    return gsap.to(progress, {
+      value: 1,
+      duration: seconds,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        const t = progress.value;
+        position.set(
+          THREE.MathUtils.lerp(from.radius, distance, t),
+          THREE.MathUtils.lerp(from.phi, to.phi, t),
+          from.theta + eastward * t,
+        );
+        this.camera.position.setFromSpherical(position.makeSafe());
+        this.controls.target.copy(target).multiplyScalar(1 - t);
+        this.invalidateFrame();
+      },
+    });
   }
 
   toGlobe(focus?: [number, number]): void {
@@ -2308,7 +2516,7 @@ export class GlobeViz implements GlobeVizAPI {
   private fitCameraToBoundsFlat(
     bounds: [number, number, number, number],
     durationSec: number,
-  ): void {
+  ): gsap.core.Tween {
     this.cancelNavigation();
     const [minLon, minLat, maxLon, maxLat] = bounds;
     const worldWidth = Math.PI * 2 * SPHERE_RADIUS;
@@ -2338,7 +2546,7 @@ export class GlobeViz implements GlobeVizAPI {
       duration: durationSec,
       ease: "power2.inOut",
     });
-    gsap.to(this.camera.position, {
+    return gsap.to(this.camera.position, {
       x: targetX,
       y: targetY,
       z: fitZ,
@@ -3770,6 +3978,11 @@ export class GlobeViz implements GlobeVizAPI {
       cancelAnimationFrame(this.animationId);
     }
 
+    this.stopTour();
+    this.flightRequest++;
+    this.cameraFlight?.kill();
+    this.countryHighlight?.dispose();
+    this.countryHighlight = null;
     this.pauseTimeline();
     this.timelineTween?.kill();
     gsap.killTweensOf(this);
@@ -3800,6 +4013,7 @@ export class GlobeViz implements GlobeVizAPI {
     this.countryLabels?.dispose();
     this.markerLayer?.dispose();
     this.controls?.removeEventListener("change", this.invalidateFrame);
+    this.controls?.removeEventListener("start", this.yieldToVisitor);
     this.controls?.dispose();
     this.toolbar?.dispose();
     this.dataGrid?.dispose();

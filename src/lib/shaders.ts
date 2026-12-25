@@ -24,6 +24,7 @@ varying float vCrease;
 varying float vTornCorner;
 varying float vDiscard;
 varying float vExtrudeAmount;
+varying float vFacing;
 
 const float PI = 3.14159265359;
 const float RADIUS = ${SPHERE_RADIUS.toFixed(1)};
@@ -252,7 +253,10 @@ void main() {
 
     vPosition = pos;
 
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vec4 viewPosition = modelViewMatrix * vec4(pos, 1.0);
+    vFacing = dot(normalize(normalMatrix * vNormal), normalize(-viewPosition.xyz));
+
+    gl_Position = projectionMatrix * viewPosition;
 }
 `;
 
@@ -294,6 +298,13 @@ uniform float uBlueprint;
 uniform float uGlowPulse;
 uniform vec3 uGlowColor;
 
+// Country highlight: one mask channel per country, cross-faded by the weights
+uniform sampler2D uHighlightTexture;
+uniform vec2 uHighlightWeights;
+uniform vec3 uHighlightColor;
+uniform float uHighlight;
+uniform float uHighlightDim;
+
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vPosition;
@@ -303,6 +314,7 @@ varying float vCrease;
 varying float vTornCorner;
 varying float vDiscard;
 varying float vExtrudeAmount;
+varying float vFacing;
 
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -466,6 +478,28 @@ void main() {
         float glowPulseIntensity = sin(uTime * 2.0) * 0.5 + 0.5;
         float edgePulse = pow(rim, 2.0) * glowPulseIntensity;
         color += uGlowColor * edgePulse * 0.4 * uGlowPulse * uMorph;
+    }
+
+    // Country highlight
+    if (uHighlight > 0.001) {
+        vec2 mask = texture2D(uHighlightTexture, vUv).rg;
+        float glow = dot(mask, uHighlightWeights);
+        float inside = dot(smoothstep(0.595, 0.687, mask), uHighlightWeights);
+        float outline = dot(smoothstep(0.69, 0.98, mask), uHighlightWeights);
+
+        // Quiet the rest of the map without hiding its geography.
+        float level = dot(color, vec3(0.299, 0.587, 0.114));
+        vec3 quiet = mix(vec3(0.05, 0.045, 0.042), vec3(0.47, 0.38, 0.31), smoothstep(0.04, 0.85, level));
+        color = mix(color, quiet, uHighlightDim * uHighlight);
+
+        float terrain = dot(baseColor.rgb, vec3(0.299, 0.587, 0.114));
+        color = mix(color, uHighlightColor * (0.8 + 0.4 * terrain), 0.82 * inside);
+        color += uHighlightColor * glow * 0.3;
+        color += vec3(0.62, 0.66, 0.5) * outline;
+
+        float limb = 1.0 - clamp(vFacing, 0.0, 1.0);
+        vec3 halo = uHighlightColor * (0.4 * pow(limb, 2.25) + 0.6 * pow(limb, 8.0));
+        color += halo * uMorph * uHighlight;
     }
 
     gl_FragColor = vec4(color, 1.0);

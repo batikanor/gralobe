@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `highlight` lights up a country with a glowing outline and its name, and turns
+  the map to it. `clearHighlight` removes it.
+- `tour` visits several countries in order. `stopTour` ends it.
+- `focusCountry` moves the camera to a country.
+
 ## 1.1.0
 
 This release brings the npm package in line with the documentation. No
