@@ -17,7 +17,6 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-datagrid", "true");
   style.textContent = `
     .gralobe-datagrid-overlay {
-      font-family: ${uiFont};
       position: absolute;
       top: 0;
       left: 0;
@@ -33,6 +32,7 @@ function injectGlobalStyles(): void {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.3s ease;
+      font-family: ${uiFont};
     }
 
     .gralobe-datagrid-overlay.visible {
