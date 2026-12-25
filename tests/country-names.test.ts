@@ -107,3 +107,22 @@ test("entries without a place on the map are named once in the console", async (
   ).toEqual(["Atlantis", "Utopia"]);
   expect(warnings).toHaveLength(2);
 });
+
+test("the console warns about unknown places, not about islands without a shape", async ({
+  page,
+}) => {
+  const messages: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().startsWith("Gralobe can't show")) messages.push(message.type());
+  });
+  const show = (values: Record<string, number>) =>
+    page.evaluate(
+      ([definition, values]) => (window as any).globe.setStatistic({ definition, values }),
+      [definition, values] as const,
+    );
+  // Micronesia and Tuvalu are too small for this map.
+  await show({ FR: 1, 583: 1, TUV: 1 });
+  await expect.poll(() => messages).toEqual(["info"]);
+  await show({ FR: 1, 583: 1, Atlantis: 1 });
+  await expect.poll(() => messages).toEqual(["info", "warning"]);
+});
