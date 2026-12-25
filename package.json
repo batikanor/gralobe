@@ -38,7 +38,7 @@
     "type": "git",
     "url": "git+https://github.com/batikanor/gralobe.git"
   },
-  "homepage": "https://github.com/batikanor/gralobe#readme",
+  "homepage": "https://gralobe.maptheory.org/",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
