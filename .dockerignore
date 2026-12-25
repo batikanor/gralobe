@@ -6,7 +6,6 @@
 node_modules
 dist
 dist-ssr
-dist-own-numbers
 *.tsbuildinfo
 playwright-report
 test-results
@@ -19,3 +18,6 @@ coverage
 *.tgz
 *.zip
 video_demo_1.mov
+
+# Page for pasted numbers
+dist-own-numbers

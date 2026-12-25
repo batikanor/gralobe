@@ -9,7 +9,6 @@ lerna-debug.log*
 
 node_modules
 dist-ssr
-dist-own-numbers
 *.local
 .env
 .env.*
@@ -38,3 +37,6 @@ test-results/
 playwright-report/
 playwright/.cache/
 CLAUDE.md
+
+# Page for pasted numbers
+dist-own-numbers
