@@ -20,6 +20,7 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-legend", "true");
   style.textContent = `
     .gralobe-legend {
+      text-rendering: geometricPrecision;
       position: absolute;
       bottom: 10px;
       left: 10px;
