@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { build, defineConfig, type Plugin } from "vite";
-import countries from "./countries.json";
+import countries from "../src/lib/countries.json";
 
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "dist-own-numbers");
