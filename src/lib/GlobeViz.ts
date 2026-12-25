@@ -29,6 +29,7 @@ import { STATISTICS as INTERNAL_STATISTICS, WORLD_STATISTICS } from "../data/wor
 import { normalizeCountryValues } from "./countryCodes";
 import { ember, uiFont } from "./ember";
 import { createFormatter } from "./formatters";
+import { containsPlace } from "./mapPolygons";
 import {
   atmosphereFragmentShader,
   atmosphereVertexShader,
@@ -2812,12 +2813,8 @@ export class GlobeViz implements GlobeVizAPI {
     const geometry = feature.geometry;
     if (!geometry) return false;
 
-    if (geometry.type === "Polygon") {
-      return this.isPointInPolygon(lon, lat, geometry.coordinates);
-    } else if (geometry.type === "MultiPolygon") {
-      return geometry.coordinates.some((polygon: number[][][]) =>
-        this.isPointInPolygon(lon, lat, polygon),
-      );
+    if (geometry.type === "Polygon" || geometry.type === "MultiPolygon") {
+      return containsPlace(geometry, lon, lat);
     } else if (geometry.type === "Point") {
       // For point features, check if within a small radius
       const [pLon, pLat] = geometry.coordinates;
@@ -2826,29 +2823,6 @@ export class GlobeViz implements GlobeVizAPI {
     }
 
     return false;
-  }
-
-  /**
-   * Ray casting algorithm for point-in-polygon test
-   */
-  private isPointInPolygon(lon: number, lat: number, rings: number[][][]): boolean {
-    // Use the outer ring (first ring) for the test
-    const ring = rings[0];
-    if (!ring || ring.length < 3) return false;
-
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const xi = ring[i][0],
-        yi = ring[i][1];
-      const xj = ring[j][0],
-        yj = ring[j][1];
-
-      if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
-        inside = !inside;
-      }
-    }
-
-    return inside;
   }
 
   /**
