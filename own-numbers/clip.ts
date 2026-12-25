@@ -33,8 +33,14 @@ export async function saveClip(
     if (!map) throw Error("The globe cannot be drawn");
     const years = Object.keys(content.years ?? {});
     let year = years[0];
+    map.show(content, year);
     await map.ready;
-    map.showYear(year);
+    // The colors fade in at first. Wait until they no longer change.
+    const strength = () => map.globe["material"]?.uniforms.uDataOpacity.value ?? 0;
+    for (let before = -1; before !== strength() || before === 0; ) {
+      before = strength();
+      await new Promise((done) => setTimeout(done, 300));
+    }
     const play = () =>
       eachYear(years, (next) => {
         year = next;
@@ -47,14 +53,18 @@ export async function saveClip(
         ? undefined
         : formats.find((format) => MediaRecorder.isTypeSupported(format));
     if (!mimeType) {
-      const recording = map.globe.recordGif({
-        filename: `${name}.gif`,
-        width: 640,
-        height: 360,
-        fps: 8,
-        duration: 10,
+      const exporter = map.globe["exporter"]!;
+      exporter.startGifCapture({ width: 640, height: 360 });
+      let playing = true;
+      const played = play().then(() => {
+        playing = false;
       });
-      await Promise.all([recording, play()]);
+      while (playing) {
+        exporter.captureGifFrame();
+        await new Promise((done) => setTimeout(done, 125));
+      }
+      await played;
+      await exporter.stopGifCapture({ filename: `${name}.gif` });
       return;
     }
 

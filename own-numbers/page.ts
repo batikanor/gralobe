@@ -33,6 +33,7 @@ topojson-client (ISC), the Geist font (SIL Open Font License), borders from Natu
 -->
 <style>
 @font-face { font-family: Geist; src: url(${font}); font-weight: 100 900; }
+:root { color-scheme: dark; }
 html, body { height: 100%; margin: 0; background: #100e0c; }
 #map { position: relative; height: 100%; overflow: hidden; }
 #view { position: fixed; right: 12px; bottom: 12px; min-height: 44px; padding: 0 16px; border: 1px solid #59463a; border-radius: 22px; background: #191512; color: #fff7e9; font: 15px Geist, system-ui, sans-serif; cursor: pointer; }

@@ -3,7 +3,7 @@ import { type Language, texts } from "./texts";
 const wait = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 /** Milliseconds for each year. Many years pass in about ten seconds. */
-export const stepTime = (years: number) => Math.min(1000, Math.max(150, 7300 / (years - 1)));
+export const stepTime = (years: number) => Math.min(1000, Math.max(150, 6800 / (years - 1)));
 
 /** Show one year after the other, the first and the last a bit longer. */
 export async function eachYear(
@@ -14,7 +14,7 @@ export async function eachYear(
   for (const [i, year] of years.entries()) {
     show(year);
     const last = i === years.length - 1;
-    await wait(i === 0 ? 900 : last ? 1800 : stepTime(years.length));
+    await wait(i === 0 ? 700 : last ? 1500 : stepTime(years.length));
     if (stopped()) return;
   }
 }

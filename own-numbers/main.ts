@@ -109,9 +109,9 @@ const content = (): MapContent => ({
   }),
 });
 
-const listed = (all: string[]) => {
-  const shown = all.slice(0, 12).join(", ");
-  return all.length > 12 ? text.more(shown, all.length - 12) : shown;
+const listed = (all: string[], most = 12) => {
+  const shown = all.slice(0, most).join(", ");
+  return all.length > most ? text.more(shown, all.length - most) : shown;
 };
 const names = (some: Country[]) => listed(some.map((country) => nameIn(language, country)));
 const byId = (id: string) => countries.find((country) => country.id === id)!;
@@ -149,7 +149,7 @@ function describe() {
   notes.replaceChildren(
     ...[
       missing.length > 0 && text.tooSmall(names(missing)),
-      table.groups.length > 0 && text.groups(listed(table.groups)),
+      table.groups.length > 0 && text.groups(listed(table.groups, 3)),
       table.gaps.length > 0 && text.gaps(table.gaps.length),
       table.withoutNumber.length > 0 && text.withoutNumber(names(table.withoutNumber)),
       table.repeated.length > 0 && text.repeated(names(table.repeated)),

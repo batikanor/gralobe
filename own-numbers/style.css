@@ -149,7 +149,7 @@ textarea {
     ui-monospace,
     monospace;
   resize: vertical;
-  tab-size: 30;
+  tab-size: 20;
 }
 ::placeholder {
   color: #8f8276;
@@ -174,7 +174,8 @@ button:hover {
   border-color: #ff9457;
 }
 button.main {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
   border-color: #ff9457;
   background: #ff9457;
   color: #271202;
@@ -292,6 +293,10 @@ legend {
   font-size: 11px;
 }
 @media (max-width: 860px) {
+  #examples {
+    flex-basis: 100%;
+    margin-bottom: -4px;
+  }
   main {
     display: block;
   }

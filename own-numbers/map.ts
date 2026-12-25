@@ -126,7 +126,7 @@ export function createGlobe(
     settings.interpolate = false;
     settings.fps = 1000 / stepTime(years.length);
     settings.onStep = (step) => {
-      data.definition.name = `${next.title} · ${step}`;
+      data.definition.name = `${next.title} ·\u00a0${step}`;
     };
     globe.setTimeSeries({ definition: data.definition, frames: next.years });
     globe.setTimelineStep(years.indexOf(year ?? years[years.length - 1]));

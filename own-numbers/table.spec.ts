@@ -356,7 +356,7 @@ describe("the colors of several years", () => {
 
   test("all years pass in about ten seconds", () => {
     for (const years of [30, 45]) {
-      const seconds = (900 + 1800 + (years - 2) * stepTime(years)) / 1000;
+      const seconds = (700 + 1500 + (years - 2) * stepTime(years)) / 1000;
       expect(seconds).toBeGreaterThan(8);
       expect(seconds).toBeLessThan(11);
     }
