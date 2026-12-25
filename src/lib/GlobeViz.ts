@@ -3506,7 +3506,9 @@ export class GlobeViz implements GlobeVizAPI {
       this.exporter.captureGifFrame();
       const captured = performance.now();
       end = Math.min(end, captured + duration * 1000);
-      await new Promise((r) => setTimeout(r, Math.max(0, 1000 / fps - (captured - started))));
+      // Leave the page time for its own work, also when a capture takes long.
+      const pause = Math.max(16, 1000 / fps - (captured - started));
+      await new Promise((r) => setTimeout(r, pause));
     }
     await this.exporter.stopGifCapture({ ...options, fps });
   }
