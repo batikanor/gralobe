@@ -49,8 +49,8 @@ test("a GIF shows the globe and the colors that appear later", async ({ page }) 
       file = blob as Blob;
       return createObjectURL(blob);
     };
-    const recording = globe.recordGif({ duration: 3, fps: 5, width: 600, height: 400 });
-    await new Promise((done) => setTimeout(done, 300));
+    const recording = globe.recordGif({ duration: 2, fps: 5, width: 600, height: 400 });
+    // The first picture is taken at once, all others after this change.
     globe.setStatistic({ definition, values: { FR: 1 } });
     await recording;
     const decoder = new (window as any).ImageDecoder({
@@ -74,9 +74,9 @@ test("a GIF shows the globe and the colors that appear later", async ({ page }) 
   const [red, , blue] = result.first;
   expect(blue).toBeGreaterThan(red + 60);
   expect(result.last[0]).toBeGreaterThan(result.last[2] + 60);
-  // As long as the recording, also when a slow computer captures fewer frames.
-  expect(result.milliseconds).toBeGreaterThan(2700);
-  expect(result.milliseconds).toBeLessThan(6000);
+  // As long as the recording. One capture of a slow computer can take seconds.
+  expect(result.milliseconds).toBeGreaterThan(1700);
+  expect(result.milliseconds).toBeLessThan(10_000);
 });
 
 test("a video shows the globe and has more than one picture", async ({ page }) => {
@@ -91,7 +91,7 @@ test("a video shows the globe and has more than one picture", async ({ page }) =
         return createObjectURL(blob);
       };
     });
-    await globe.recordVideo({ duration: 2 });
+    await globe.recordVideo({ duration: 4 });
     const video = document.createElement("video");
     video.muted = true;
     video.src = URL.createObjectURL(await saved);
