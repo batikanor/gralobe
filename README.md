@@ -1,343 +1,177 @@
 # Gralobe
 
-> **Open-source NPM package for beautiful 3D globe visualizations**
->
-> Created as part of a submission to [TechArena Finland Hackathon](https://platform.techarena-finland.hackathon.com). This is a community contribution we're committed to maintaining and improving!
+An interactive globe for your website that colors countries by data and unfolds into a flat map.
 
-Interactive 3D globe visualization with world statistics, smooth flat map ↔ globe transitions, and country labels. **Nothing like this existed before** - and it's 100% useful for data visualization, dashboards, and educational projects!
+[![A turning globe colored by life expectancy unfolds into a flat map and folds back](https://raw.githubusercontent.com/batikanor/gralobe/main/docs/images/globe.webp)](https://gralobe.maptheory.org/)
+
+**[Homepage](https://gralobe.maptheory.org/)** · **[Examples to try](https://gralobe.maptheory.org/examples/)** · [Video](https://youtu.be/0sl-scBeB88) · [Changelog](https://github.com/batikanor/gralobe/blob/main/CHANGELOG.md)
 
 [![npm version](https://img.shields.io/npm/v/gralobe.svg)](https://www.npmjs.com/package/gralobe)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![npm downloads](https://img.shields.io/npm/dm/gralobe.svg)](https://www.npmjs.com/package/gralobe)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/batikanor/gralobe/blob/main/LICENSE)
 
-## Features
-
-- Smooth morphing animation between flat (Mercator) map and 3D globe
-- Built-in world statistics (Life Expectancy, GDP, CO2 Emissions, etc.)
-- Country labels with multiple display styles
-- NASA Blue Marble and other texture presets
-- Visual effects (clouds, atmosphere, grid lines, etc.)
-- Screenshot and video/GIF recording
-- Height extrusion based on data values
-- Fully typed TypeScript API
-- Historical metric and year selection, country profiles, and comparison charts
-- Country search, pinned watchlists, trend summaries, and downloadable statistic cards
-
-## Development and verification with Docker
-
-From a clean checkout with Docker and Docker Compose installed:
+## Install
 
 ```bash
-docker compose --profile dev up --build dev
-# Open http://localhost:5173
-docker compose --profile test run --build --rm test
-docker compose --profile test run --build --rm e2e
-docker compose down
+npm install gralobe
 ```
 
-The test container runs unit tests, TypeScript checks, and both the library and
-demo builds. The browser container runs Chromium with software WebGL and writes
-reports to `playwright-report/` and `test-results/`. Unit tests keep external
-texture availability checks skipped unless explicitly enabled; browser integration
-fixtures replace external textures while running the real globe and components.
+This also installs [three.js](https://threejs.org/), which draws the globe.
 
-### Visual review
+## Your first globe
 
-The browser suite compares Carbon, The next hub, Race the ripples and the
-simulated election against 12 reviewed screenshots. Chromium uses desktop
-(1366×850), touch tablet (820×1180) and narrow touch phone (320×680) layouts.
-Run a full visual sweep against the current checkout or the staging release.
+Save this as `index.html` in the same folder:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My globe</title>
+  </head>
+  <body style="margin: 0; background: #100e0c">
+    <div id="globe" style="height: 100vh"></div>
+    <script type="module">
+      import { GlobeViz } from "gralobe";
+
+      const globe = new GlobeViz("#globe", {
+        statistic: "lifeExpectancy",
+        labels: "none",
+        autoRotate: true,
+      });
+    </script>
+  </body>
+</html>
+```
+
+Then start it and open the address it prints:
 
 ```bash
-docker compose --profile test run --build --rm e2e sh -ec '
-  npm run dev -- --host 127.0.0.1 --strictPort &
-  for i in $(seq 1 60); do curl -fs http://127.0.0.1:5173/ >/dev/null && break; sleep .25; done
-  node scripts/review-examples.mjs'
-docker compose --profile test run --build --rm e2e \
-  node scripts/review-examples.mjs https://gralobe.hetzner.maptheory.org/
+npx vite
 ```
 
-The review discovers cards and scenes from the site, checks loads, browser
-errors, layout and toolbar interactions, and writes full-size PNGs, contact
-sheets and `review.json` to `test-results/review/`. Inspect the images on all
-three layouts, including the second projection of each story. Use
-`PROFILES=phone,tablet` inside the container to narrow a rerun. Append
-`gallery`, `stories` or `scenes` after the URL to select a group.
+This is the globe in the picture above. Drag to turn it, scroll to zoom, and
+point at a country to see its value. Click the globe and press **G** to unfold
+the map. In your own project, give the container a height and use the same
+`import`.
 
-For an intentional change, inspect the failing diff in the Playwright report
-first. Generate candidates in the container and inspect the resulting PNGs.
-Copy only approved images to `tests/golden.test.ts-snapshots/` and rerun the
-browser suite without the update flag.
+The Earth image and the country borders load from other websites. You can also
+[serve them yourself](#files-from-other-websites).
 
-```bash
-docker compose --profile test run --build --rm e2e sh -ec '
-  npm run test:e2e -- tests/golden.test.ts --update-snapshots
-  cp -R tests/golden.test.ts-snapshots test-results/'
-```
+## What else it can do
 
-## Homepage and examples
+Wait for `await globe.ready` first, then try a line:
 
-The homepage plays 20 scenes using Gralobe's projection shader, starting with
-the globe unfolding into a flat map. All 20 appear in two rows on desktop.
-On smaller screens, swipe the scene list or use the arrows to browse. Pick a scene
-to replay it, drag the globe to pause, or open **View code** for a JavaScript
-starter and the embeddable scene. Each prompt carries the selected example.
-The film uses additional camera, lighting and drawing code in `src/home`.
-The code panel identifies which effects are specific to the website.
+- Unfold into a flat map: `globe.toFlat()`
+- Fold back, facing India: `globe.toGlobe([78, 22])`
+- Show other built-in data: `globe.setStatistic("internetUsers")`
+- Name the countries: `globe.setLabels("major")`
+- Change the Earth image: `globe.setTexture("natural")`
+- Light up a country and turn to it: `globe.highlight("IN")`
+- Travel through several countries: `globe.tour(["IN", "TH", "JP"])`
+- Add clouds: `globe.setEffects({ clouds: true })`
+- Look like the homepage: `globe.setEffects({ borders: true, cityLights: true, halo: true })`
+- Mark a place: `globe.setMarkers([{ lat: 52.5, lng: 13.4, value: 1, label: "Berlin" }])`
+- Compare countries in a chart (choose **Bar** for built-in data): `globe.showChart()`
+- Save a picture: `globe.screenshot({ filename: "globe.png" })`
+- Save a GIF: `globe.recordGif({ duration: 5, fps: 30 })`
+- Save a video: `globe.recordVideo({ duration: 10 })`
 
-Nine interactive examples open the gallery at `/examples/`. Each pairs a
-sample request with a working map. **Copy prompt** gives a coding agent the
-brief and a reference URL. **Copy embed** provides a self-contained iframe.
-Each story runs in the browser without an AI service.
+These are switched on when you create the globe:
 
-- [The next hub](examples/network/) finds the best second hub alongside New
-  York for 664 sample orders in 14 markets. Change the delivery radius to
-  see when the answer changes. Distances are great-circle distances.
-- [Race the ripples](examples/waves/) compares two illustrative waves at
-  8 and 5 km/s. Swap the origin or tap a city to jump to the first arrival.
-- [The digital divide](examples/divide/) compares five starting years with
-  2023 for 145 economies from the bundled World Bank series. Compare the
-  rise in internet access in percentage points with the estimated increase
-  in users, calculated from population and access in each year.
-- [Carbon in context](examples/carbon/) follows 165 economies with complete
-  1990–2024 observations on the bundled map. The Vite build pairs World Bank
-  [CO₂ per person](https://data.worldbank.org/indicator/EN.GHG.CO2.PC.CE.AR5)
-  and [population](https://data.worldbank.org/indicator/SP.POP.TOTL) for each
-  year. Totals in Mt are their product divided by a million. The series excludes
-  land use, land use change and forestry. Grey areas are excluded from rankings.
-- [The Suez shortcut](examples/shipping/) compares two illustrative sea routes at
-  the same constant speed. The break-even wait equals the extra distance around
-  Africa divided by speed.
-- [Eyes in orbit](examples/constellation/) simulates three planes of circular
-  orbits. A city has coverage when a satellite reaches at least 10° elevation.
-  **Best pass** samples the next two hours at one-minute intervals.
+- Search for a country: `new GlobeViz("#globe", { showSearch: true })`
+- Pin countries and keep their values in view: `new GlobeViz("#globe", { showTrend: true, showWatchlist: true })`
+- Start on the flat map: `new GlobeViz("#globe", { initialView: "flat" })`
+- Start close to a region: `new GlobeViz("#globe", { initialGlobeFocus: [-98, 39] })`
 
-These six stories preserve scenario settings in the URL and the iframe.
-Playback time for ships and satellites starts afresh. The original
-[flight map](examples/flight/), [daylight planner](examples/daylight/) and
-[capitals quiz](examples/capitals/) follow them.
+The [examples](https://gralobe.maptheory.org/examples/) show maps built with
+Gralobe, with prompts you can copy for an AI assistant. Assistants can also read
+[a short guide](https://gralobe.maptheory.org/llms.txt) to them. Some scenes on
+the homepage use extra drawing code that is not part of the package.
 
-The gallery pauses rendering when a map leaves the viewport. The simulated
-US election starts over the US and shows more county names as you zoom in.
-Older links like
-`/#country-level` open the corresponding section there. Link directly to
-`/#cities` for one chapter or use `/?embed=1#cities` for a map-only frame.
-The `?layout=centered` option switches the homepage composition.
+## Your own data
 
-Ember is the default for Gralobe’s website, shared scenes and embeds.
-Use the footer swatches to change colors without restarting playback.
-The links `?theme=paper`, `?theme=moss`, `?theme=plum` and `?theme=blue`
-select an alternative. Existing `?theme=ember` links still work.
-AI prompts include the selected palette. Data legends retain their own scales.
-
-## Map controls
-
-Interactive maps start with a bottom-right toolbar. **G** switches between the
-globe and flat map. **F** toggles fullscreen. In a gallery, click a map first
-to give it keyboard focus. A story keeps its current data and playback when
-you change projection. In a single-scene embed, G pauses the frame for
-inspection and Replay starts the original animation again.
-
-For a control-free story or scene embed, add `&toolbar=0` to its `?embed=1`
-URL. Keep `allowfullscreen` on your iframe for native fullscreen. Browsers
-that block the Fullscreen API can expand the viewer only within its page.
-
-In the library, `showToolbar: false` hides the buttons. Set
-`enableShortcuts: false` to disable the keys independently. An explicit `showToolbar` overrides
-the deprecated `showControls` flag. The debug panel stays off by default.
-
-## Country exploration
-
-Enable `showTrend`, `showSearch`, and `showWatchlist` to show the country search,
-click summary, pin controls, and current values for pinned countries. `showHelp`
-adds a manual when `showToolbar` is enabled. A double click opens a country profile
-and zooms in; double click again to return. The toolbar chart button compares up
-to eight countries using line or bar charts.
-
-Historical data can be supplied through `setTimeSeries` or `setTimeSeriesOptions`:
+Use country codes or English country names as keys:
 
 ```typescript
-await globe.ready;
+globe.setStatistic({
+  definition: {
+    id: "coffee",
+    name: "Cups of coffee",
+    unit: "per day",
+    description: "Made-up numbers for this example",
+    colorScale: ["#feedde", "#fdbe85", "#d94701"],
+    domain: [0, 5],
+    format: (v) => `${v.toFixed(1)} cups`,
+  },
+  values: {
+    US: 2.1, // ISO alpha-2
+    Germany: 3.4, // country name
+    BRA: 4.2, // ISO alpha-3
+    "356": 0.6, // ISO numeric
+  },
+});
+```
+
+`colorScale` holds the colors for low, middle and high values. `domain` is the
+range they cover. `format` is optional.
+
+### Data over time
+
+One frame per year gives the map a timeline:
+
+```typescript
 globe.setTimeSeries({
   definition: {
-    id: 'internetUsers', name: 'Internet use', unit: '%',
-    description: 'People using the internet',
-    colorScale: ['#eff3ff', '#9ecae1', '#3182bd'], domain: [0, 100],
+    id: "internetUse",
+    name: "Internet use",
+    unit: "%",
+    description: "People using the internet",
+    colorScale: ["#eff3ff", "#9ecae1", "#3182bd"],
+    domain: [0, 100],
   },
   frames: {
-    '2020': { '250': 84, '578': 97 },
-    '2023': { '250': 87, '578': 99 },
+    "2020": { FR: 84, NO: 97 },
+    "2023": { FR: 87, NO: 99 },
   },
 });
-globe.setTimelineStep(1);
+globe.playTimeline({ fps: 1 });
 ```
 
-The trend panel and watchlist follow the active metric and year. Percentage
-metrics show changes in percentage points. Plain statistics may provide an
-optional `previousValues` map for prior-period comparisons. Missing data stays
-missing in profiles and charts. The demo's World Bank cache is refreshed through
-a reviewed pull request rather than a direct update to the default branch.
+`setTimelineStep(index)` jumps to a year, `pauseTimeline()` and
+`stopTimeline()` end playback. `setTimeSeriesOptions({ gdp, co2 })` offers
+several series in a menu. The chart, trend panel and pinned countries follow
+the chosen series and year. Changes in percentages are shown in percentage
+points. For a single statistic, an optional `previousValues` map gives the
+trend panel an earlier value to compare with. Missing data stays missing.
 
-## Hosting
-
-All project hosting must use Hetzner. Vercel deployments and managed services
-require direct owner approval for the specific project, environment and service;
-automatic Git deployments are disabled by `vercel.json`. Existing recovery
-artifacts do not authorize further Vercel deployment.
-
-The Docker runtime serves the built demo through an unprivileged Nginx process:
-
-```bash
-docker compose up --build --detach web
-# http://localhost:8081 and http://localhost:8081/healthz
-```
-
-The runtime is stateless and exposes only a loopback port. On Hetzner, place it
-behind the existing TLS reverse proxy. Deploy an immutable image or commit and
-retain the previous image for rollback. No DNS or live deployment is changed by
-the development and test commands above.
-
-The production demo vendors its texture, geographic and worker assets in
-`public/vendor`; the build verifies their committed checksums. Asset attribution
-is available through the demo footer. Library builds retain their existing asset
-defaults. See [the Hetzner deployment runbook](docs/HETZNER_DEPLOYMENT.md) for
-image identity, the shared proxy, public verification and rollback commands.
-
-## Live Demo
-
-Explore [20 animated scenes](https://gralobe.maptheory.org/) or
-[search the interactive examples](https://gralobe.maptheory.org/examples/).
-Use **Copy link** on a story to share your settings, **Copy embed** for an
-iframe, or **Copy prompt** to ask your AI assistant for a variant.
-[The assistant guide](https://gralobe.maptheory.org/llms.txt) links directly to the stories.
-
-After changing a story title, teaser or map capture, regenerate its social
-preview in Docker and inspect the resulting images at 1200 × 630.
-
-```sh
-docker compose --profile test run --build --rm -e SHARE_DIR=/app/test-results/share e2e node scripts/share-cards.mjs
-cp test-results/share/*.jpg public/share/
-```
-
-[![Gralobe Demo](https://img.youtube.com/vi/0sl-scBeB88/0.jpg)](https://youtu.be/0sl-scBeB88)
-
-**[▶️ Watch the demo on YouTube](https://youtu.be/0sl-scBeB88)**
-
-## Installation
-
-```bash
-npm install gralobe three
-```
-
-## Quick Start
+### Points instead of countries
 
 ```typescript
-import { GlobeViz } from 'gralobe';
-
-// Create a globe with default settings
-const globe = new GlobeViz('#container');
+await globe.setUrbanData([
+  { lat: 40.7128, lon: -74.006, value: 100, name: "New York" },
+  { lat: 35.6762, lon: 139.6503, value: 85, name: "Tokyo" },
+]);
 ```
 
-The default configuration displays:
-- NASA Blue Marble satellite texture
-- All country labels
-- Life Expectancy statistic
-- Globe view (morphed to sphere)
+This colors a circle around each point. `pointRadius` sets its size in kilometers.
 
-## Configuration
-
-```typescript
-import { GlobeViz } from 'gralobe';
-
-const globe = new GlobeViz('#container', {
-  // Earth texture: 'satellite' | 'natural' | 'dark' | 'light' | 'night' | 'topographic' | 'day' | 'bathymetry' | 'atlas'
-  texture: 'satellite',
-
-  // Label style: 'none' | 'minimal' | 'major' | 'all' | 'data'
-  labels: 'data',
-
-  // Initial statistic to display (built-in ID or custom StatisticData)
-  statistic: 'lifeExpectancy',
-
-  // Initial view: 'globe' or 'flat'
-  initialView: 'globe',
-
-  // Optionally focus the opening globe at [longitude, latitude].
-  // initialGlobeFocus: [-98, 39],
-
-  // Suspend rendering outside the viewport. The gallery enables this.
-  pauseOffscreen: false,
-
-  // Enable auto-rotation, in degrees per second
-  autoRotate: false,
-  autoRotateSpeed: 7,
-
-  // Show control panel (lil-gui) - Now a modular Category Bar in top-right
-  showControls: true,
-
-  // Show legend
-  showLegend: true,
-
-  // Enable 3D height extrusion based on data values
-  extrudeHeight: false,
-
-  // Visual effects
-  effects: {
-    atmosphereIntensity: 0.5,
-    clouds: true,
-    cloudSpeed: 1.0,
-    cloudOpacity: 0.6,
-    gridLines: false,
-    starTwinkle: true,
-    borders: false,    // thin borders around every country
-    cityLights: false, // on the dark side, and all around a highlight
-    halo: false,       // soft light around the globe
-    haloColor: '#fa7431',
-  },
-
-  // Callbacks
-  onCountryClick: (id, name, value) => {
-    console.log(`Clicked: ${name} (${id}) = ${value}`);
-  },
-  onViewChange: (view, morph) => {
-    console.log(`View: ${view}, Morph: ${morph}`);
-  },
-});
-```
-
-## API
-
-### View Control
-
-```typescript
-// Animate to globe view
-globe.toGlobe();
-
-// Animate to flat map view
-globe.toFlat();
-
-// Set morph value directly (0 = flat, 1 = globe)
-globe.setMorph(0.5);
-
-// Get current morph value
-const morph = globe.getMorph();
-```
-
-### Highlight a country, move the camera, run a tour
+## Highlight a country, move the camera, run a tour
 
 ```typescript
 await globe.ready;
 
 // Light up India, show its name and turn the map to it
-await globe.highlight('IN');
+await globe.highlight("IN");
 
 // Visit three countries in order
-await globe.tour(['IN', 'TH', 'JP']);
+await globe.tour(["IN", "TH", "JP"]);
 
 // Move the camera only
-await globe.focusCountry('Japan', { zoom: 2 });
+await globe.focusCountry("Japan", { zoom: 2 });
 
-globe.stopTour();       // keep the current country highlighted
+globe.stopTour(); // keep the current country highlighted
 globe.clearHighlight(); // back to the plain map
 ```
 
@@ -349,119 +183,24 @@ highlight appears in screenshots, GIFs and videos.
 |--------|---------|---------|
 | `zoom` | `1` (whole globe) | all three |
 | `duration` | `1300` ms per camera move | all three |
-| `color`, `dim` | `'#ff9f2e'`, `0.8` | `highlight`, `tour` |
+| `color`, `dim` | `"#ff9f2e"`, `0.8` | `highlight`, `tour` |
 | `label` (text or `false`), `focus` | country name, `true` | `highlight` |
 | `hold`, `loop`, `labels`, `onStop` | `1800` ms, `false`, `true` | `tour` |
 
 Dragging or zooming the map ends a tour. With reduced motion enabled, the camera
 moves without animation.
 
-### Statistics
+## Built-in data
 
-```typescript
-// Change to a built-in statistic
-globe.setStatistic('gdpPerCapita');
-
-// Available built-in statistics:
-// - lifeExpectancy
-// - humanDevIndex
-// - gdpPerCapita
-// - co2Emissions
-// - renewableEnergy
-// - internetUsers
-// - urbanPopulation
-// - healthExpenditure
-// - forestArea
-// - population
-// - accessElectricity
-// - educationExpenditure
-```
-
-### Labels
-
-```typescript
-// Change label style
-globe.setLabels('major'); // 'none' | 'minimal' | 'major' | 'all' | 'data'
-```
-
-### Texture
-
-```typescript
-// Change earth texture
-await globe.setTexture('night');
-```
-
-Available texture presets:
-
-- `satellite`, `natural`, `day`
-- `dark`, `light`, `night`
-- `topographic`, `bathymetry`
-- `atlas` (political boundary map; pair with labels for names)
-
-### Effects
-
-```typescript
-// Update visual effects
-globe.setEffects({
-  clouds: true,
-  cloudSpeed: 1.5,
-  atmosphereIntensity: 0.8,
-  gridLines: true,
-});
-
-// The look of gralobe.maptheory.org
-globe.setEffects({ borders: true, cityLights: true, halo: true });
-globe.setAutoRotate(true, 2);
-```
-
-### Export
-
-```typescript
-// Take a screenshot
-globe.screenshot({ filename: 'globe.png' });
-
-// Record a GIF
-await globe.recordGif({ duration: 5, fps: 30 });
-
-// Record a video
-await globe.recordVideo({ duration: 10 });
-```
-
-### Urban Data (Points)
-
-Visualize city-level or point-based data with synthetic boundaries.
-
-```typescript
-globe.setUrbanData([
-  { lat: 40.7128, lon: -74.0060, value: 100, name: "New York" },
-  { lat: 35.6762, lon: 139.6503, value: 85, name: "Tokyo" },
-]);
-```
-
-### Other
-
-```typescript
-// Enable/disable auto-rotation
-globe.setAutoRotate(true);
-
-// Turn slowly, at 2 degrees per second
-globe.setAutoRotate(true, 2);
-
-// Resize
-globe.resize(800, 600);
-
-// Clean up
-globe.destroy();
-```
-
-## Built-in Statistics
+Values for 92 countries, collected from World Bank, UN and WHO data
+(2022–2023 estimates). Other countries keep the color of the Earth image.
 
 | ID | Name | Unit |
 |----|------|------|
 | `lifeExpectancy` | Life Expectancy | years |
 | `humanDevIndex` | Human Development Index | - |
 | `gdpPerCapita` | GDP per Capita (PPP) | $ |
-| `co2Emissions` | CO2 Emissions | t/capita |
+| `co2Emissions` | CO₂ Emissions | t/capita |
 | `renewableEnergy` | Renewable Energy | % |
 | `internetUsers` | Internet Penetration | % |
 | `urbanPopulation` | Urbanization | % |
@@ -471,85 +210,144 @@ globe.destroy();
 | `accessElectricity` | Electricity Access | % |
 | `educationExpenditure` | Education Spending | % GDP |
 
-## Custom Statistics
+## Options
 
-You can provide your own statistics data:
-
-```typescript
-import type { StatisticData } from 'gralobe';
-
-const customStat: StatisticData = {
-  definition: {
-    id: 'myStatistic',
-    name: 'My Custom Statistic',
-    unit: '%',
-    description: 'Description of my statistic',
-    colorScale: ['#feedde', '#fdbe85', '#d94701'],
-    domain: [0, 100],
-    format: (v) => `${v.toFixed(1)}%`,
-  },
-  values: {
-    'US': 75.5,      // ISO alpha-2
-    'Germany': 42.3, // Country name
-    'CHN': 60.0,     // ISO alpha-3
-    '826': 55.0,     // ISO numeric
-  },
-};
-
-globe.setStatistic(customStat);
-```
-
-### Supported Country Code Formats
-
-Gralobe accepts multiple country identifier formats:
-
-| Format | Example | Description |
-|--------|---------|-------------|
-| ISO 3166-1 alpha-2 | `US`, `DE`, `TR` | 2-letter country codes |
-| ISO 3166-1 alpha-3 | `USA`, `DEU`, `TUR` | 3-letter country codes |
-| ISO 3166-1 numeric | `840`, `276`, `792` | 3-digit numeric codes |
-| Country name | `Germany`, `Turkey` | Common English names |
-
-All formats are automatically normalized internally.
-
-## TypeScript Types
+Everything is optional. These are the defaults unless a comment says otherwise:
 
 ```typescript
-import type {
-  GlobeVizConfig,
-  GlobeVizAPI,
-  StatisticDefinition,
-  StatisticData,
-  CountryData,
-  TexturePreset,
-  LabelStyle,
-  EffectsConfig,
-  ExportOptions,
-  FocusOptions,
-  HighlightOptions,
-  TourOptions,
-} from 'gralobe';
+const globe = new GlobeViz("#globe", {
+  // 'satellite' | 'natural' | 'day' | 'dark' | 'light' | 'night'
+  // | 'topographic' | 'bathymetry' | 'atlas' (political map, add labels for names)
+  texture: "satellite",
+
+  // 'none' | 'minimal' | 'major' | 'all' | 'data' (countries with a value)
+  labels: "data",
+
+  // A built-in ID or your own data
+  statistic: "lifeExpectancy",
+
+  // 'globe' or 'flat'
+  initialView: "globe",
+  autoRotate: false,
+  autoRotateSpeed: 7, // degrees per second
+  extrudeHeight: false, // raise countries by their value
+
+  // Buttons and panels
+  showLegend: true,
+  showToolbar: true, // chart, flat map, fullscreen and help buttons
+  showHelp: true,
+  showSearch: false,
+  showTrend: false, // summary of the clicked country, with a pin
+  showWatchlist: false, // pinned countries
+  enableShortcuts: true, // G for the projection, F for fullscreen
+
+  // Stop drawing while the map is scrolled out of view
+  pauseOffscreen: false,
+
+  effects: {
+    atmosphere: false,
+    atmosphereIntensity: 0, // 0 to 1
+    clouds: false,
+    cloudSpeed: 1,
+    cloudOpacity: 0.6,
+    gridLines: false,
+    gridOpacity: 0.5,
+    starTwinkle: true,
+    borders: false, // thin borders around every country
+    cityLights: false, // on the dark side, and all around a highlight
+    halo: false, // soft light around the globe
+    haloColor: "#fa7431",
+  },
+
+  // Not set by default
+  onCountryClick: (id, name, value) => console.log(name, value),
+  onViewChange: (view, morph) => console.log(view, morph),
+});
 ```
 
-## Development
+A double click opens a country profile and zooms in. Double click again to
+return. With `showTrend`, a click also shows a summary that visitors can pin or
+download as a picture. The chart compares up to eight countries.
 
-```bash
-# Install dependencies
-npm install
+## Methods
 
-# Run development server
-npm run dev
+| Method | What it does |
+| --- | --- |
+| `ready` | Promise that resolves when the map can be used |
+| `toGlobe([lon, lat]?)`, `toFlat()`, `toggleProjection()` | Change the projection |
+| `setMorph(0.5)`, `getMorph()` | Set or read the state between flat (0) and globe (1) |
+| `setStatistic(idOrData)` | Show built-in data or your own |
+| `setTimeSeries(data)`, `setTimeSeriesOptions(options)` | Load data over time |
+| `playTimeline()`, `pauseTimeline()`, `stopTimeline()`, `setTimelineStep(index)`, `getTimelineState()` | Control the timeline |
+| `showChart()`, `hideChart()` | Open or close the comparison chart |
+| `setLabels(style)`, `setTexture(preset)`, `setEffects(effects)`, `setHover(options)` | Change the look |
+| `setMarkers(markers, options?)`, `setUrbanData(points)` | Show places |
+| `highlight(country, options?)`, `clearHighlight()` | Light up a country and show its name |
+| `tour(countries, options?)`, `stopTour()` | Visit several countries in order |
+| `focusCountry(country, options?)` | Move the camera to a country |
+| `setAutoRotate(true, speed?)` | Turn the globe on its own |
+| `screenshot()`, `recordGif()`, `recordVideo()` | Save a file |
+| `resize(width, height)`, `toggleFullscreen()`, `isFullscreen()` | Change the size |
+| `getCurrentData()` | Read the values on the map |
+| `destroy()` | Remove the map and free its memory, for example when a component unmounts |
 
-# Build library
-npm run build:lib
+The package includes its TypeScript types, among them `GlobeVizConfig`,
+`GlobeVizAPI`, `StatisticData`, `StatisticDefinition`, `CountryData`,
+`TimeSeriesData`, `TexturePreset`, `LabelStyle`, `EffectsConfig`,
+`ExportOptions`, `FocusOptions`, `HighlightOptions` and `TourOptions`. The [data format guide](https://github.com/batikanor/gralobe/blob/main/docs/DATA_FORMATS.md)
+covers states, districts and other borders of your own.
 
-# Build demo app
-npm run build
+## Good to know
+
+- **Browsers.** Gralobe needs WebGL 2, which current versions of Chrome, Edge,
+  Firefox and Safari have. The automated tests run in Chromium.
+- **Fullscreen.** Where a browser blocks the Fullscreen API, the map fills the
+  page instead. In an iframe, add `allowfullscreen`.
+- **Older options.** `showControls` is deprecated. Use `showToolbar`, or
+  `showDebug` for the settings panel.
+
+### Files from other websites
+
+By default, your visitors' browsers load the Earth image from
+`raw.githubusercontent.com`, the country borders from `cdn.jsdelivr.net` and
+the topojson-client script from `unpkg.com`. The other Earth images come from
+GitHub, unpkg or Wikimedia.
+
+To serve everything yourself, save
+[the Earth image](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg)
+as `public/earth.jpg`. Then save this as `borders.mjs` and run `node borders.mjs`
+once to write the borders to `public/countries.json`:
+
+```js
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { feature } from "topojson-client";
+
+const world = JSON.parse(readFileSync("node_modules/world-atlas/countries-110m.json", "utf8"));
+mkdirSync("public", { recursive: true });
+writeFileSync("public/countries.json", JSON.stringify(feature(world, world.objects.countries)));
 ```
 
-## Z-Index Layering
+Point Gralobe to both files:
 
-Gralobe constrains all UI elements to z-index range **5-99** for predictable layering:
+```js
+import { DefaultLoadingManager } from "three";
+import { GlobeViz } from "gralobe";
+
+DefaultLoadingManager.setURLModifier((url) =>
+  url.endsWith("/earth_atmos_2048.jpg") ? "/earth.jpg" : url,
+);
+
+const globe = new GlobeViz("#globe", { topology: { url: "/countries.json" } });
+```
+
+This covers the default `satellite` image. For another `texture`, add its file
+the same way.
+
+### Layers
+
+Everything Gralobe draws stays between z-index **5 and 99**. Use 100 or more for
+menus and dialogs that must appear above the map. Only the fullscreen fallback
+goes higher until the visitor leaves it.
 
 | Z-Index | Element |
 |---------|---------|
@@ -569,26 +367,16 @@ Gralobe constrains all UI elements to z-index range **5-99** for predictable lay
 | 97 | Help manual |
 | 99 | Peak tooltips |
 
-**For host applications:** Use z-index 100+ for any UI that must appear above gralobe controls (navbars, modals, install prompts, etc.).
+## Contributing
 
-The one exception is fullscreen. Where the browser blocks the Fullscreen API,
-the map container itself is raised above the page until the user leaves fullscreen.
+Bug reports and ideas are welcome in the
+[issues](https://github.com/batikanor/gralobe/issues). Setup, tests, the website
+and hosting are described in
+[CONTRIBUTING.md](https://github.com/batikanor/gralobe/blob/main/CONTRIBUTING.md).
 
-## Browser Support
-
-Gralobe requires WebGL support. It works in all modern browsers:
-
-- Chrome 80+
-- Firefox 75+
-- Safari 14+
-- Edge 80+
-
-## Dependencies
-
-- [three.js](https://threejs.org/) - 3D rendering
-- [GSAP](https://greensock.com/gsap/) - Animations
-- [lil-gui](https://github.com/georgealways/lil-gui) - Control panel
+Built with [three.js](https://threejs.org/), [GSAP](https://gsap.com/) and
+[lil-gui](https://github.com/georgealways/lil-gui).
 
 ## License
 
-MIT
+[MIT](https://github.com/batikanor/gralobe/blob/main/LICENSE)
