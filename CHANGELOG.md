@@ -36,6 +36,9 @@ function, option or type from 1.0.73 was removed.
 - Unmounting a map while it loads no longer causes errors in React Strict Mode.
 - `recordGif` now saves the file. Before, it captured the frames and stopped
   there, which also blocked later recordings.
+- GIFs and videos show the globe. Before, they were black except for the legend,
+  and videos had only one picture. GIFs also keep the real speed and the colors
+  that appear later.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
 - Interrupted projection changes and country searches leave the map usable.
