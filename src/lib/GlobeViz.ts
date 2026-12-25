@@ -2414,6 +2414,7 @@ export class GlobeViz implements GlobeVizAPI {
       fontSize: "12px",
       fontFamily: uiFont,
       lineHeight: "1.4",
+      textRendering: "geometricPrecision",
       maxWidth: "200px",
       backdropFilter: "blur(8px)",
       WebkitBackdropFilter: "blur(8px)",

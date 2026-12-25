@@ -21,6 +21,7 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-country-profile", "true");
   style.textContent = `
     .gralobe-country-profile {
+      text-rendering: geometricPrecision;
       position: absolute;
       top: 12px;
       left: 12px;

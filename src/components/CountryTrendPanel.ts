@@ -25,6 +25,7 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-trend", "true");
   style.textContent = `
     .gralobe-trend {
+      text-rendering: geometricPrecision;
       position: absolute;
       top: 60px;
       left: 50%;
