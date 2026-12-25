@@ -10,6 +10,9 @@ lerna-debug.log*
 node_modules
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
 
 # Keep dist for npm package, but ignore build artifacts
 *.tsbuildinfo
