@@ -54,6 +54,14 @@ test("highlight lights up the country, names it and turns the globe to it", asyn
   expect(plainRed - plainGreen).toBeLessThan(80);
 });
 
+test("codes, numbers and names in English or German lead to the same country", async ({ page }) => {
+  for (const name of ["NOR", "578", "Norway", "Norwegen", "no"]) {
+    await page.evaluate((name) => (window as any).globe.highlight(name, { focus: false }), name);
+    expect(await highlighted(page), name).toBe("Norway highlighted");
+    await page.evaluate(() => (window as any).globe.clearHighlight());
+  }
+});
+
 test("the camera travels around the globe instead of through it", async ({ page }) => {
   const nearest = await page.evaluate(async () => {
     const { globe } = window as any;

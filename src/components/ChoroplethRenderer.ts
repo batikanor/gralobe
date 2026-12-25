@@ -1,6 +1,6 @@
 import type { CountryStatistics, InternalStatisticDef } from "../data/worldStatistics";
 import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
-import { normalizeCountryValues } from "../lib/countryCodes";
+import { findCountry, spell, toNumericCode } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
 import { averagePlace, mapBounds, mapPaths } from "../lib/mapPolygons";
 import { mainland } from "../lib/regionGeometry";
@@ -109,6 +109,9 @@ export class ChoroplethRenderer {
   private loaded: boolean = false;
   private statsMap: Map<string, CountryStatistics>;
   private featureLabels: FeatureLabel[] = [];
+  /** The ids on this map, and which id each of its names has. */
+  private ids: Set<string> = new Set();
+  private idsByName: Map<string, string> = new Map();
   private topologyConfig?: {
     url: string;
     objectName: string;
@@ -372,6 +375,7 @@ export class ChoroplethRenderer {
    * Update feature labels from current countries
    */
   private updateFeatureLabels(): void {
+    this.indexIds();
     this.featureLabels = this.countries
       .map((f: any) => {
         const centroid = this.computeCentroid(f);
@@ -593,11 +597,7 @@ export class ChoroplethRenderer {
       return this.canvas;
     }
 
-    const valuesObj = this.topologyConfig?.disableNormalization
-      ? values instanceof Map
-        ? Object.fromEntries(values)
-        : values
-      : normalizeCountryValues(values);
+    const { values: valuesObj } = this.resolveValues(values);
 
     // Determines if we should stroke borders (performance vs detail)
     const shouldStroke = this.countries.length < 1500;
@@ -642,6 +642,56 @@ export class ChoroplethRenderer {
     requestAnimationFrame(renderBatch);
 
     return this.canvas;
+  }
+
+  private indexIds(): void {
+    this.ids.clear();
+    this.idsByName.clear();
+    for (const feature of this.countries) {
+      const name = feature.properties?.name;
+      // Without an id no value can reach a feature. The world map has none for
+      // Kosovo, Northern Cyprus and Somaliland.
+      feature.id ??= feature.properties?.id ?? name;
+      const id = String(feature.id ?? "");
+      // The detailed world map gives Australia's id to a second feature.
+      if (!id || this.ids.has(id)) continue;
+      this.ids.add(id);
+      if (!name) continue;
+      this.idsByName.set(spell(String(name)), id);
+      // Kosovo has only its name on the map. Let its codes lead there too.
+      const country = id === name ? findCountry(name) : undefined;
+      if (country) this.idsByName.set(spell(country.id), id);
+    }
+  }
+
+  /** The id on this map for a key in the data, or undefined. */
+  private findId(key: string): string | undefined {
+    if (this.ids.has(key)) return key;
+    if (this.topologyConfig?.disableNormalization) return undefined;
+    // The names on the map go first: Georgia is a state on a map of the USA.
+    const named = this.idsByName.get(spell(key));
+    if (named) return named;
+    const code = findCountry(key)?.id ?? toNumericCode(key);
+    return this.ids.has(code) ? code : this.idsByName.get(spell(code));
+  }
+
+  /**
+   * Key the values by the ids on this map. Values without a place on it are
+   * kept, so that charts can still show them, and are listed as unmatched.
+   */
+  resolveValues(values: Record<string, number> | Map<string, number>): {
+    values: Record<string, number>;
+    unmatched: string[];
+  } {
+    const resolved: Record<string, number> = {};
+    const unmatched: string[] = [];
+    for (const [key, value] of values instanceof Map ? values : Object.entries(values)) {
+      const id = this.findId(key);
+      if (id === undefined && this.ids.size > 0) unmatched.push(key);
+      const fallback = this.topologyConfig?.disableNormalization ? key : toNumericCode(key);
+      resolved[id ?? fallback] = value;
+    }
+    return { values: resolved, unmatched };
   }
 
   getCanvas(): HTMLCanvasElement {
@@ -730,7 +780,7 @@ export class ChoroplethRenderer {
     return borders;
   }
 
-  /** Outline, name and main landmass of one region, looked up by id or name. */
+  /** Outline, name and main landmass of one region, looked up by code, id or name. */
   getRegion(idOrName: string): {
     id: string;
     name: string;
@@ -741,7 +791,7 @@ export class ChoroplethRenderer {
   } | null {
     const wanted = idOrName.trim().toLowerCase();
     const feature =
-      this.findFeatureById(idOrName) ??
+      this.findFeatureById(this.findId(idOrName) ?? idOrName) ??
       this.countries.find((c) => String(c.properties?.name ?? "").toLowerCase() === wanted);
     const land = feature?.geometry && mainland(feature.geometry);
     if (!feature?.path || !land) return null;
