@@ -39,6 +39,7 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-chart-panel", "true");
   style.textContent = `
     .gralobe-chart-panel {
+      text-rendering: geometricPrecision;
       position: absolute;
       inset: 0;
       display: flex;

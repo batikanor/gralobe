@@ -41,6 +41,8 @@ function, option or type from 1.0.73 was removed.
 - The toolbar with projection (G), fullscreen (F), chart and help buttons is
   now visible by default. Set `showToolbar: false` to hide it.
 - Controls and panels use the warm Ember colors. Data scales are unchanged.
+- Decimal points stay visible in small numbers. Chrome squeezed them away on
+  pages with the Geist font.
 - The search bar, watchlist, trend panel, chart and help manual also stay
   within the documented z-index range of 5 to 99.
 - `dist/data` and `dist/lib` are no longer part of the package. The library

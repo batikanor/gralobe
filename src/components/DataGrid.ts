@@ -17,6 +17,7 @@ function injectGlobalStyles(): void {
   style.setAttribute("data-gralobe-datagrid", "true");
   style.textContent = `
     .gralobe-datagrid-overlay {
+      text-rendering: geometricPrecision;
       position: absolute;
       top: 0;
       left: 0;
