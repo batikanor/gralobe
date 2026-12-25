@@ -1,0 +1,273 @@
+@font-face {
+  font-family: Geist;
+  src: url("../public/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../public/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: #100e0c;
+  color: #fff7e9;
+  font:
+    16px / 1.5 Geist,
+    system-ui,
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: 460px minmax(0, 1fr);
+}
+#panel {
+  display: grid;
+  align-content: start;
+  grid-column: 1;
+  grid-row: 1;
+  gap: 14px;
+  padding: 24px 28px 40px 32px;
+}
+#stage {
+  position: sticky;
+  top: 0;
+  grid-column: 2;
+  height: 100dvh;
+}
+#map {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+#view {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+}
+p,
+h1,
+h2,
+ul {
+  margin: 0;
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 21px;
+  font-weight: 600;
+}
+.brand span {
+  padding: 1px 9px;
+  border: 1px solid #59463a;
+  border-radius: 12px;
+  color: #ffdc86;
+  font-size: 13px;
+  font-weight: 400;
+}
+h1 {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+h1 i {
+  color: #ff9457;
+  font-style: normal;
+}
+h2 {
+  color: #ffdc86;
+  font-size: 16px;
+}
+.hint,
+.over,
+.fields label,
+legend,
+#decimal-row,
+#notes {
+  color: #bcafa4;
+  font-size: 14px;
+}
+.hint strong {
+  color: #fff7e9;
+  font-weight: 500;
+}
+.over {
+  margin-bottom: -10px;
+}
+a {
+  color: #ffdc86;
+}
+textarea,
+input,
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #59463a;
+  border-radius: 10px;
+  background: #191512;
+  color: #fff7e9;
+  font: inherit;
+  font-size: 16px;
+}
+textarea {
+  font:
+    14px / 1.6 "Geist Mono",
+    ui-monospace,
+    monospace;
+  resize: vertical;
+  tab-size: 26;
+}
+::placeholder {
+  color: #8f8276;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button,
+#own {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #59463a;
+  border-radius: 22px;
+  background: #191512;
+  color: #fff7e9;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover {
+  border-color: #ff9457;
+}
+button.main {
+  flex: 1;
+  border-color: #ff9457;
+  background: #ff9457;
+  color: #271202;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid #ffdc86;
+  outline-offset: 2px;
+}
+#summary {
+  padding-left: 12px;
+  border-left: 3px solid #ff9457;
+}
+#notes {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+#notes:empty,
+#saved:empty {
+  display: none;
+}
+#decimal-row,
+#unknown {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #59463a;
+  border-radius: 12px;
+}
+#decimal-row[hidden],
+#unknown[hidden] {
+  display: none;
+}
+#names {
+  display: grid;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+#names label {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.fields .wide {
+  grid-column: 1 / -1;
+}
+.fields input {
+  margin-top: 4px;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+#colors button {
+  width: 48px;
+  padding: 0;
+}
+#colors [aria-pressed="true"],
+#own.chosen {
+  outline: 2px solid #fff7e9;
+  outline-offset: 2px;
+}
+#own {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+#own input {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  main {
+    display: block;
+  }
+  #stage {
+    z-index: 1;
+    height: 44dvh;
+    border-bottom: 1px solid #59463a;
+    background: #100e0c;
+  }
+  #view {
+    right: 12px;
+    bottom: 12px;
+  }
+  #panel {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+  h1 {
+    font-size: 32px;
+  }
+}
