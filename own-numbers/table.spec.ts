@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { countries, findCountry, similarCountries } from "./countries";
+import { allNumbers, rangeEnds } from "./frame";
 import { embedLine, fileName } from "./page";
-import { colorRange, formatNumber, scaleTo } from "./scale";
+import { colorAt, colorRange, formatNumber, palettes, scaleTo } from "./scale";
 import { type DecimalSign, readTable } from "./table";
-import { preferredLanguage } from "./texts";
+import { preferredLanguage, texts } from "./texts";
+import { stepTime } from "./timeline";
 
 const read = (text: string, decimal?: DecimalSign) => readTable(text, undefined, decimal);
 const values = (text: string) => Object.fromEntries(read(text).values);
@@ -168,9 +170,108 @@ describe("copied lists", () => {
     expect(table.unknown).toEqual(["Atlantis", "Total"]);
   });
 
+  test("groups of countries are left out, and typing mistakes are not taken for them", () => {
+    const table = read(
+      "Euro area\t1\nWorld\t2\nSub-Saharan Africa (IDA & IBRD countries)\t3\nSout Africa\t4\nChad\t5\nEU27_2020\t6",
+    );
+    expect(table.groups).toEqual([
+      "Euro area",
+      "World",
+      "Sub-Saharan Africa (IDA & IBRD countries)",
+      "EU27_2020",
+    ]);
+    expect(table.unknown).toEqual(["Sout Africa"]);
+    expect(table.values.size).toBe(1);
+  });
+
   test("an empty list and plain text are no errors", () => {
     expect(read("").values.size).toBe(0);
     expect(read("hello").unknown).toEqual(["hello"]);
+  });
+});
+
+describe("tables with several years", () => {
+  const years = (text: string) => {
+    const table = read(text);
+    return Object.fromEntries(
+      Object.entries(table.years ?? {}).map(([year, values]) => [year, Object.fromEntries(values)]),
+    );
+  };
+
+  test("one column for each year", () => {
+    const text = "Country\t2000\t2010\t2020\nGermany\t30.2\t82\t89.8\nFrance\t14.3\t\t84.7";
+    expect(years(text)).toEqual({
+      "2000": { "276": 30.2, "250": 14.3 },
+      "2010": { "276": 82 },
+      "2020": { "276": 89.8, "250": 84.7 },
+    });
+    const table = read(text);
+    expect(Object.fromEntries(table.values)).toEqual({ "276": 89.8, "250": 84.7 });
+    expect(table.gaps.map(({ english }) => english)).toEqual(["France"]);
+    expect(table.unknown).toEqual([]);
+  });
+
+  test("a file from the World Bank, with lines above the table and empty years", () => {
+    const text = `"Data Source","World Development Indicators",
+"Last Updated Date","2026-12-16",
+"Country Name","Country Code","Indicator Name","Indicator Code","1960","1961","1962","1963",
+"Aruba","ABW","Life expectancy at birth, total (years)","SP.DYN.LE00.IN","","64.1","64.5","",
+"Africa Eastern and Southern","AFE","Life expectancy at birth, total (years)","SP.DYN.LE00.IN","","44.1","44.4","",
+"Korea, Rep.","KOR","Life expectancy at birth, total (years)","SP.DYN.LE00.IN","","54.8","55.4","",`;
+    expect(years(text)).toEqual({
+      "1961": { "533": 64.1, "410": 54.8 },
+      "1962": { "533": 64.5, "410": 55.4 },
+    });
+    const table = read(text);
+    expect(table.heading?.number).toBe("Life expectancy at birth, total (years)");
+    expect(table.groups).toEqual(["Africa Eastern and Southern"]);
+    expect(table.unknown).toEqual([]);
+  });
+
+  test("the World Bank's spreadsheet writes the year twice", () => {
+    expect(
+      years(
+        "Series Name\tSeries Code\tCountry Name\tCountry Code\t1990 [YR1990]\t2000 [YR2000]\nInternet\tIT\tChad\tTCD\t..\t0.04\nInternet\tIT\tPeru\tPER\t0\t3.1",
+      ),
+    ).toEqual({ "1990": { "604": 0 }, "2000": { "148": 0.04, "604": 3.1 } });
+  });
+
+  test("tables from Eurostat, with marks after the numbers", () => {
+    const expected = { "2023": { "300": 85, "276": 92.5 }, "2024": { "300": 86.9 } };
+    const sheet = read(
+      "TIME\t2023\t2024\nGEO (Labels)\t\t\nEuropean Union - 27 countries (from 2020)\t91\t93\nGreece\t85.0\t86.9 b\nGermany\t92.5 e\t:",
+    );
+    expect(sheet.groups.length).toBe(1);
+    expect(sheet.endings).toEqual([]);
+    expect(sheet.unknown).toEqual([]);
+    expect(
+      years("TIME\t2023\t2024\nGEO (Labels)\t\t\nGreece\t85.0\t86.9 b\nGermany\t92.5 e\t:"),
+    ).toEqual(expected);
+    expect(
+      years(
+        "freq,unit,geo\\TIME_PERIOD\t2023 \t2024 \nA,PC_IND,EL\t85.0 \t86.9 b\nA,PC_IND,DE\t92.5 e\t: ",
+      ),
+    ).toEqual(expected);
+  });
+
+  test("one line for each country and year", () => {
+    expect(
+      years(
+        "Entity,Code,Year,Share\nGermany,DEU,2000,30.2\nGermany,DEU,2020,89.8\nFrance,FRA,2000,14.3\nFrance,FRA,2020,84.7",
+      ),
+    ).toEqual({ "2000": { "276": 30.2, "250": 14.3 }, "2020": { "276": 89.8, "250": 84.7 } });
+    // The same year in every line is no timeline.
+    expect(read("Germany\t2023\t5\nFrance\t2023\t6").years).toBeUndefined();
+  });
+
+  test("German numbers and one single year", () => {
+    expect(years("Land;2000;2010\nDeutschland;30,2;82,0\nFrankreich;14,3;77,3")).toEqual({
+      "2000": { "276": 30.2, "250": 14.3 },
+      "2010": { "276": 82, "250": 77.3 },
+    });
+    const single = read("Country\t2020\nGermany\t1\nFrance\t2");
+    expect(single.years).toBeUndefined();
+    expect(single.values.size).toBe(2);
   });
 });
 
@@ -220,6 +321,45 @@ describe("colors", () => {
     expect(formatNumber(12.25, "%", "en", true)).toBe("12.25%");
     expect(formatNumber(28.8, "%", "de")).toBe("28,8 %");
     expect(formatNumber(-3, "€", "de")).toBe("-3 €");
+  });
+});
+
+describe("sentences", () => {
+  test("a shortened number brings its own full stop", () => {
+    expect(texts.de.capped("160 Mio.")).toMatch(/ 160 Mio\.$/);
+    expect(texts.de.several(3, "1990", "2020", "Malta", "2 Mio.")).toMatch(/ 2 Mio\.$/);
+    expect(texts.de.capped("160")).toMatch(/ 160\.$/);
+    expect(texts.en.capped("160M")).toMatch(/ 160M\.$/);
+  });
+});
+
+describe("the colors of several years", () => {
+  const content = {
+    language: "en" as const,
+    title: "",
+    unit: "%",
+    source: "",
+    colors: palettes.Blue,
+    values: { "276": 90 },
+    years: { "2000": { "276": 10, "250": 2 }, "2020": { "276": 90 } },
+  };
+
+  test("one scale holds the numbers of all years", () => {
+    expect(allNumbers(content)).toEqual([2, 10, 90]);
+    expect(rangeEnds(content)).toEqual(["0%", "90%"]);
+  });
+
+  test("the flat map mixes colors as the globe does", () => {
+    expect(colorAt(["#000000", "#646464", "#ff0000"], 0.25)).toBe("rgb(50, 50, 50)");
+    expect(colorAt(["#000000", "#646464", "#ff0000"], 5)).toBe("rgb(255, 0, 0)");
+  });
+
+  test("all years pass in about ten seconds", () => {
+    for (const years of [30, 45]) {
+      const seconds = (900 + 1800 + (years - 2) * stepTime(years)) / 1000;
+      expect(seconds).toBeGreaterThan(8);
+      expect(seconds).toBeLessThan(11);
+    }
   });
 });
 

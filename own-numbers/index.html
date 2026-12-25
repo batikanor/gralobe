@@ -15,6 +15,7 @@
   <body>
     <main>
       <div id="stage">
+        <div id="timeline" hidden></div>
         <div id="map"></div>
         <button id="view" type="button"></button>
       </div>
@@ -25,7 +26,7 @@
           <span id="language" role="group" aria-label="Language · Sprache"><button type="button" value="en" lang="en" aria-label="English">EN</button><button type="button" value="de" lang="de" aria-label="Deutsch">DE</button></span>
         </p>
         <h1><span data-de="Eigene Zahlen">Your numbers</span> <br /><i data-de="auf dem Globus.">on a globe.</i></h1>
-        <p data-de="Zwei Spalten aus Excel oder Google Tabellen kopieren, ein Land und eine Zahl, und hier einfügen.">Copy two columns from Excel or Google Sheets, a country and a number, and paste them here.</p>
+        <p data-de="Eine Tabelle aus Excel oder Google Tabellen kopieren, mit Ländern und Zahlen, und hier einfügen. Hat sie eine Spalte für jedes Jahr, spielt die Karte die Jahre ab.">Copy a table with countries and numbers from Excel or Google Sheets and paste it here. If it has a column for each year, the map plays through the years.</p>
 
         <label class="over" for="list" data-de="Liste">Your list</label>
         <textarea id="list" rows="8" spellcheck="false" autocomplete="off" wrap="off"></textarea>
@@ -35,7 +36,12 @@
         </p>
         <div class="row">
           <button id="empty" type="button" data-de="Liste leeren">Empty the list</button>
-          <button id="example" type="button" data-de="Beispiel zeigen">Show the example</button>
+        </div>
+
+        <div class="row" role="group" aria-labelledby="examples">
+          <span id="examples" class="hint" data-de="Beispiele">Examples</span>
+          <button id="internet" type="button" data-de="Viele Jahre: Internet">Many years: internet</button>
+          <button id="forest" type="button" data-de="Ein Jahr: Wald">One year: forest</button>
         </div>
 
         <p id="summary" role="status"></p>
@@ -66,6 +72,7 @@
 
         <div id="take" class="row">
           <button id="picture" type="button" class="main" data-de="Bild speichern">Save picture</button>
+          <button id="clip" type="button" class="main" data-de="Clip speichern" hidden>Save clip</button>
           <button id="page" type="button" class="main" data-de="Webseite speichern">Save web page</button>
         </div>
         <p id="saved" class="hint" role="status"></p>
@@ -74,8 +81,8 @@
           <div class="row"><input id="line" readonly /><button id="copy" type="button" data-de="Zeile kopieren">Copy line</button></div>
         </div>
         <p class="hint">
-          <span data-de="Beispiel:">Example:</span> <a href="https://data.worldbank.org/indicator/AG.LND.FRST.ZS" target="_blank" rel="noopener noreferrer" data-de="Waldfläche, Anteil an der Landfläche, 2023">forest area, share of land, 2023</a>,
-          <span data-de="FAO über die Weltbank, Stand">FAO via World Bank, as of</span> <span id="updated"></span>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+          <span data-de="Beispiele:">Examples:</span> <a href="https://data.worldbank.org/indicator/IT.NET.USER.ZS" target="_blank" rel="noopener noreferrer" data-de="Menschen, die das Internet nutzen, Anteil an der Bevölkerung">people using the internet, share of the population</a>, <span data-de="Internationale Fernmeldeunion (ITU) über die Weltbank">International Telecommunication Union (ITU) via World Bank</span>; <a href="https://data.worldbank.org/indicator/AG.LND.FRST.ZS" target="_blank" rel="noopener noreferrer" data-de="Waldfläche, Anteil an der Landfläche">forest area, share of land</a>,
+          <span data-de="FAO über die Weltbank. Beide vom">FAO via World Bank. Both as of</span> <span id="updated"></span>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
           <span data-de="Grenzen: Natural Earth. Sie zeigen, wer ein Gebiet kontrolliert, und sagen nichts darüber, wem es zusteht.">Borders: Natural Earth. They show who controls an area, and are no statement about who should.</span>
         </p>
       </div>

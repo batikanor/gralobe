@@ -1,3 +1,4 @@
+@import "./timeline.css";
 @font-face {
   font-family: Geist;
   src: url("../public/fonts/geist.woff2") format("woff2");
@@ -45,6 +46,12 @@ main {
   position: relative;
   height: 100%;
   overflow: hidden;
+}
+#examples {
+  align-self: center;
+}
+#take button[hidden] {
+  display: none;
 }
 #view {
   position: absolute;

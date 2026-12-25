@@ -20,6 +20,18 @@ export function scaleTo(color: string): Colors {
   return [mix(0.88), mix(0.45), color];
 }
 
+/** The color for a part of the way from the first to the last color. */
+export function colorAt(colors: Colors, part: number): string {
+  const way = Math.min(1, Math.max(0, part)) * 2;
+  const [from, to] = way < 1 ? colors : colors.slice(1);
+  const channel = (color: string, i: number) => Number.parseInt(color.slice(i, i + 2), 16);
+  const mixed = [1, 3, 5].map((i) => {
+    const start = channel(from, i);
+    return Math.round(start + (channel(to, i) - start) * (way < 1 ? way : way - 1));
+  });
+  return `rgb(${mixed.join(", ")})`;
+}
+
 export interface Range {
   low: number;
   high: number;

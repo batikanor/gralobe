@@ -1,13 +1,20 @@
-import { type Country, findCountry } from "./countries";
+import { type Country, findCountry, isGroup } from "./countries";
 
 export type DecimalSign = "." | ",";
 
 export interface Table {
+  /** The numbers of the list, or those of the last year. */
   values: Map<string, number>;
+  /** The numbers of each year, when the list has several. */
+  years?: Record<string, Map<string, number>>;
+  /** Countries that have no number in some of the years. */
+  gaps: Country[];
   /** The names of the two columns, when the first row has some. */
   heading?: { country: string; number: string };
   /** Names that match no country by themselves, picked by hand or not. */
   unknown: string[];
+  /** Names of several countries together, such as "Euro area". They are left out. */
+  groups: string[];
   /** Countries in the list that have no readable number. */
   withoutNumber: Country[];
   /** Countries that are in the list more than once. The last number counts. */
@@ -79,6 +86,42 @@ function toNumber(number: string, decimal: DecimalSign): number {
 const countryWord =
   /^(country|countries|economy|entity|nations?|name|code|iso|land|länder|laender|staat|staaten|region|gebiet)\b/iu;
 
+/** The year in the first cell of a column: 1995, or "1995 [YR1995]" from the World Bank. */
+const yearIn = (cell = "") => cell.match(/^((?:1[5-9]|20)\d\d)(?:\s*\[YR\d{4}\])?$/)?.[1];
+
+/** Find the row with a year above each column. Downloaded tables have some lines before it. */
+function findYears(rows: string[][]) {
+  for (const [row, cells] of rows.slice(0, 15).entries()) {
+    const columns = cells.flatMap((cell, column) => {
+      const year = yearIn(cell);
+      return year ? [{ column, year }] : [];
+    });
+    const different = new Set(columns.map(({ year }) => year)).size === columns.length;
+    if (columns.length > 1 && different && !cells.some((cell) => findCountry(cell)))
+      return { row, columns };
+  }
+}
+
+/** Leave out the years before the first and after the last number. */
+function trimYears(years: Record<string, Map<string, number>>) {
+  const all = Object.keys(years).sort();
+  const filled = all.filter((year) => years[year].size > 0);
+  return Object.fromEntries(
+    all
+      .filter((year) => year >= filled[0] && year <= filled[filled.length - 1])
+      .map((year) => [year, years[year]]),
+  );
+}
+
+/** The text that is the same in every row, such as the name of the indicator. */
+function sharedText(rows: string[][], columns: number[]): string {
+  const shared = columns
+    .map((i) => rows[0]?.[i] ?? "")
+    .map((text, i) => (rows.every((row) => (row[columns[i]] ?? text) === text) ? text : ""))
+    .filter((text) => text.includes(" "));
+  return shared.sort((a, b) => b.length - a.length)[0] ?? "";
+}
+
 /** The first row holds the names of the columns, also when they contain a year. */
 function isHeading([first, ...others]: string[][], nameColumn: number, numberColumn: number) {
   const name = first[nameColumn] ?? "";
@@ -94,7 +137,8 @@ function isHeading([first, ...others]: string[][], nameColumn: number, numberCol
 
 /**
  * Read a list that was copied from a spreadsheet: a country and a number in
- * each line, separated by a tab, a semicolon or a comma.
+ * each line, separated by a tab, a semicolon or a comma. A table with several
+ * years has one column for each, or one line for each country and year.
  * @param chosen Countries that were picked by hand for unknown names. Null leaves the name out.
  */
 export function readTable(
@@ -106,83 +150,139 @@ export function readTable(
   const separator =
     ["\t", ";"].find((sign) => lines.some((line) => line.includes(sign))) ??
     (lines.some((line) => line.includes(",")) ? "," : "\t");
-  const rows = lines.map((line) => {
+  let rows = lines.map((line) => {
     const cells = splitLine(line, separator);
     if (cells.length > 1) return cells;
     // Typed by hand: "Germany 12" or "Germany: 12".
     const typed = line.trim().match(/^(.*?\p{L}[^\d]*?)[\s:=]+([-−]?[\d.,\s]+%?)$/u);
     return typed ? [typed[1].replace(/[:=]$/, "").trim(), typed[2]] : cells;
   });
+  const wide = findYears(rows);
+  const header = wide && rows[wide.row];
+  if (wide && header) {
+    // Eurostat writes "GEO (Labels)" in a row of its own.
+    rows = rows.slice(wide.row + 1).filter((row) => !/^geo\b/i.test(row[0]));
+    // Its files also put all codes into one cell: "A,PC_IND,DE".
+    if (/[\\/]TIME/i.test(header[0]))
+      rows = rows.map(([codes, ...cells]) => [codes.split(",").at(-1)!.trim(), ...cells]);
+  }
 
   // Take the column with the most countries, then the first one with numbers.
   const width = Math.max(0, ...rows.map((row) => row.length));
   const columns = Array.from({ length: width }, (_, i) => i);
   const count = (i: number, test: (cell: string) => boolean) =>
     rows.filter((row) => row[i] && test(row[i])).length;
+  const named = columns.filter((i) => !wide?.columns.some(({ column }) => column === i));
   let nameColumn = 0;
   let mostCountries = 0;
-  for (const i of columns) {
-    const found = count(i, (cell) => !!findCountry(cell) || chosen.has(cell));
+  for (const i of named) {
+    // Different ones only: a code such as "IT" can stand in every row.
+    const found = new Set(
+      rows.map((row) => findCountry(row[i] ?? "") ?? chosen.get(row[i])).filter(Boolean),
+    ).size;
     if (found > mostCountries) {
       mostCountries = found;
       nameColumn = i;
     }
   }
-  const numeric = columns
-    .filter((i) => i !== nameColumn)
-    .map((i) => ({
-      i,
-      found: count(i, (cell) => digits(cell) !== null),
-      years: count(i, (cell) => /^(19|20)\d\d$/.test(cell)),
-    }))
-    // A column of years next to the numbers is not what the map should show.
-    .filter(({ found, years }, _, all) => all.length === 1 || found === 0 || years < found);
-  const best = Math.max(0, ...numeric.map(({ found }) => found));
-  const numberColumn = numeric.find(({ found }) => found > 0 && found >= best / 2)?.i ?? 1;
+  const others = named.filter((i) => i !== nameColumn);
 
   const table: Table = {
     values: new Map(),
+    gaps: [],
     unknown: [],
+    groups: [],
     withoutNumber: [],
     repeated: [],
     decimal: ".",
     endings: [],
     unsure: false,
   };
-  const [first] = rows;
-  if (first && !chosen.has(first[nameColumn]) && isHeading(rows, nameColumn, numberColumn)) {
-    table.heading = { country: first[nameColumn] ?? "", number: first[numberColumn] ?? "" };
-    rows.shift();
+
+  /** Where the numbers are: one column, or one for each year. */
+  let numberColumns = wide?.columns ?? [];
+  let yearColumn: number | undefined;
+  if (header) {
+    table.heading = { country: header[nameColumn] ?? "", number: sharedText(rows, others) };
+  } else {
+    const numeric = others.map((i) => ({
+      i,
+      found: count(i, (cell) => digits(cell) !== null),
+      years: count(i, (cell) => /^(19|20)\d\d$/.test(cell)),
+    }));
+    // A column of years next to the numbers is not what the map should show.
+    const numbers = numeric.filter(
+      ({ found, years }, _, all) => all.length === 1 || found === 0 || years < found,
+    );
+    const best = Math.max(0, ...numbers.map(({ found }) => found));
+    const numberColumn = numbers.find(({ found }) => found > 0 && found >= best / 2)?.i ?? 1;
+    numberColumns = [{ column: numberColumn, year: "" }];
+    const [first] = rows;
+    if (first && !chosen.has(first[nameColumn]) && isHeading(rows, nameColumn, numberColumn)) {
+      table.heading = { country: first[nameColumn] ?? "", number: first[numberColumn] ?? "" };
+      rows.shift();
+    }
+    // One line for each country and year, as Our World in Data writes them.
+    const candidate = numeric.find(({ i, years }) => i !== numberColumn && years >= rows.length)?.i;
+    if (candidate !== undefined) {
+      const names = new Set(rows.map((row) => row[nameColumn]));
+      const years = new Set(rows.map((row) => row[candidate]));
+      if (years.size > 1 && names.size < rows.length) yearColumn = candidate;
+    }
   }
 
-  const numbers = rows.map((row) => digits(row[numberColumn] ?? ""));
-  const detected = decimalSign(numbers.filter((number) => number !== null));
+  const cells = rows.flatMap((row) =>
+    numberColumns.map(({ column, year }) => ({
+      name: row[nameColumn],
+      year: yearColumn === undefined ? year : row[yearColumn],
+      text: row[column] ?? "",
+      number: digits(row[column] ?? ""),
+    })),
+  );
+  const detected = decimalSign(cells.map(({ number }) => number).filter((n) => n !== null));
   table.decimal = decimal ?? detected.decimal;
   table.unsure = detected.unsure;
 
   const endings = new Set(
-    rows.map((row) => (row[numberColumn] ?? "").match(/\d[\s.,]*(\p{L}.*)$/u)?.[1].trim() ?? ""),
+    cells
+      .filter(({ number }) => number !== null || !wide)
+      .map(({ text }) => text.match(/\d[\s.,]*(\p{L}.*)$/u)?.[1].trim() ?? "")
+      // Eurostat marks estimates and breaks with single letters.
+      .map((ending) => (wide && /^[a-z]{1,2}$/.test(ending) ? "" : ending)),
   );
   if (endings.size > 1) table.endings = [...endings].filter(Boolean).slice(0, 5);
 
-  for (const [i, row] of rows.entries()) {
-    const name = row[nameColumn];
+  const years: Record<string, Map<string, number>> = {};
+  const listed = new Set<Country>();
+  const withNumber = new Set<Country>();
+  const repeated = new Set<Country>();
+  for (const { name, year, number } of cells) {
+    years[year] ??= new Map();
     if (!name) continue;
     const known = findCountry(name);
-    if (!known && !table.unknown.includes(name)) table.unknown.push(name);
-    const picked = known ? undefined : chosen.get(name);
-    if (picked === null) continue;
-    const country = picked ?? known;
-    if (!country) continue;
-    const number = numbers[i];
-    const value = number === null ? Number.NaN : toNumber(number, table.decimal);
-    if (!Number.isFinite(value)) {
-      table.withoutNumber.push(country);
+    if (!known && !chosen.has(name) && isGroup(name)) {
+      if (!table.groups.includes(name)) table.groups.push(name);
       continue;
     }
-    if (table.values.has(country.id) && !table.repeated.includes(country))
-      table.repeated.push(country);
-    table.values.set(country.id, value);
+    if (!known && !table.unknown.includes(name)) table.unknown.push(name);
+    const country = known ?? chosen.get(name);
+    if (!country) continue;
+    listed.add(country);
+    const value = number === null ? Number.NaN : toNumber(number, table.decimal);
+    if (!Number.isFinite(value)) continue;
+    withNumber.add(country);
+    if (years[year].has(country.id)) repeated.add(country);
+    years[year].set(country.id, value);
+  }
+  table.withoutNumber = [...listed].filter((country) => !withNumber.has(country));
+  table.repeated = [...repeated];
+
+  const filled = trimYears(years);
+  const steps = Object.keys(filled);
+  table.values = filled[steps[steps.length - 1]] ?? table.values;
+  if (steps.length > 1) {
+    table.years = filled;
+    table.gaps = [...withNumber].filter(({ id }) => steps.some((year) => !filled[year].has(id)));
   }
   return table;
 }

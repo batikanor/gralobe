@@ -1,12 +1,17 @@
 import "./style.css";
 import font from "../public/fonts/geist.woff2?url";
+import { saveClip } from "./clip";
 import { type Country, countries, nameIn, similarCountries } from "./countries";
+import { download } from "./download";
 import forest from "./forest-2023.json";
+import { allNumbers } from "./frame";
+import internet from "./internet-1995-2024.json";
 import { createMap, type MapContent } from "./map";
 import { embedLine, fileName, savedPage } from "./page";
 import { type Colors, colorRange, formatNumber, palettes, scaleTo } from "./scale";
 import { type DecimalSign, readTable, type Table } from "./table";
 import { type Language, preferredLanguage, texts } from "./texts";
+import { createTimeline, movesLess } from "./timeline";
 
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const list = find<HTMLTextAreaElement>("#list");
@@ -24,17 +29,43 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>("#take button")
 let language = preferredLanguage(location.search, navigator.languages);
 let text = texts[language];
 
+/** The examples, with the words for their fields. */
+const examples = {
+  internet: {
+    updated: internet.updated,
+    years: Array.from({ length: internet.years[1] - internet.years[0] + 1 }, (_, i) =>
+      String(internet.years[0] + i),
+    ),
+    values: internet.values as Record<string, (number | null)[]>,
+    title: () => text.internetTitle,
+    source: () => text.internetSource,
+  },
+  forest: {
+    updated: forest.updated,
+    years: undefined,
+    values: forest.values as Record<string, number>,
+    title: () => text.forestTitle,
+    source: () => text.forestSource,
+  },
+};
+type ExampleName = keyof typeof examples;
+let exampleName: ExampleName = "internet";
+
 /** The example with names and numbers in one language, in the order of its alphabet. */
 function exampleIn(language: Language): string {
-  return countries
-    .filter(({ alpha3 }) => alpha3 in forest.values)
-    .map((country) => {
-      const value = forest.values[country.alpha3 as keyof typeof forest.values];
-      return [nameIn(language, country), value.toLocaleString(language)];
-    })
-    .sort(([a], [b]) => a.localeCompare(b, language))
-    .map((row) => row.join("\t"))
-    .join("\n");
+  const { values, years } = examples[exampleName];
+  const numbers = new Intl.NumberFormat(language, { maximumSignificantDigits: 3 });
+  const rows = countries
+    .filter(({ alpha3 }) => alpha3 in values)
+    .map((country) => [
+      nameIn(language, country),
+      ...[values[country.alpha3]]
+        .flat()
+        .map((value) => (value === null ? "" : numbers.format(value))),
+    ])
+    .sort(([a], [b]) => a.localeCompare(b, language));
+  if (years) rows.unshift([language === "de" ? "Land" : "Country", ...years]);
+  return rows.map((row) => row.join("\t")).join("\n");
 }
 let example = exampleIn(language);
 const onMap = new Set(__ON_MAP__);
@@ -46,11 +77,13 @@ let waiting = 0;
 let filledIn = true;
 
 function nameExample() {
-  title.value = text.exampleTitle;
+  title.value = examples[exampleName].title();
   unit.value = "%";
-  source.value = text.exampleSource;
+  source.value = examples[exampleName].source();
 }
-function showExample() {
+function showExample(name: ExampleName) {
+  exampleName = name;
+  example = exampleIn(language);
   list.value = example;
   nameExample();
   decimal.value = "";
@@ -58,13 +91,22 @@ function showExample() {
   chosen.clear();
 }
 
+/** The numbers of the countries that this map has. */
+const shownOnMap = (values: Map<string, number>) =>
+  Object.fromEntries([...values].filter(([id]) => onMap.has(id)));
+
 const content = (): MapContent => ({
   language,
   title: title.value.trim() || text.untitled,
   unit: unit.value.trim(),
   source: source.value.trim(),
   colors,
-  values: Object.fromEntries([...table.values].filter(([id]) => onMap.has(id))),
+  values: shownOnMap(table.values),
+  ...(table.years && {
+    years: Object.fromEntries(
+      Object.entries(table.years).map(([year, values]) => [year, shownOnMap(values)]),
+    ),
+  }),
 });
 
 const listed = (all: string[]) => {
@@ -75,7 +117,9 @@ const names = (some: Country[]) => listed(some.map((country) => nameIn(language,
 const byId = (id: string) => countries.find((country) => country.id === id)!;
 
 function describe() {
-  const shown = Object.entries(content().values);
+  const all = content();
+  const shown = Object.entries(all.values);
+  const years = Object.keys(all.years ?? {});
   const pending = table.unknown.filter((name) => !chosen.has(name));
   if (shown.length === 0) {
     summary.textContent = list.value.trim() ? text.nothingFound : text.empty;
@@ -86,14 +130,27 @@ function describe() {
     summary.textContent =
       shown.length === 1
         ? text.one(entry(sorted[0]))
-        : text.many(shown.length, entry(sorted[0]), entry(sorted[sorted.length - 1]));
+        : years.length > 0
+          ? text.several(
+              new Set(Object.values(all.years!).flatMap((values) => Object.keys(values))).size,
+              years[0],
+              years[years.length - 1],
+              entry(sorted[0]),
+              entry(sorted[sorted.length - 1]),
+            )
+          : text.many(shown.length, entry(sorted[0]), entry(sorted[sorted.length - 1]));
   }
 
-  const range = colorRange(shown.map(([, value]) => value));
-  const missing = [...table.values.keys()].filter((id) => !onMap.has(id)).map(byId);
+  const range = colorRange(allNumbers(all));
+  const listedIds = new Set(
+    Object.values(table.years ?? { all: table.values }).flatMap((values) => [...values.keys()]),
+  );
+  const missing = [...listedIds].filter((id) => !onMap.has(id)).map(byId);
   notes.replaceChildren(
     ...[
       missing.length > 0 && text.tooSmall(names(missing)),
+      table.groups.length > 0 && text.groups(listed(table.groups)),
+      table.gaps.length > 0 && text.gaps(table.gaps.length),
       table.withoutNumber.length > 0 && text.withoutNumber(names(table.withoutNumber)),
       table.repeated.length > 0 && text.repeated(names(table.repeated)),
       table.endings.length > 0 && text.endings(listed(table.endings)),
@@ -109,6 +166,7 @@ function describe() {
   find("#unknown h2").textContent =
     pending.length === 0 ? text.sorted : text.unknown(pending.length);
   for (const button of buttons) button.disabled = shown.length === 0;
+  find<HTMLElement>("#clip").hidden = years.length === 0 || !map.view;
 }
 
 function listUnknown() {
@@ -135,7 +193,7 @@ function listUnknown() {
       else chosen.set(name, countries.find(({ id }) => id === select.value) ?? null);
       read();
       describe();
-      map.show(content());
+      showMap();
     };
     label.append(select);
     return label;
@@ -153,7 +211,7 @@ function translate() {
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("#language button"))
     button.setAttribute("aria-pressed", String(button.value === language));
-  find("#updated").textContent = new Date(forest.updated).toLocaleDateString(
+  find("#updated").textContent = new Date(internet.updated).toLocaleDateString(
     language === "de" ? "de" : "en-GB",
     { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
   );
@@ -171,6 +229,17 @@ function read() {
   table = readTable(list.value, chosen, (decimal.value || undefined) as DecimalSign | undefined);
 }
 
+/** Whether the next list plays by itself: after a paste or an example, not while typing. */
+let playNext = true;
+
+function showMap() {
+  const all = content();
+  timeline.setYears(Object.keys(all.years ?? {}), language);
+  map.show(all, timeline.year);
+  if (playNext && !movesLess()) map.ready.then(timeline.play, console.error);
+  playNext = false;
+}
+
 function update() {
   clearTimeout(waiting);
   waiting = 0;
@@ -182,14 +251,17 @@ function update() {
   }
   describe();
   listUnknown();
-  map.show(content());
+  showMap();
 }
 
 translate();
-showExample();
+showExample("internet");
 read();
-const map = createMap("#map", "./assets/countries-50m.json", content());
+const borders = "./assets/countries-50m.json";
+const map = createMap(find<HTMLElement>("#map"), borders, content());
+const timeline = createTimeline(find<HTMLElement>("#timeline"), map.showYear);
 describe();
+showMap();
 
 /** Take over what was typed in the last moment. */
 const finishTyping = () => {
@@ -209,14 +281,19 @@ for (const field of [title, unit, source])
     updateSoon();
   };
 decimal.onchange = update;
+list.onpaste = () => {
+  playNext = true;
+};
 list.onfocus = () => {
   // One paste replaces the example, without having to select it first.
   if (list.value === example) list.select();
 };
-find<HTMLButtonElement>("#example").onclick = () => {
-  showExample();
-  update();
-};
+for (const name of ["internet", "forest"] as const)
+  find<HTMLButtonElement>(`#${name}`).onclick = () => {
+    showExample(name);
+    playNext = true;
+    update();
+  };
 find<HTMLButtonElement>("#empty").onclick = () => {
   list.value = "";
   chosen.clear();
@@ -230,7 +307,7 @@ function choose(next: Colors, name: string) {
   for (const swatch of document.querySelectorAll("#colors [data-name]"))
     swatch.setAttribute("aria-pressed", String(swatch.getAttribute("data-name") === name));
   find("#own").classList.toggle("chosen", name === "own");
-  map.show(content());
+  map.show(content(), timeline.year);
 }
 for (const [name, scale] of Object.entries(palettes)) {
   const swatch = document.createElement("button");
@@ -250,8 +327,9 @@ const nameView = () => {
   view.textContent = flat ? text.globe : text.flatMap;
 };
 nameView();
+view.hidden = !map.turnOver;
 view.onclick = () => {
-  flat = map.turnOver();
+  flat = map.turnOver?.() ?? true;
   nameView();
 };
 
@@ -260,7 +338,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#language but
     finishTyping();
     const showsExample = list.value === example;
     const keepsNames =
-      title.value !== text.exampleTitle || source.value !== text.exampleSource || !showsExample;
+      title.value !== examples[exampleName].title() ||
+      source.value !== examples[exampleName].source() ||
+      !showsExample;
     language = button.value as Language;
     text = texts[language];
     example = exampleIn(language);
@@ -279,6 +359,24 @@ find<HTMLButtonElement>("#picture").onclick = () => {
   finishTyping();
   map.savePicture(`${fileName(content().title)}.png`);
   saved.textContent = text.pictureSaved;
+};
+
+find<HTMLButtonElement>("#clip").onclick = async () => {
+  finishTyping();
+  timeline.pause();
+  const shown = content();
+  saved.textContent = text.preparing;
+  for (const button of buttons) button.disabled = true;
+  try {
+    await saveClip(borders, shown, map.view!(), fileName(shown.title), (year) => {
+      saved.textContent = text.recording(year);
+    });
+    saved.textContent = text.clipSaved;
+  } catch (error) {
+    console.error(error);
+    saved.textContent = text.clipFailed;
+  }
+  for (const button of buttons) button.disabled = false;
 };
 
 const asDataUrl = (file: Blob) =>
@@ -302,11 +400,7 @@ find<HTMLButtonElement>("#page").onclick = async () => {
       }),
     );
     const html = savedPage(shown, await player.text(), await asDataUrl(letters));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    download(new Blob([html], { type: "text/html" }), name);
     saved.textContent = text.pageSaved;
     line.value = embedLine(name, shown.title);
     find<HTMLElement>("#embed").hidden = false;

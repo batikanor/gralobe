@@ -43,3 +43,19 @@ export function similarCountries(text: string): Country[] {
     .slice(0, 3)
     .map(([country]) => country);
 }
+
+// Words in the names of regions and groups, as the World Bank, Eurostat, the
+// United Nations and Our World in Data write them.
+const groupWords =
+  /\b(world|welt|income|einkommen|ida|ibrd|ifc|fcv|hipc|oecd|un|dividend|small states|developed countries|euro area|euro zone|eurozone|euroraum|european union|europäische union|arab world|africa|afrika|asia|asien|europe|europa|america|amerika|oceania|ozeanien|baltics|channel islands|kanalinseln)\b|^(eu|ea)\d\d|^not classified$/i;
+
+/** Whether a name means several countries together, such as "Euro area". */
+export function isGroup(text: string): boolean {
+  if (!groupWords.test(text)) return false;
+  // "Sout Africa" is a typing mistake.
+  const name = spell(text);
+  return ![...countryNames.keys()].some(
+    (known) =>
+      known.length > 4 && Math.abs(known.length - name.length) < 2 && difference(known, name) < 2,
+  );
+}
