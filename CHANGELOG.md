@@ -39,3 +39,5 @@ function, option or type from 1.0.73 was removed.
 - Export filenames work with or without an extension, and `recordVideo` uses the
   `filename` option.
 - Interrupted projection changes and country searches leave the map usable.
+- Decimal points stay visible in small numbers. Chrome squeezed them away on
+  pages with the Geist font.
