@@ -1,3 +1,5 @@
+import { mapBounds, mapPolygons } from "./mapPolygons";
+
 type Ring = number[][];
 type Bounds = [west: number, south: number, east: number, north: number];
 
@@ -57,16 +59,11 @@ export function mainland(
     const [lon, lat] = geometry.coordinates as number[];
     return { point: [lon, lat], bounds: [lon, lat, lon, lat] };
   }
-  const polygons =
-    geometry.type === "Polygon"
-      ? [geometry.coordinates as Ring[]]
-      : geometry.type === "MultiPolygon"
-        ? (geometry.coordinates as Ring[][])
-        : [];
   let largest: Ring[] | null = null;
   let size = -1;
-  for (const rings of polygons) {
-    if (!rings[0]?.length) continue;
+  for (const polygon of mapPolygons(geometry)) {
+    const rings = polygon.map(({ area }) => area);
+    if (!rings[0]) continue;
     const area = Math.abs(doubleArea(rings[0]));
     if (area > size) {
       size = area;
@@ -76,14 +73,7 @@ export function mainland(
   if (!largest) return null;
 
   const [outer] = largest;
-  const lons = outer.map(([lon]) => lon);
-  const lats = outer.map(([, lat]) => lat);
-  const bounds: Bounds = [
-    Math.min(...lons),
-    Math.min(...lats),
-    Math.max(...lons),
-    Math.max(...lats),
-  ];
+  const bounds = mapBounds([{ type: "Polygon", coordinates: [outer] }])!;
 
   let [lon, lat] = centerOfMass(outer);
   const edges = crossings(largest, lat);
@@ -99,5 +89,6 @@ export function mainland(
   }
   // The center of a crescent or ring lies outside it. Use its widest part.
   if (!inside) lon = middle;
-  return { point: [lon, lat], bounds };
+  // Longitudes run on past 180 degrees in regions that cross the date line.
+  return { point: [lon - Math.round(lon / 360) * 360, lat], bounds };
 }

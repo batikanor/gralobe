@@ -15,8 +15,10 @@ const CHANNELS = [
 ] as const;
 
 export interface HighlightTarget {
-  /** Outline on an equirectangular 4096 × 2048 canvas. */
+  /** Area on an equirectangular 4096 × 2048 canvas. */
   path: Path2D;
+  /** The line around it, without the edge of the map. */
+  border: Path2D;
   name: string;
   point: [lon: number, lat: number];
 }
@@ -93,7 +95,7 @@ export class CountryHighlight {
     // Reuse the channel that is less visible. The other one fades out.
     const slot = weights.x <= weights.y ? 0 : 1;
     weights.setComponent(slot, 0);
-    this.paintMask(slot, target.path);
+    this.paintMask(slot, target);
 
     const text = style.label === false ? "" : style.label || target.name;
     this.callouts[slot] = { text, point: target.point };
@@ -155,7 +157,7 @@ export class CountryHighlight {
     return this.mask;
   }
 
-  private paintMask(slot: number, path: Path2D): void {
+  private paintMask(slot: number, { path, border }: HighlightTarget): void {
     const pen = this.openMask();
     const { fill, line, rest } = CHANNELS[slot];
     pen.save();
@@ -171,7 +173,7 @@ export class CountryHighlight {
     pen.lineJoin = "round";
     pen.lineWidth = 3.1;
     pen.strokeStyle = line;
-    pen.stroke(path);
+    pen.stroke(border);
     pen.restore();
     if (this.uniforms.uHighlightTexture.value)
       this.uniforms.uHighlightTexture.value.needsUpdate = true;

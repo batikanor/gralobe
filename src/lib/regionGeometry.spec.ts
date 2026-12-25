@@ -46,6 +46,20 @@ describe("mainland", () => {
     expect(backward?.point[1]).toBeCloseTo(forward?.point[1] ?? 0);
   });
 
+  it("keeps a region on both sides of the date line together", () => {
+    const west = [
+      [170, 60],
+      [-170, 60],
+      [-170, 70],
+      [170, 70],
+      [170, 60],
+    ];
+    const result = mainland({ type: "Polygon", coordinates: [west] });
+    expect(Math.abs(result?.point[0] ?? 0)).toBeCloseTo(180);
+    expect(result?.point[1]).toBeCloseTo(65);
+    expect(result?.bounds).toEqual([170, 60, 180, 70]);
+  });
+
   it("accepts points and rejects geometry without an area", () => {
     expect(mainland({ type: "Point", coordinates: [12, 34] })?.point).toEqual([12, 34]);
     expect(mainland({ type: "MultiPolygon", coordinates: [] })).toBeNull();

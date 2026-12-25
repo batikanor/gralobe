@@ -47,6 +47,11 @@ function, option or type from 1.0.73 was removed.
 
 ### Fixed
 
+- Countries on the date line are drawn completely. Before, the far east of
+  Russia was empty, with a stripe from there across the sea, and a circle around
+  the South Pole was missing. No border line follows the 180th degree.
+- Hover, click, zoom and labels find countries on both sides of the date line,
+  such as Russia and Fiji. They also tell Lesotho from South Africa around it.
 - Unmounting a map while it loads no longer causes errors in React Strict Mode.
 - `recordGif` now saves the file. Before, it captured the frames and stopped
   there, which also blocked later recordings.
