@@ -1,228 +1,156 @@
 /**
- * ISO 3166-1 country code mappings
- * Maps alpha-2, alpha-3, and common names to numeric codes
+ * Country codes and names
+ * Maps numeric, alpha-2 and alpha-3 codes and names to the ids of the map data
  */
 
-// Common country mappings: name/alpha2/alpha3 -> numeric
-const COUNTRY_MAP: Record<string, string> = {
-  // North America
-  US: "840",
-  USA: "840",
-  "UNITED STATES": "840",
-  AMERICA: "840",
-  CA: "124",
-  CAN: "124",
-  CANADA: "124",
-  MX: "484",
-  MEX: "484",
-  MEXICO: "484",
+import table from "./countries.json";
 
-  // Europe
-  DE: "276",
-  DEU: "276",
-  GERMANY: "276",
-  DEUTSCHLAND: "276",
-  FR: "250",
-  FRA: "250",
-  FRANCE: "250",
-  GB: "826",
-  GBR: "826",
-  UK: "826",
-  "UNITED KINGDOM": "826",
-  BRITAIN: "826",
-  ENGLAND: "826",
-  IT: "380",
-  ITA: "380",
-  ITALY: "380",
-  ES: "724",
-  ESP: "724",
-  SPAIN: "724",
-  PT: "620",
-  PRT: "620",
-  PORTUGAL: "620",
-  NL: "528",
-  NLD: "528",
-  NETHERLANDS: "528",
-  HOLLAND: "528",
-  BE: "056",
-  BEL: "056",
-  BELGIUM: "056",
-  AT: "040",
-  AUT: "040",
-  AUSTRIA: "040",
-  CH: "756",
-  CHE: "756",
-  SWITZERLAND: "756",
-  PL: "616",
-  POL: "616",
-  POLAND: "616",
-  SE: "752",
-  SWE: "752",
-  SWEDEN: "752",
-  NO: "578",
-  NOR: "578",
-  NORWAY: "578",
-  DK: "208",
-  DNK: "208",
-  DENMARK: "208",
-  FI: "246",
-  FIN: "246",
-  FINLAND: "246",
-  IE: "372",
-  IRL: "372",
-  IRELAND: "372",
-  GR: "300",
-  GRC: "300",
-  GREECE: "300",
-  CZ: "203",
-  CZE: "203",
-  "CZECH REPUBLIC": "203",
-  CZECHIA: "203",
-  RO: "642",
-  ROU: "642",
-  ROMANIA: "642",
-  HU: "348",
-  HUN: "348",
-  HUNGARY: "348",
-  UA: "804",
-  UKR: "804",
-  UKRAINE: "804",
-  RU: "643",
-  RUS: "643",
-  RUSSIA: "643",
-  "RUSSIAN FEDERATION": "643",
+export interface Country {
+  /** ISO 3166-1 numeric code, which the map data uses. Kosovo has none in the standard, so it is XKX here. */
+  id: string;
+  alpha2: string;
+  alpha3: string;
+  english: string;
+  german: string;
+}
 
-  // Asia
-  CN: "156",
-  CHN: "156",
-  CHINA: "156",
-  JP: "392",
-  JPN: "392",
-  JAPAN: "392",
-  KR: "410",
-  KOR: "410",
-  "SOUTH KOREA": "410",
-  KOREA: "410",
-  IN: "356",
-  IND: "356",
-  INDIA: "356",
-  ID: "360",
-  IDN: "360",
-  INDONESIA: "360",
-  TH: "764",
-  THA: "764",
-  THAILAND: "764",
-  VN: "704",
-  VNM: "704",
-  VIETNAM: "704",
-  PH: "608",
-  PHL: "608",
-  PHILIPPINES: "608",
-  MY: "458",
-  MYS: "458",
-  MALAYSIA: "458",
-  SG: "702",
-  SGP: "702",
-  SINGAPORE: "702",
-  PK: "586",
-  PAK: "586",
-  PAKISTAN: "586",
-  BD: "050",
-  BGD: "050",
-  BANGLADESH: "050",
-  TR: "792",
-  TUR: "792",
-  TURKEY: "792",
-  TURKIYE: "792",
-  SA: "682",
-  SAU: "682",
-  "SAUDI ARABIA": "682",
-  AE: "784",
-  ARE: "784",
-  UAE: "784",
-  "UNITED ARAB EMIRATES": "784",
-  IL: "376",
-  ISR: "376",
-  ISRAEL: "376",
-  IR: "364",
-  IRN: "364",
-  IRAN: "364",
-  IQ: "368",
-  IRQ: "368",
-  IRAQ: "368",
-
-  // Oceania
-  AU: "036",
-  AUS: "036",
-  AUSTRALIA: "036",
-  NZ: "554",
-  NZL: "554",
-  "NEW ZEALAND": "554",
-
-  // South America
-  BR: "076",
-  BRA: "076",
-  BRAZIL: "076",
-  AR: "032",
-  ARG: "032",
-  ARGENTINA: "032",
-  CL: "152",
-  CHL: "152",
-  CHILE: "152",
-  CO: "170",
-  COL: "170",
-  COLOMBIA: "170",
-  PE: "604",
-  PER: "604",
-  PERU: "604",
-  VE: "862",
-  VEN: "862",
-  VENEZUELA: "862",
-
-  // Africa
-  ZA: "710",
-  ZAF: "710",
-  "SOUTH AFRICA": "710",
-  EG: "818",
-  EGY: "818",
-  EGYPT: "818",
-  NG: "566",
-  NGA: "566",
-  NIGERIA: "566",
-  KE: "404",
-  KEN: "404",
-  KENYA: "404",
-  ET: "231",
-  ETH: "231",
-  ETHIOPIA: "231",
-  MA: "504",
-  MAR: "504",
-  MOROCCO: "504",
-  DZ: "012",
-  DZA: "012",
-  ALGERIA: "012",
-  TN: "788",
-  TUN: "788",
-  TUNISIA: "788",
-  GH: "288",
-  GHA: "288",
-  GHANA: "288",
+// Other common spellings: short forms, former names, and the names in the map
+// data and in tables of the World Bank and the United Nations. Accents, case and
+// dots don't matter.
+const otherNames: Record<string, string> = {
+  AE: "UAE, Emirates, Emirate, VAE",
+  AG: "Antigua and Barb, Antigua",
+  AX: "Åland",
+  BA: "Bosnia, Bosnien, Bosnia and Herz",
+  BO: "Bolivia (Plurinational State of), Plurinational State of Bolivia",
+  BQ: "Bonaire Sint Eustatius and Saba, Bonaire",
+  BY: "Weissrussland",
+  CC: "Cocos Islands",
+  CD: "DR Congo, DRC, Congo Dem Rep, Dem Rep Congo, Demokratische Republik Kongo, DR Kongo, Zaire, Congo (DRC)",
+  CF: "CAR",
+  CG: "Congo Rep, Republic of the Congo, Republik Kongo",
+  CI: "Ivory Coast, Elfenbeinküste",
+  CN: "PR China, People's Republic of China, Volksrepublik China, VR China",
+  CV: "Kap Verde",
+  CZ: "Czech Republic, Tschechische Republik, Tschechei",
+  DE: "Federal Republic of Germany, Bundesrepublik Deutschland, BRD",
+  EG: "Egypt Arab Rep",
+  EH: "W Sahara",
+  FK: "Falkland Islands (Malvinas), Malvinas",
+  FM: "Micronesia Fed Sts, Micronesia (Federated States of), Federated States of Micronesia",
+  FO: "Faeroe Is",
+  GB: "UK, Great Britain, Britain, Großbritannien, England, United Kingdom of Great Britain and Northern Ireland",
+  GQ: "Eq Guinea",
+  GR: "EL, Hellas",
+  GS: "S Geo and the Is, South Georgia",
+  HK: "Hong Kong, Hongkong, Hong Kong SAR, Hong Kong China",
+  HM: "Heard I and McDonald Is, Heard Island and McDonald Islands",
+  IE: "Republic of Ireland",
+  IO: "Br Indian Ocean Ter",
+  IR: "Iran Islamic Rep, Islamic Republic of Iran",
+  KG: "Kyrgyz Republic, Kirgistan",
+  KP: "Korea Dem People's Rep, Democratic People's Republic of Korea, DPRK",
+  KR: "Korea Rep, Republic of Korea, Republik Korea",
+  LA: "Lao PDR, Lao People's Democratic Republic",
+  LY: "Libyan Arab Jamahiriya",
+  MD: "Republic of Moldova, Moldawien",
+  MF: "St Martin (French part)",
+  MK: "Macedonia, Mazedonien, Republic of North Macedonia, Former Yugoslav Republic of Macedonia",
+  MM: "Burma, Birma",
+  MO: "Macao, Macau, Macao SAR",
+  MP: "N Mariana Is",
+  NL: "Holland, Kingdom of the Netherlands",
+  NR: "Naoero",
+  PF: "Fr Polynesia",
+  PN: "Pitcairn",
+  PR: "Puerto Rico (US)",
+  PS: "Palestine, Palästina, State of Palestine, West Bank and Gaza",
+  RS: "Republic of Serbia",
+  RU: "Russian Federation, Russische Föderation",
+  SH: "Saint Helena Ascension and Tristan da Cunha",
+  SJ: "Svalbard and Jan Mayen Islands",
+  SK: "Slovak Republic, Slowakische Republik",
+  SO: "Somalia Fed Rep",
+  SS: "S Sudan",
+  SX: "Sint Maarten (Dutch part)",
+  SY: "Syrian Arab Republic",
+  SZ: "Swaziland, Swasiland",
+  TF: "Fr S Antarctic Lands",
+  TL: "East Timor, Osttimor",
+  TR: "Turkey",
+  TT: "Trinidad",
+  TW: "Taiwan Province of China, Chinese Taipei",
+  TZ: "United Republic of Tanzania",
+  UM: "US Minor Outlying Is, United States Minor Outlying Islands",
+  US: "United States of America, America, Amerika, Vereinigte Staaten von Amerika",
+  VA: "Vatican, Vatikan, Holy See, Holy See (Vatican City State)",
+  VC: "St Vin and Gren, St Vincent",
+  VE: "Venezuela RB, Venezuela (Bolivarian Republic of), Bolivarian Republic of Venezuela",
+  VI: "Virgin Islands (U.S.)",
+  VN: "Viet Nam",
+  WF: "Wallis and Futuna Is",
+  XK: "Republic of Kosovo, XKK, 383, 983",
+  YE: "Yemen Rep",
 };
+
+/** Simplify a name for comparison: case, accents, dots and small words don't count. */
+export function spell(text: string): string {
+  const words = text
+    .toLowerCase()
+    .replaceAll("ß", "ss")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("&", " and ")
+    .replace(/[.'’`]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\bst\b/g, "saint")
+    .replace(/\brep\b/g, "republic")
+    .replace(/\bdem\b/g, "democratic")
+    // Not alone: IS is the code of Iceland.
+    .replace(/(?<=\S )is\b/g, "islands")
+    .trim();
+  // Only between other words: AND is the code of Andorra.
+  const short = words
+    .replace(/\b(the|of|and|und)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return short || words;
+}
+
+export const countries: Country[] = [];
+/** Every known spelling of a code or name, simplified by `spell`. */
+export const countryNames = new Map<string, Country>();
+for (const [alpha2, alpha3, id, english, german] of table) {
+  const country = { id, alpha2, alpha3, english, german };
+  countries.push(country);
+  const names = [id, alpha2, alpha3, english, german, ...(otherNames[alpha2]?.split(", ") ?? [])];
+  for (const name of names) {
+    countryNames.set(spell(name), country);
+    // German is often typed without the dots: Oesterreich, Tuerkei.
+    const typed = name.replace(/[äöü]/gi, (letter) => `${letter.normalize("NFD")[0]}e`);
+    countryNames.set(spell(typed), country);
+  }
+}
+
+/** The country for a code or a name in English or German, if only one fits. */
+export function findCountry(text: string): Country | undefined {
+  // Many tables write "Korea, Republic of".
+  const turned = text.replace(/^([^,]+),\s*(.+)$/, "$2 $1");
+  return countryNames.get(spell(text)) ?? countryNames.get(spell(turned));
+}
 
 /**
  * Convert any country identifier to ISO 3166-1 numeric code
  * Supports: numeric codes, alpha-2, alpha-3, and common names
  */
 export function toNumericCode(input: string): string {
-  const upper = input.toUpperCase().trim();
-
   // If it's already a numeric code (3 digits), return as-is
   if (/^\d{1,3}$/.test(input)) {
     return input.padStart(3, "0");
   }
 
-  // Look up in our mapping
-  return COUNTRY_MAP[upper] || input;
+  // "Korea" alone has always meant South Korea in this library.
+  return findCountry(input)?.id ?? (spell(input) === "korea" ? "410" : input);
 }
 
 /**

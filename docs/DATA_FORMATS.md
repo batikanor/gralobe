@@ -6,14 +6,21 @@ This guide explains how to structure your statistical data for Gralobe's visuali
 
 ## 1. Country-based (Default)
 
-Standard global statistics use ISO 3166-1 Numeric codes.
+Use ISO 3166-1 codes (two letters, three letters or numeric) or country names in
+English or German. All of them can be mixed.
 
 ```json
 {
-  "840": 120, // USA
-  "276": 80 // Germany
+  "US": 120,
+  "DEU": 80,
+  "356": 60, // India
+  "Serbia": 40
 }
 ```
+
+Entries that have no place on the map are listed in one line in the browser
+console. `globe.getUnmatchedKeys()` returns them. The default map leaves out very
+small countries such as Malta and Singapore.
 
 ## 2. Region-based (e.g., Districts/States)
 
