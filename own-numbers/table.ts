@@ -9,9 +9,9 @@ export interface Table {
   /** Names that match no country by themselves, picked by hand or not. */
   unknown: string[];
   /** Countries in the list that have no readable number. */
-  withoutNumber: string[];
+  withoutNumber: Country[];
   /** Countries that are in the list more than once. The last number counts. */
-  repeated: string[];
+  repeated: Country[];
   decimal: DecimalSign;
   /** Different words after the numbers, such as "million" and "billion". They are not read. */
   endings: string[];
@@ -76,6 +76,22 @@ function toNumber(number: string, decimal: DecimalSign): number {
   return Number(number.replaceAll(grouping, "").replace(decimal, "."));
 }
 
+const countryWord =
+  /^(country|countries|economy|entity|nations?|name|code|iso|land|länder|laender|staat|staaten|region|gebiet)\b/iu;
+
+/** The first row holds the names of the columns, also when they contain a year. */
+function isHeading([first, ...others]: string[][], nameColumn: number, numberColumn: number) {
+  const name = first[nameColumn] ?? "";
+  const number = first[numberColumn] ?? "";
+  if (others.length === 0 || findCountry(name)) return false;
+  if (countryWord.test(name)) return true;
+  if (!/\p{L}/u.test(number)) return false;
+  if (digits(number) === null) return true;
+  // "People 2025" is a heading, unless other numbers start with a word too.
+  const word = /^\p{L}{2}/u;
+  return word.test(number) && !others.some((row) => word.test(row[numberColumn] ?? ""));
+}
+
 /**
  * Read a list that was copied from a spreadsheet: a country and a number in
  * each line, separated by a tab, a semicolon or a comma.
@@ -134,14 +150,8 @@ export function readTable(
     unsure: false,
   };
   const [first] = rows;
-  if (
-    rows.length > 1 &&
-    first[numberColumn] &&
-    digits(first[numberColumn]) === null &&
-    /\p{L}/u.test(first[numberColumn]) &&
-    !findCountry(first[nameColumn] ?? "")
-  ) {
-    table.heading = { country: first[nameColumn] ?? "", number: first[numberColumn] };
+  if (first && !chosen.has(first[nameColumn]) && isHeading(rows, nameColumn, numberColumn)) {
+    table.heading = { country: first[nameColumn] ?? "", number: first[numberColumn] ?? "" };
     rows.shift();
   }
 
@@ -167,11 +177,11 @@ export function readTable(
     const number = numbers[i];
     const value = number === null ? Number.NaN : toNumber(number, table.decimal);
     if (!Number.isFinite(value)) {
-      table.withoutNumber.push(country.english);
+      table.withoutNumber.push(country);
       continue;
     }
-    if (table.values.has(country.id) && !table.repeated.includes(country.english))
-      table.repeated.push(country.english);
+    if (table.values.has(country.id) && !table.repeated.includes(country))
+      table.repeated.push(country);
     table.values.set(country.id, value);
   }
   return table;

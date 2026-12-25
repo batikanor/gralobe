@@ -23,24 +23,11 @@ for (const country of borders.objects.countries.geometries) {
   country.properties.name = names.get(country.id) ?? country.properties.name;
 }
 
-const history = JSON.parse(
-  readFileSync(resolve(root, "src/demo/data/worldbank-history.json"), "utf8"),
-);
-const forest: Record<string, number> = history.forestArea[2023];
-const rows = countries
-  .map(([alpha2, , id, english]) => [english, forest[id] ?? forest[alpha2]] as const)
-  .filter(([, value]) => value !== undefined)
-  .sort(([a], [b]) => a.localeCompare(b, "en"));
-if (rows.length !== Object.keys(forest).length) throw Error("The example lost some countries");
-
 const define = {
   __ON_MAP__: JSON.stringify(
     borders.objects.countries.geometries
       .map((country: { id?: string }) => country.id)
       .filter(Boolean),
-  ),
-  __EXAMPLE__: JSON.stringify(
-    rows.map(([name, value]) => `${name}\t${Number(value.toFixed(1))}`).join("\n"),
   ),
 };
 

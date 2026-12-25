@@ -1,10 +1,12 @@
 import "./style.css";
 import font from "../public/fonts/geist.woff2?url";
-import { type Country, countries, similarCountries } from "./countries";
+import { type Country, countries, nameIn, similarCountries } from "./countries";
+import forest from "./forest-2023.json";
 import { createMap, type MapContent } from "./map";
-import { savedPage } from "./page";
+import { embedLine, fileName, savedPage } from "./page";
 import { type Colors, colorRange, formatNumber, palettes, scaleTo } from "./scale";
 import { type DecimalSign, readTable, type Table } from "./table";
+import { type Language, preferredLanguage, texts } from "./texts";
 
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const list = find<HTMLTextAreaElement>("#list");
@@ -19,87 +21,93 @@ const ownColor = find<HTMLInputElement>("#own-color");
 const saved = find<HTMLElement>("#saved");
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("#take button")];
 
-const example = {
-  list: __EXAMPLE__,
-  title: "Forest area, 2023",
-  unit: "%",
-  source: "FAO via World Bank",
-};
+let language = preferredLanguage(location.search, navigator.languages);
+let text = texts[language];
+
+/** The example with names and numbers in one language, in the order of its alphabet. */
+function exampleIn(language: Language): string {
+  return countries
+    .filter(({ alpha3 }) => alpha3 in forest.values)
+    .map((country) => {
+      const value = forest.values[country.alpha3 as keyof typeof forest.values];
+      return [nameIn(language, country), value.toLocaleString(language)];
+    })
+    .sort(([a], [b]) => a.localeCompare(b, language))
+    .map((row) => row.join("\t"))
+    .join("\n");
+}
+let example = exampleIn(language);
 const onMap = new Set(__ON_MAP__);
 const chosen = new Map<string, Country | null>();
 let colors: Colors = palettes.Orange;
 let table: Table;
+let waiting = 0;
 /** The fields still hold the example's words, or words from the list's first row. */
 let filledIn = true;
 
+function nameExample() {
+  title.value = text.exampleTitle;
+  unit.value = "%";
+  source.value = text.exampleSource;
+}
 function showExample() {
-  list.value = example.list;
-  title.value = example.title;
-  unit.value = example.unit;
-  source.value = example.source;
+  list.value = example;
+  nameExample();
   decimal.value = "";
   filledIn = true;
   chosen.clear();
 }
 
 const content = (): MapContent => ({
-  title: title.value.trim() || "My numbers",
+  language,
+  title: title.value.trim() || text.untitled,
   unit: unit.value.trim(),
   source: source.value.trim(),
   colors,
   values: Object.fromEntries([...table.values].filter(([id]) => onMap.has(id))),
 });
 
-const names = (all: string[]) => {
+const listed = (all: string[]) => {
   const shown = all.slice(0, 12).join(", ");
-  return all.length > 12 ? `${shown} and ${all.length - 12} more` : shown;
+  return all.length > 12 ? text.more(shown, all.length - 12) : shown;
 };
-const nameOf = (id: string) => countries.find((country) => country.id === id)!.english;
+const names = (some: Country[]) => listed(some.map((country) => nameIn(language, country)));
+const byId = (id: string) => countries.find((country) => country.id === id)!;
 
 function describe() {
   const shown = Object.entries(content().values);
   const pending = table.unknown.filter((name) => !chosen.has(name));
   if (shown.length === 0) {
-    summary.textContent = list.value.trim()
-      ? "No countries with numbers found yet. Each line needs a country and a number."
-      : "Paste your list to see it on the globe.";
+    summary.textContent = list.value.trim() ? text.nothingFound : text.empty;
   } else {
     const sorted = shown.sort((a, b) => a[1] - b[1]);
     const entry = ([id, value]: [string, number]) =>
-      `${nameOf(id)} (${formatNumber(value, unit.value.trim())})`;
+      `${names([byId(id)])} (${formatNumber(value, unit.value.trim(), language)})`;
     summary.textContent =
       shown.length === 1
-        ? `1 country on the map: ${entry(sorted[0])}.`
-        : `${shown.length} countries on the map, from ${entry(sorted[0])} to ${entry(sorted[sorted.length - 1])}.`;
+        ? text.one(entry(sorted[0]))
+        : text.many(shown.length, entry(sorted[0]), entry(sorted[sorted.length - 1]));
   }
 
   const range = colorRange(shown.map(([, value]) => value));
-  const missing = [...table.values.keys()].filter((id) => !onMap.has(id)).map(nameOf);
+  const missing = [...table.values.keys()].filter((id) => !onMap.has(id)).map(byId);
   notes.replaceChildren(
     ...[
-      missing.length > 0 && `Too small for this map, so not shown: ${names(missing)}.`,
-      table.withoutNumber.length > 0 && `Without a number: ${names(table.withoutNumber)}.`,
-      table.repeated.length > 0 &&
-        `More than once in your list, the last number counts: ${names(table.repeated)}.`,
-      table.endings.length > 0 &&
-        `Your numbers have different endings, which are not read: ${names(table.endings)}. Please write all numbers in the same unit.`,
-      range.capped &&
-        `A few numbers are far above the others. The strongest color starts at ${formatNumber(range.high, unit.value.trim())}.`,
+      missing.length > 0 && text.tooSmall(names(missing)),
+      table.withoutNumber.length > 0 && text.withoutNumber(names(table.withoutNumber)),
+      table.repeated.length > 0 && text.repeated(names(table.repeated)),
+      table.endings.length > 0 && text.endings(listed(table.endings)),
+      range.capped && text.capped(formatNumber(range.high, unit.value.trim(), language, true)),
     ]
       .filter((note) => note !== false)
       .map((note) => Object.assign(document.createElement("li"), { textContent: note })),
   );
   find<HTMLElement>("#decimal-row").hidden = !table.unsure && !decimal.value;
-  find("#read-as").textContent =
-    table.decimal === "." ? "point for decimals" : "comma for decimals";
+  find("#read-as").textContent = table.decimal === "." ? text.point : text.comma;
 
   unknown.hidden = table.unknown.length === 0;
   find("#unknown h2").textContent =
-    pending.length === 0
-      ? "You sorted these names"
-      : pending.length === 1
-        ? "1 name is not a country I know"
-        : `${pending.length} names are not countries I know`;
+    pending.length === 0 ? text.sorted : text.unknown(pending.length);
   for (const button of buttons) button.disabled = shown.length === 0;
 }
 
@@ -110,14 +118,16 @@ function listUnknown() {
     const select = document.createElement("select");
     const group = (text: string, some: Country[]) => {
       const options = Object.assign(document.createElement("optgroup"), { label: text });
-      options.append(...some.map(({ id, english }) => new Option(english, id)));
+      options.append(...some.map((country) => new Option(nameIn(language, country), country.id)));
       return options;
     };
-    select.append(new Option("Choose a country…", ""), new Option("Leave it out", "none"));
+    select.append(new Option(text.choose, ""), new Option(text.leaveOut, "none"));
     const similar = similarCountries(name);
-    if (similar.length > 0) select.append(group("Similar names", similar));
-    const sorted = [...countries].sort((a, b) => a.english.localeCompare(b.english));
-    select.append(group("All countries", sorted));
+    if (similar.length > 0) select.append(group(text.similar, similar));
+    const sorted = [...countries].sort((a, b) =>
+      nameIn(language, a).localeCompare(nameIn(language, b), language),
+    );
+    select.append(group(text.all, sorted));
     const pick = chosen.get(name);
     select.value = pick === null ? "none" : (pick?.id ?? "");
     select.onchange = () => {
@@ -133,13 +143,39 @@ function listUnknown() {
   find("#names").replaceChildren(...rows);
 }
 
+function translate() {
+  document.documentElement.lang = language;
+  document.title = text.pageTitle;
+  title.placeholder = text.untitled;
+  for (const element of document.querySelectorAll<HTMLElement>("[data-de]")) {
+    element.dataset.en ??= element.textContent ?? "";
+    element.textContent = element.dataset[language]!;
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#language button"))
+    button.setAttribute("aria-pressed", String(button.value === language));
+  find("#updated").textContent = new Date(forest.updated).toLocaleDateString(
+    language === "de" ? "de" : "en-GB",
+    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+  );
+}
+
+function nameColors() {
+  for (const swatch of document.querySelectorAll<HTMLElement>("#colors [data-name]")) {
+    const name = text.colors[swatch.dataset.name as keyof typeof text.colors];
+    swatch.title = name;
+    swatch.setAttribute("aria-label", name);
+  }
+}
+
 function read() {
   table = readTable(list.value, chosen, (decimal.value || undefined) as DecimalSign | undefined);
 }
 
 function update() {
+  clearTimeout(waiting);
+  waiting = 0;
   read();
-  if (filledIn && list.value !== example.list) {
+  if (filledIn && list.value !== example) {
     title.value = table.heading?.number ?? "";
     unit.value = "";
     source.value = "";
@@ -149,12 +185,16 @@ function update() {
   map.show(content());
 }
 
+translate();
 showExample();
 read();
 const map = createMap("#map", "./assets/countries-50m.json", content());
 describe();
 
-let waiting = 0;
+/** Take over what was typed in the last moment. */
+const finishTyping = () => {
+  if (waiting) update();
+};
 const updateSoon = () => {
   clearTimeout(waiting);
   waiting = window.setTimeout(update, 250);
@@ -171,7 +211,7 @@ for (const field of [title, unit, source])
 decimal.onchange = update;
 list.onfocus = () => {
   // One paste replaces the example, without having to select it first.
-  if (list.value === example.list) list.select();
+  if (list.value === example) list.select();
 };
 find<HTMLButtonElement>("#example").onclick = () => {
   showExample();
@@ -196,29 +236,49 @@ for (const [name, scale] of Object.entries(palettes)) {
   const swatch = document.createElement("button");
   swatch.type = "button";
   swatch.dataset.name = name;
-  swatch.title = name;
-  swatch.setAttribute("aria-label", name);
   swatch.setAttribute("aria-pressed", String(scale === colors));
   swatch.style.background = `linear-gradient(90deg, ${scale.join()})`;
   swatch.onclick = () => choose(scale, name);
   find("#colors").insertBefore(swatch, find("#own"));
 }
+nameColors();
 ownColor.oninput = () => choose(scaleTo(ownColor.value), "own");
 
 const view = find<HTMLButtonElement>("#view");
+let flat = false;
+const nameView = () => {
+  view.textContent = flat ? text.globe : text.flatMap;
+};
+nameView();
 view.onclick = () => {
-  view.textContent = map.turnOver() ? "Globe" : "Flat map";
+  flat = map.turnOver();
+  nameView();
 };
 
-const filename = () =>
-  content()
-    .title.toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-|-$/g, "") || "map";
+for (const button of document.querySelectorAll<HTMLButtonElement>("#language button"))
+  button.onclick = () => {
+    finishTyping();
+    const showsExample = list.value === example;
+    const keepsNames =
+      title.value !== text.exampleTitle || source.value !== text.exampleSource || !showsExample;
+    language = button.value as Language;
+    text = texts[language];
+    example = exampleIn(language);
+    // The address keeps the choice for a reload and for a shared link.
+    history.replaceState(null, "", `?lang=${language}`);
+    translate();
+    nameColors();
+    nameView();
+    if (showsExample) list.value = example;
+    if (!keepsNames) nameExample();
+    saved.textContent = "";
+    update();
+  };
 
 find<HTMLButtonElement>("#picture").onclick = () => {
-  map.savePicture(`${filename()}.png`);
-  saved.textContent = "The picture is in your downloads. It shows the map as you see it now.";
+  finishTyping();
+  map.savePicture(`${fileName(content().title)}.png`);
+  saved.textContent = text.pictureSaved;
 };
 
 const asDataUrl = (file: Blob) =>
@@ -229,7 +289,10 @@ const asDataUrl = (file: Blob) =>
     reader.readAsDataURL(file);
   });
 find<HTMLButtonElement>("#page").onclick = async () => {
-  saved.textContent = "Preparing the web page…";
+  finishTyping();
+  const shown = content();
+  const name = `${fileName(shown.title)}.html`;
+  saved.textContent = text.preparing;
   try {
     const [player, letters] = await Promise.all(
       ["./assets/player.js", font].map(async (path) => {
@@ -238,17 +301,28 @@ find<HTMLButtonElement>("#page").onclick = async () => {
         return answer.blob();
       }),
     );
-    const html = savedPage(content(), await player.text(), await asDataUrl(letters));
+    const html = savedPage(shown, await player.text(), await asDataUrl(letters));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    link.download = `${filename()}.html`;
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    saved.textContent =
-      "The web page is in your downloads. Upload this one file to your website. It works without any other file.";
+    saved.textContent = text.pageSaved;
+    line.value = embedLine(name, shown.title);
+    find<HTMLElement>("#embed").hidden = false;
   } catch (error) {
     console.error(error);
-    saved.textContent =
-      "The web page could not be prepared. Please reload this page and try again.";
+    saved.textContent = text.failed;
+  }
+};
+
+const line = find<HTMLInputElement>("#line");
+find<HTMLButtonElement>("#copy").onclick = async () => {
+  line.select();
+  try {
+    await navigator.clipboard.writeText(line.value);
+    saved.textContent = text.copied;
+  } catch {
+    saved.textContent = document.execCommand("copy") ? text.copied : text.copyByHand;
   }
 };

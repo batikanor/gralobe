@@ -1,8 +1,10 @@
 import table from "./countries.json";
+import type { Language } from "./texts";
 
 export interface Country {
   /** The number that the map data uses. */
   id: string;
+  alpha3: string;
   english: string;
   german: string;
 }
@@ -42,6 +44,7 @@ const otherNames: Record<string, string> = {
   MK: "Macedonia, Mazedonien, Republic of North Macedonia",
   MM: "Burma, Birma, Myanmar",
   MO: "Macao, Macau, Macao SAR China",
+  NR: "Naoero",
   NL: "Holland, The Netherlands",
   PS: "Palestine, Palästina, State of Palestine, West Bank and Gaza",
   RU: "Russian Federation, Russische Föderation",
@@ -53,6 +56,10 @@ const otherNames: Record<string, string> = {
   TR: "Turkey, Turkiye, Türkei",
   TZ: "United Republic of Tanzania",
   US: "United States of America, America, Amerika, U.S., U.S.A., Vereinigte Staaten von Amerika",
+  PR: "Puerto Rico (US)",
+  MF: "St Martin (French part)",
+  SX: "Sint Maarten (Dutch part)",
+  SO: "Somalia Fed Rep",
   VA: "Vatican, Vatikan, Holy See",
   VC: "St Vincent and the Grenadines",
   VE: "Venezuela RB, Venezuela (Bolivarian Republic of)",
@@ -61,8 +68,8 @@ const otherNames: Record<string, string> = {
   YE: "Yemen Rep",
 };
 
-const spell = (text: string) =>
-  text
+function spell(text: string): string {
+  const words = text
     .toLowerCase()
     .replaceAll("ß", "ss")
     .normalize("NFD")
@@ -71,14 +78,19 @@ const spell = (text: string) =>
     .replace(/[.'’`]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .replace(/\bst\b/g, "saint")
+    .trim();
+  // Only between other words: AND alone is the code of Andorra.
+  const short = words
     .replace(/\b(the|and|und)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  return short || words;
+}
 
 export const countries: Country[] = [];
 const byName = new Map<string, Country>();
 for (const [alpha2, alpha3, id, english, german] of table) {
-  const country = { id, english, german };
+  const country = { id, alpha3, english, german };
   countries.push(country);
   const names = [alpha2, alpha3, english, german, ...(otherNames[alpha2]?.split(", ") ?? [])];
   for (const name of names) {
@@ -90,6 +102,9 @@ for (const [alpha2, alpha3, id, english, german] of table) {
     );
   }
 }
+
+export const nameIn = (language: Language, country: Country) =>
+  language === "de" ? country.german : country.english;
 
 /** The country for a name in English or German, or for a two- or three-letter code. */
 export function findCountry(text: string): Country | undefined {

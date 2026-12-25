@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { countries, findCountry, similarCountries } from "./countries";
+import { embedLine, fileName } from "./page";
 import { colorRange, formatNumber, scaleTo } from "./scale";
 import { type DecimalSign, readTable } from "./table";
+import { preferredLanguage } from "./texts";
 
 const read = (text: string, decimal?: DecimalSign) => readTable(text, undefined, decimal);
 const values = (text: string) => Object.fromEntries(read(text).values);
@@ -22,6 +24,7 @@ describe("country names", () => {
     for (const country of countries) {
       expect(findCountry(country.english)).toBe(country);
       expect(findCountry(country.german)).toBe(country);
+      expect(findCountry(country.alpha3)).toBe(country);
     }
   });
 
@@ -41,6 +44,9 @@ describe("country names", () => {
       "Slovak Republic",
       "Cote d'Ivoire",
       "Venezuela, RB",
+      "Naoero",
+      "Somalia, Fed. Rep.",
+      "St. Martin (French part)",
       "Viet Nam",
       "Yemen, Rep.",
       "Micronesia, Fed. Sts.",
@@ -59,7 +65,7 @@ describe("country names", () => {
   });
 
   test("names that fit several countries are not guessed", () => {
-    for (const name of ["Congo", "Kongo", "Korea", "World", "Euro area", "Total"])
+    for (const name of ["Congo", "Kongo", "Korea", "World", "Euro area", "Total", "", "und", "The"])
       expect(findCountry(name), name).toBeUndefined();
     expect(
       similarCountries("Korea")
@@ -77,6 +83,23 @@ describe("copied lists", () => {
     const table = read("Country\tPeople\r\nGermany\t83.5\r\nFrance\t68.2\r\n");
     expect(table.heading).toEqual({ country: "Country", number: "People" });
     expect(Object.fromEntries(table.values)).toEqual({ "276": 83.5, "250": 68.2 });
+  });
+
+  test("a first row with a year in it is still a first row", () => {
+    for (const [first, title] of [
+      ["Land\tEinwohner 2025", "Einwohner 2025"],
+      ["Country\t2025", "2025"],
+      ["\tPeople 2025", "People 2025"],
+      ["Welt nach Staaten\tCO2 je Kopf", "CO2 je Kopf"],
+    ]) {
+      const table = read(`${first}\nGermany\t83.5\nFrance\t68.2`);
+      expect(table.heading?.number, first).toBe(title);
+      expect(table.unknown, first).toEqual([]);
+      expect(Object.fromEntries(table.values)).toEqual({ "276": 83.5, "250": 68.2 });
+    }
+    // An unknown name in the first row is not a heading.
+    expect(read("Atlantis\tEUR 5\nFrance\tEUR 3").unknown).toEqual(["Atlantis"]);
+    expect(read("Atlantis\t5\nFrance\t3").unknown).toEqual(["Atlantis"]);
   });
 
   test("English and German numbers", () => {
@@ -127,8 +150,8 @@ describe("copied lists", () => {
   test("nothing is dropped in silence", () => {
     const table = read("Germany\t1\nAtlantis\t2\nFrance\t..\nItaly\t\nGermany\t3\nSpain\tn/a");
     expect(table.unknown).toEqual(["Atlantis"]);
-    expect(table.withoutNumber).toEqual(["France", "Italy", "Spain"]);
-    expect(table.repeated).toEqual(["Germany"]);
+    expect(table.withoutNumber.map(({ english }) => english)).toEqual(["France", "Italy", "Spain"]);
+    expect(table.repeated.map(({ english }) => english)).toEqual(["Germany"]);
     expect(Object.fromEntries(table.values)).toEqual({ "276": 3 });
   });
 
@@ -174,5 +197,45 @@ describe("colors", () => {
     expect(formatNumber(32.68, "%")).toBe("32.7%");
     expect(formatNumber(83456789, "people")).toBe("83.5M people");
     expect(scaleTo("#e0457b")[2]).toBe("#e0457b");
+  });
+
+  test("large and small numbers keep what makes them different", () => {
+    for (const [value, english, german] of [
+      [1_408_000_000, "1.4B", "1,4 Mrd."],
+      [1_000_000_000, "1B", "1 Mrd."],
+      [999_960_000, "1B", "1 Mrd."],
+      [143_800_000, "143.8M", "143,8 Mio."],
+      [1_000_000, "1M", "1 Mio."],
+      [999_999, "999,999", "999.999"],
+      [1234.5, "1,235", "1.235"],
+      [0.00054, "0.00054", "0,00054"],
+      [-0, "0", "0"],
+      [2.5e12, "2.5T", "2,5 Bio."],
+    ] as const) {
+      expect(formatNumber(value, "", "en")).toBe(english);
+      expect(formatNumber(value, "", "de").replaceAll("\u00a0", " ")).toBe(german);
+    }
+    // The ends of the legend are round, and must not be rounded once more.
+    expect(formatNumber(1_450_000_000, "", "en", true)).toBe("1.45B");
+    expect(formatNumber(12.25, "%", "en", true)).toBe("12.25%");
+    expect(formatNumber(28.8, "%", "de")).toBe("28,8 %");
+    expect(formatNumber(-3, "€", "de")).toBe("-3 €");
+  });
+});
+
+describe("languages and files", () => {
+  test("the address decides first, then the browser", () => {
+    expect(preferredLanguage("", ["de-AT", "en"])).toBe("de");
+    expect(preferredLanguage("", ["fr", "de", "en"])).toBe("de");
+    expect(preferredLanguage("", ["tr"])).toBe("en");
+    expect(preferredLanguage("?lang=en", ["de"])).toBe("en");
+    expect(preferredLanguage("?lang=xx", ["de"])).toBe("de");
+  });
+
+  test("file names work in every address, and the line to embed them is safe", () => {
+    expect(fileName("Waldfläche, 2023")).toBe("waldflaeche-2023");
+    expect(fileName("Größe <b>")).toBe("groesse-b");
+    expect(fileName("人口")).toBe("map");
+    expect(embedLine("a.html", 'A "b" <c>')).toContain('title="A &quot;b&quot; &lt;c&gt;"');
   });
 });

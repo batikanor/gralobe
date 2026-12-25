@@ -1,3 +1,5 @@
+import type { Language } from "./texts";
+
 export type Colors = [low: string, middle: string, high: string];
 
 export const palettes: Record<string, Colors> = {
@@ -54,15 +56,28 @@ export function colorRange(values: number[]): Range {
   return { low, high: tidy(Math.ceil(top / step)), capped };
 }
 
-export function formatNumber(value: number, unit: string): string {
+/** @param exact Keep all digits, for the round numbers at the ends of the legend. */
+export function formatNumber(
+  value: number,
+  unit: string,
+  language: Language = "en",
+  exact = false,
+): string {
   const size = Math.abs(value);
-  const text = value.toLocaleString(
-    "en",
-    size >= 1e6
-      ? { notation: "compact", maximumFractionDigits: size >= 1e8 ? 0 : 1 }
-      : { maximumFractionDigits: size >= 1000 ? 0 : size >= 10 ? 1 : 2 },
-  );
+  const digits = exact
+    ? { maximumSignificantDigits: 10 }
+    : size > 0 && size < 1
+      ? { maximumSignificantDigits: 2 }
+      : { maximumFractionDigits: size >= 1e6 ? 1 : size >= 1000 ? 0 : size >= 10 ? 1 : 2 };
+  // "|| 0" also turns -0 into 0.
+  const text = (value || 0).toLocaleString(language, {
+    ...digits,
+    ...(size >= 1e6 && { notation: "compact" }),
+  });
   if (!unit) return text;
-  if (/^[$€£¥₺₹]$/.test(unit)) return value < 0 ? `-${unit}${text.slice(1)}` : unit + text;
-  return /^[%°‰]/.test(unit) ? text + unit : `${text} ${unit}`;
+  if (language === "en") {
+    if (/^[$€£¥₺₹]$/.test(unit)) return value < 0 ? `-${unit}${text.slice(1)}` : unit + text;
+    if (/^[%°‰]/.test(unit)) return text + unit;
+  }
+  return `${text} ${unit}`;
 }

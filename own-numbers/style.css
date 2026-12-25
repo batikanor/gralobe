@@ -64,7 +64,25 @@ ul {
   font-size: 21px;
   font-weight: 600;
 }
-.brand span {
+#language {
+  display: flex;
+  margin-left: auto;
+}
+#language button {
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 22px 0 0 22px;
+  font-size: 14px;
+}
+#language button + button {
+  margin-left: -1px;
+  border-radius: 0 22px 22px 0;
+}
+#language [aria-pressed="true"] {
+  background: #3a2a20;
+  color: #ffdc86;
+}
+.brand > span:not(#language) {
   padding: 1px 9px;
   border: 1px solid #59463a;
   border-radius: 12px;
@@ -124,7 +142,7 @@ textarea {
     ui-monospace,
     monospace;
   resize: vertical;
-  tab-size: 26;
+  tab-size: 30;
 }
 ::placeholder {
   color: #8f8276;
@@ -177,7 +195,8 @@ button:disabled {
   display: none;
 }
 #decimal-row,
-#unknown {
+#unknown,
+#embed {
   display: grid;
   gap: 8px;
   padding: 14px;
@@ -185,7 +204,8 @@ button:disabled {
   border-radius: 12px;
 }
 #decimal-row[hidden],
-#unknown[hidden] {
+#unknown[hidden],
+#embed[hidden] {
   display: none;
 }
 #names {
@@ -200,6 +220,14 @@ button:disabled {
   gap: 10px;
   align-items: center;
   overflow-wrap: anywhere;
+}
+#line {
+  flex: 1;
+  width: 0;
+  font:
+    13px "Geist Mono",
+    ui-monospace,
+    monospace;
 }
 .fields {
   display: grid;
@@ -247,6 +275,14 @@ legend {
   border: 0;
   background: none;
   cursor: pointer;
+}
+/* The library writes "no data" on its country card. */
+:lang(de) .gralobe-cp-value.empty {
+  font-size: 0;
+}
+:lang(de) .gralobe-cp-value.empty::after {
+  content: "keine Angabe";
+  font-size: 11px;
 }
 @media (max-width: 860px) {
   main {

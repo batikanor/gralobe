@@ -16,62 +16,67 @@
     <main>
       <div id="stage">
         <div id="map"></div>
-        <button id="view" type="button">Flat map</button>
+        <button id="view" type="button"></button>
       </div>
       <div id="panel">
         <p class="brand">
           <svg width="30" height="30" viewBox="0 0 42 42" stroke="#ff9457" stroke-width="2.25" fill="none" aria-hidden="true"><g transform="rotate(-32 21 21)"><circle cx="21" cy="21" r="18" /><ellipse cx="21" cy="21" rx="9" ry="18" /><path d="M3 21h36M5.5 12q15.5 7 31 0M5.5 30q15.5-7 31 0" /></g></svg>
-          gralobe <span>Draft</span>
+          gralobe <span data-de="Entwurf">Draft</span>
+          <span id="language" role="group" aria-label="Language · Sprache"><button type="button" value="en" lang="en" aria-label="English">EN</button><button type="button" value="de" lang="de" aria-label="Deutsch">DE</button></span>
         </p>
-        <h1>Your numbers <br /><i>on a globe.</i></h1>
-        <p>Copy two columns from Excel or Google Sheets, a country and a number, and paste them here.</p>
+        <h1><span data-de="Eigene Zahlen">Your numbers</span> <br /><i data-de="auf dem Globus.">on a globe.</i></h1>
+        <p data-de="Zwei Spalten aus Excel oder Google Tabellen kopieren, ein Land und eine Zahl, und hier einfügen.">Copy two columns from Excel or Google Sheets, a country and a number, and paste them here.</p>
 
-        <label class="over" for="list">Your list</label>
+        <label class="over" for="list" data-de="Liste">Your list</label>
         <textarea id="list" rows="8" spellcheck="false" autocomplete="off" wrap="off"></textarea>
         <p class="hint">
-          Names in English or German, or codes such as DE and DEU.
-          <strong>Your numbers stay in this browser. Nothing is uploaded.</strong>
+          <span data-de="Namen auf Deutsch oder Englisch, oder Kürzel wie DE und DEU.">Names in English or German, or codes such as DE and DEU.</span>
+          <strong data-de="Die Zahlen bleiben in diesem Browser. Nichts wird hochgeladen.">Your numbers stay in this browser. Nothing is uploaded.</strong>
         </p>
         <div class="row">
-          <button id="empty" type="button">Empty the list</button>
-          <button id="example" type="button">Show the example</button>
+          <button id="empty" type="button" data-de="Liste leeren">Empty the list</button>
+          <button id="example" type="button" data-de="Beispiel zeigen">Show the example</button>
         </div>
 
         <p id="summary" role="status"></p>
         <ul id="notes"></ul>
         <div id="decimal-row" hidden>
-          <label for="decimal">Numbers such as 1.234 can mean two things. Read now: <span id="read-as"></span>.</label>
+          <label for="decimal"><span data-de="Zahlen wie 1.234 können zweierlei bedeuten. Jetzt gelesen als:">Numbers such as 1.234 can mean two things. Read now:</span> <span id="read-as"></span>.</label>
           <select id="decimal">
-            <option value="">Decide for me</option>
-            <option value=".">1,234.5 (point for decimals)</option>
-            <option value=",">1.234,5 (comma for decimals)</option>
+            <option value="" data-de="Automatisch">Decide for me</option>
+            <option value="." data-de="1,234.5 (Punkt vor den Nachkommastellen)">1,234.5 (point for decimals)</option>
+            <option value="," data-de="1.234,5 (Komma vor den Nachkommastellen)">1.234,5 (comma for decimals)</option>
           </select>
         </div>
         <section id="unknown" hidden>
           <h2></h2>
-          <p class="hint">Pick the right country, or leave the name out.</p>
+          <p class="hint" data-de="Das richtige Land auswählen oder den Namen weglassen.">Pick the right country, or leave the name out.</p>
           <div id="names"></div>
         </section>
 
         <div class="fields">
-          <label class="wide">Title<input id="title" maxlength="80" autocomplete="off" placeholder="My numbers" /></label>
-          <label>Unit<input id="unit" maxlength="24" autocomplete="off" placeholder="%, €, people" /></label>
-          <label>Source<input id="source" maxlength="120" autocomplete="off" placeholder="Eurostat" /></label>
+          <label class="wide"><span data-de="Titel">Title</span><input id="title" maxlength="80" autocomplete="off" /></label>
+          <label><span data-de="Einheit">Unit</span><input id="unit" maxlength="24" autocomplete="off" placeholder="%, €, km²" /></label>
+          <label><span data-de="Quelle">Source</span><input id="source" maxlength="120" autocomplete="off" placeholder="Eurostat" /></label>
         </div>
         <fieldset id="colors">
-          <legend>Colors</legend>
-          <label id="own">Own color<input id="own-color" type="color" value="#e0457b" /></label>
+          <legend data-de="Farben">Colors</legend>
+          <label id="own"><span data-de="Eigene Farbe">Own color</span><input id="own-color" type="color" value="#e0457b" /></label>
         </fieldset>
 
         <div id="take" class="row">
-          <button id="picture" type="button" class="main">Save picture</button>
-          <button id="page" type="button" class="main">Save web page</button>
+          <button id="picture" type="button" class="main" data-de="Bild speichern">Save picture</button>
+          <button id="page" type="button" class="main" data-de="Webseite speichern">Save web page</button>
         </div>
         <p id="saved" class="hint" role="status"></p>
+        <div id="embed" hidden>
+          <label class="hint" for="line" data-de="Um die Karte auf einer eigenen Webseite zu zeigen: die Datei dort hochladen und diese Zeile in die Seite einfügen. Liegt die Datei in einem anderen Ordner, gehört ihre ganze Adresse hinter src.">To show the map on your own website, upload the file there and paste this line into your page. If the file is in another folder, write its full address after src.</label>
+          <div class="row"><input id="line" readonly /><button id="copy" type="button" data-de="Zeile kopieren">Copy line</button></div>
+        </div>
         <p class="hint">
-          Example: <a href="https://data.worldbank.org/indicator/AG.LND.FRST.ZS" target="_blank" rel="noopener noreferrer">forest area, share of land, 2023</a>,
-          FAO via World Bank, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
-          Borders: Natural Earth. They show who controls an area, and are no statement about who should.
+          <span data-de="Beispiel:">Example:</span> <a href="https://data.worldbank.org/indicator/AG.LND.FRST.ZS" target="_blank" rel="noopener noreferrer" data-de="Waldfläche, Anteil an der Landfläche, 2023">forest area, share of land, 2023</a>,
+          <span data-de="FAO über die Weltbank, Stand">FAO via World Bank, as of</span> <span id="updated"></span>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+          <span data-de="Grenzen: Natural Earth. Sie zeigen, wer ein Gebiet kontrolliert, und sagen nichts darüber, wem es zusteht.">Borders: Natural Earth. They show who controls an area, and are no statement about who should.</span>
         </p>
       </div>
     </main>

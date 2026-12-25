@@ -1,8 +1,11 @@
 import { GlobeViz, type StatisticData } from "../src";
+import { countries, nameIn } from "./countries";
 import { type Colors, colorRange, formatNumber } from "./scale";
+import { type Language, texts } from "./texts";
 
 /** All that is needed to draw a map again, also in the saved page. */
 export interface MapContent {
+  language: Language;
   title: string;
   unit: string;
   source: string;
@@ -10,7 +13,9 @@ export interface MapContent {
   values: Record<string, number>;
 }
 
-function statistic({ title, unit, source, colors, values }: MapContent): StatisticData {
+function statistic(content: MapContent): StatisticData {
+  const { language, title, unit, source, colors, values } = content;
+  const text = texts[language];
   const { low, high, capped } = colorRange(Object.values(values));
   // Just above the round number, so that only the legend gets the plus sign.
   const top = capped ? high * (1 + 1e-12) : high;
@@ -19,10 +24,13 @@ function statistic({ title, unit, source, colors, values }: MapContent): Statist
       id: "own-numbers",
       name: title,
       unit,
-      description: source && `Source: ${source}`,
+      description: source && text.source(source),
       colorScale: colors,
       domain: [low, top],
-      format: (value) => formatNumber(value, unit) + (capped && value === top ? " or more" : ""),
+      format: (value) => {
+        if (capped && value === top) return text.orMore(formatNumber(high, unit, language, true));
+        return formatNumber(value, unit, language, value === low || value === high);
+      },
     },
     values,
   };
@@ -39,9 +47,24 @@ export function createMap(container: string, borders: string, content: MapConten
     topology: { url: borders, objectName: "countries" },
   });
   let flat = false;
+  let language: Language | undefined;
+  /** The tooltip takes the names from the map data, which the library keeps to itself. */
+  async function nameCountries(next: Language) {
+    if (language === next) return;
+    language = next;
+    await globe.ready;
+    if (language !== next) return;
+    const names = new Map(countries.map((country) => [country.id, nameIn(next, country)]));
+    for (const label of globe["choropleth"]?.getFeatureLabels() ?? [])
+      label.name = names.get(label.id) ?? label.name;
+  }
+  void nameCountries(content.language);
   return {
     ready: globe.ready,
-    show: (next: MapContent) => globe.setStatistic(statistic(next)),
+    show(next: MapContent) {
+      void nameCountries(next.language);
+      globe.setStatistic(statistic(next));
+    },
     savePicture: (filename: string) => globe.screenshot({ filename, width: 1920, height: 1080 }),
     /** Switch between globe and flat map. Returns whether the map is flat now. */
     turnOver() {
