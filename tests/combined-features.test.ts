@@ -88,7 +88,10 @@ test("missing frame values disappear after interpolation and a plain statistic c
   await page.locator("#globe > canvas").click({ position: { x: 360, y: 250 } });
   await page.evaluate(() => (window as any).globe.setTimelineStep(2));
   await expect(page.locator(".gralobe-trend-value")).toHaveText("No data");
-  expect(await page.evaluate(() => (window as any).globe.getCurrentData())).toEqual({ Norway: 30 });
+  // The number of Norway blends into its last value.
+  await expect
+    .poll(() => page.evaluate(() => (window as any).globe.getCurrentData()))
+    .toEqual({ Norway: 30 });
   await page.evaluate(() =>
     (window as any).globe.setStatistic({
       definition: {

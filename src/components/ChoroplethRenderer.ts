@@ -3,6 +3,8 @@ import { getNormalizedValue, WORLD_STATISTICS } from "../data/worldStatistics";
 import { normalizeCountryValues } from "../lib/countryCodes";
 import { ember } from "../lib/ember";
 
+/** Maps with more regions than this fill up over several frames. */
+const REGIONS_PER_FRAME = 500;
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 2048;
 
@@ -657,7 +659,6 @@ export class ChoroplethRenderer {
     this.ctx.lineWidth = 0.5;
     this.ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
 
-    const BATCH_SIZE = 500;
     const total = this.countries.length;
     let index = 0;
 
@@ -665,7 +666,7 @@ export class ChoroplethRenderer {
     const renderBatch = () => {
       if (this.currentRenderId !== renderId) return;
 
-      const end = Math.min(index + BATCH_SIZE, total);
+      const end = Math.min(index + REGIONS_PER_FRAME, total);
 
       for (let i = index; i < end; i++) {
         const country = this.countries[i];
@@ -691,7 +692,9 @@ export class ChoroplethRenderer {
       }
     };
 
-    requestAnimationFrame(renderBatch);
+    // Draw the first regions now. A timeline starts a new drawing in every frame,
+    // which would cancel one that waits for the next frame.
+    renderBatch();
 
     return this.canvas;
   }
@@ -702,6 +705,11 @@ export class ChoroplethRenderer {
 
   getDataURL(): string {
     return this.canvas.toDataURL("image/png");
+  }
+
+  /** Whether one frame is enough to draw all regions. */
+  drawsAtOnce(): boolean {
+    return this.countries.length <= REGIONS_PER_FRAME;
   }
 
   /**
